@@ -9,7 +9,7 @@
       "moduleWebsite": "boolean S", "moduleTool": "boolean", "moduleVoice": "boolean S",
       "subdomain": "text U S", "customDomain": "text U S", "domainVerified": "boolean S",
       "source": "enum(onboarding,ops)", "submittedAt": "datetime S", "reviewedAt": "datetime", "reviewNote": "text",
-      "onboardingKeyHash": "text U S  (NEW since the approved list: the private onboarding link is looked up by its hash)"
+      "onboardingKeyHash": "text U S  (approved 2026-12-09: the private onboarding link is looked up by its hash)"
     },
     "sites": {
       "clinic": "ref clinics", "clinicKey": "text U S", "template": "enum(classic,modern,warm)",

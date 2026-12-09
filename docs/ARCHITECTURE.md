@@ -199,9 +199,9 @@ I'll run AALY's data-model review on this before creating anything, and fix ever
 - Search matches the start of words only.
 - The daily clean-up depends on Vercel Cron. If a run is missed, the next one catches up, and Ops shows a warning.
 
-## 10. Changes made while building (2026-12-09), to confirm before anything is created on AALY
+## 10. Changes made while building (2026-12-09)
 
-1. **One new permanent field: clinics `onboardingKeyHash` (unique, searchable).** The private onboarding link carries a random key, not the clinic's record number (record numbers are sequential and guessable). The app finds the clinic by the key's hash, so this field needs the unique and search attributes. It is not in the list approved in §3a.
+1. **Approved 2026-12-09.** User: "Approved: add the hashed onboarding key to clinics as a permanent search field." **One new permanent field: clinics `onboardingKeyHash` (unique, searchable).** The private onboarding link carries a random key, not the clinic's record number (record numbers are sequential and guessable). The app finds the clinic by the key's hash, so this field needs the unique and search attributes. It is not in the list approved in §3a.
 2. **Emails are sent by the app, not by after-request Functions.** An after-request Function can't tell a fresh submit from a later save of a site that is still submitted, so it could email Ops repeatedly. The app sends each email once, at the moment of the action. `notify_clinic_booking` and `notify_ops` were dropped.
 3. **Version pruning and the 6-month subdomain hold are done by the app's server code** (`src/lib/store/aaly.ts`, `src/lib/admin.ts`), so `prune_versions` and `subdomain_release` were dropped. AALY's `subdomain_rules` still refuses a held name.
 4. **care_checks `month` is a date** (first of the month) so "before this month" is a simple date filter.

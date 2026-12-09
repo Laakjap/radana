@@ -1,8 +1,8 @@
 # AALY setup runbook
 
 **Status: nothing has been created on AALY.** This waits for AALY's answer on
-data region and the data processing agreement, and for your OK on
-`docs/ARCHITECTURE.md` §10 (one new permanent field).
+data region and the data processing agreement. The one new permanent field in
+`docs/ARCHITECTURE.md` §10 was approved on 2026-12-09.
 
 ## Order of work (once you give the go-ahead)
 

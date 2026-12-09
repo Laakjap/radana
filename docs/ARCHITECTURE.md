@@ -1,0 +1,203 @@
+# Radana v1: Architecture (v2, 2026-12-09)
+
+Implements PRD v3. Status: **§8 approved 2026-12-09** (user: "Approved: 1, 4, 5. Changes on 2 and 3, plus three notes ... Update section 8 with these and mark it approved."). The §3a search list is to be shown to the user once more before anything is created. Nothing is created on AALY until the data-region/DPA answer is in.
+
+---
+
+## 1. Shape of the system
+
+```
+ Browser (public / clinic / you)
+        │  only ever talks to ↓
+ Vercel: one Next.js app (App Router, SSR + cache)
+   ├─ radana.in ..................... marketing (pre-rendered)
+   ├─ radana.in/start ............... onboarding (chat + form)
+   ├─ *.radana.in, custom domains ... clinic sites (cached, host-based routing in middleware)
+   ├─ radana.in/sites/<slug> ........ test path (noindex)
+   ├─ radana.in/preview/<token> ..... private draft preview (noindex)
+   ├─ radana.in/studio .............. clinic Studio (own sign-in)
+   ├─ radana.in/ops ................. Ops (password + authenticator code)
+   └─ /api/* ........................ server routes; hold the AALY server key
+        │  one server key per environment
+ AALY project "radana" (backend)
+   ├─ data (entities below), files (photos/logos), emails
+   └─ Functions: server-only gate, status rules, publish checks, cleaning, emails
+```
+
+**The key decision:** **no clinic and no Ops person holds AALY credentials.** Both logins live on Vercel. AALY has exactly one account that can touch data in each workspace: Radana's **server account**, whose key exists only in Vercel's environment settings.
+
+Why:
+- AALY's password reset only sends a code by email. A WhatsApp-able "set your password" Studio link needs our own login system.
+- AALY has no two-step sign-in. Ops gets it on Vercel.
+- The clinic-to-clinic wall gets simpler and stronger: a clinic can't call the backend at all, because it has nothing to call it with.
+
+## 2. Workspaces (AALY tenants)
+
+| AALY workspace | Used by | Server account |
+|---|---|---|
+| **Test** (automatic) | Vercel *Preview* deployments, my tests, seed data | `test@example.com` + API key |
+| **Live** (automatic, "Radana") | Vercel *Production* | a dedicated server user (e.g. `server@radana.in`) + API key. One-time 5-minute setup, guided |
+
+- Settings: single-tenant, public signup **off**, email verification off. No AALY self-signup is used.
+- Sender name: "Radana". Reply-to: your support address.
+
+## 3. Data model
+
+There's one entry per kind of record. Fields marked **S** can be searched or filtered (permanent), **U** are unique (permanent). `ref` is a link to another record.
+
+| Record | Fields | Notes |
+|---|---|---|
+| **clinics** | registeredName; brandName **S**; phone; email (lowercase); area **S**; city **S**; mapsLink; status **S** (onboarding, in_review, changes_requested, approved, rejected, suspended); reviewChecks (object); opsNote; plan **S** (core, ai); dantyaInterest; carePlan **S** (none, basic, growth); moduleWebsite **S**, moduleTool, moduleVoice **S**; subdomain **U S**; customDomain **U S**; domainVerified **S**; source (onboarding, ops); submittedAt **S** | One per clinic |
+| **sites** | clinic (ref) + clinicKey **U**; template; draft (object: brand, details, doctors, services, photos, stories, faqs, booking, seo); published (object); liveState **S** (not_live, live, offline); submitted **S**; submittedAt; checks (object); checkStatus **S** (blocked, warnings, clean); previewTokenHash **U**; publishedAt **S**; version | One per clinic. Draft and live content are kept side by side |
+| **site_versions** | clinic (ref) **S**; version; content (object); publishedAt **S** | Last 20 per clinic, pruned on publish |
+| **booking_requests** | clinic (ref) **S**; status **S** (new, contacted, booked, closed); mode; name; phone **S** (exact, normalised to +91XXXXXXXXXX); service; message; preferredAt; consent; receivedAt **S**; erasedAt | `receivedAt` is the created date, set by our server when the request arrives. Always set by our server (BR-64). The clean-up's own clock can be moved forward in the Test workspace only, which is how the 12-month rule is tested |
+| **logins** | email **U S** (stored lowercase); name; passwordHash (hidden); status **S** (active, disabled); failedAttempts; lockedUntil; sessionVersion; lastSignInAt | Studio people. Our own login, not an AALY user |
+| **memberships** | login (ref) **S**; clinic (ref) **S**; role **S** (owner, staff); membershipKey **U** (login+clinic) | Login ↔ clinic. On removal the key is rewritten to `x-<id>`, then removed, so the pair can be re-added later |
+| **studio_links** | login (ref) **S**; tokenHash **U**; purpose (setup, reset); status **S** (active, used, revoked); expiresAt; usedAt | Only hashes are stored. Setup lasts 7 days, reset 1 hour; both work once |
+| **subdomain_holds** | name **U S**; releasedAt; holdUntil **S**; fromClinic (ref) | A released subdomain is blocked for 6 months |
+| **activity_log** | clinic (ref) **S**; actorType **S** (ops, login, system, public); actorLogin (ref to logins) **S**; action **S**; details (object, never patient data); at **S** | Append-only |
+| **care_checks** | clinic (ref) **S**; month **S** ("2026-12"); monthKey **U** (clinic+month); items (object); notes; status **S** (open, done); completedAt | Growth clinics only. "Overdue" means open and its month is before this month |
+| **rate_limits** | key **U** (hashed visitor + site + window); count | Atomic counter. The visitor's IP is hashed, never stored |
+| **reserved_subdomains** | word **U** | Editable in Ops |
+| **system_state** | key **U**; value (object) | e.g. when the clean-up last ran |
+| *files* (built-in) | | Logos and photos |
+
+I'll run AALY's data-model review on this before creating anything, and fix every warning.
+
+### 3a. Final list of searchable / filterable details (permanent)
+
+| Record | Filter or search by |
+|---|---|
+| Clinics | name (start of word), status, plan, care plan, city, area, subdomain, custom domain, domain verified, voice module, submitted date |
+| Sites | clinic (one each), live state, submitted, check status, published date |
+| Site versions | clinic, published date |
+| Booking requests | clinic, status, created date (`receivedAt`), patient phone (exact match, stored as +91XXXXXXXXXX) |
+| Logins | email (lowercase), status |
+| Memberships | login, clinic, role |
+| Studio links | login, status |
+| Activity log | clinic, action, date, who did it (a login or Ops) |
+| Care checklists | clinic, month, status (open, done) |
+| Subdomain holds | name, hold-until date |
+
+**Approved 2026-12-09** with three additions (patient phone, who did it, checklist status). User: "List approved with three additions".
+
+**Unique** (also permanent): clinic subdomain, clinic custom domain, login email, membership (login + clinic), site per clinic, link token, care checklist per clinic-month, subdomain hold name, reserved word, rate-limit key.
+
+## 4. Where each rule lives
+
+**Layer A, the AALY server-only gate** (`functions/guards/server_only.py`). This runs before every read and write on every record type above, plus users and files. If the caller isn't the server account of its own workspace, the request is refused. It also refuses any edit or delete of activity log entries, whoever asks.
+
+**Layer B, Vercel scoping:**
+- `web/lib/studio/clinic-scope.ts`: `withClinic()` reads the clinic from the signed Studio session cookie, never from the request. Every query is built with that clinic, and any record ID in the request is loaded and checked against it, so a mismatch gives "not found". A build check fails if any `/api/studio/*` route skips `withClinic()`.
+- `web/lib/ops/auth.ts`: password and authenticator code, lockout, and a signed Ops session.
+
+| Rule | Where it's enforced | How it's tested |
+|---|---|---|
+| BR-1, 2, 3 own clinic only; ID swaps give "not found" | Layer B `withClinic()` | Clinic A's session tries B's site, draft, versions, checks and requests by every route: list, read, edit, submit, status change |
+| BR-4 no direct backend access | Layer A gate. Clinics have no backend credentials at all | A second, non-server test user calls every record type with every method and is refused. A Studio password is refused by AALY sign-in |
+| BR-5 clinic can't change admin fields | Layer B: Studio routes only accept draft and request-status fields (allow-list) | Studio PATCH carrying status, plan, subdomain and similar fields is refused |
+| BR-6 Ops only, 2-step, lockout | Layer B `ops/auth.ts` | Wrong code, no code, and 5 failures cause a 15-minute lock |
+| BR-7 suspended clinic blocked | Layer B sign-in + session version bump | Suspend, then the old session and a new sign-in both fail |
+| BR-8 onboarding validation | Vercel validation + AALY field rules (patterns) | Bad phone, email and maps link |
+| BR-9, 10 subdomain format, reserved words | AALY unique + pattern; reserved list checked server-side | Taken, reserved and badly formatted names |
+| BR-11, 39 Ops emails | AALY after-save Function (async) on clinics and sites | Email record created with the right template |
+| BR-12, 13 review note, status moves | AALY before-save Function `clinics/status_rules.py`, which checks old → new status | Every allowed and refused move |
+| BR-14, 15 Studio link 7 days, single use, reissue kills old | Vercel link service + unique token hash | Used, expired and reissued links |
+| BR-16, 17, 18 domains | AALY unique; Vercel serves a custom domain only when domainVerified is on | Duplicate domain; unverified domain gives "not available" |
+| BR-19 to 24 publish rules | AALY before-save Function `sites/publish_checks.py` (the only source of truth; also exposed as a "check this draft" endpoint the editors call live) | One test per blocker, each ad word, mixed case |
+| BR-25 warnings never block | Same function | Warnings-only draft publishes |
+| BR-26 edit clears submission | AALY before-save on sites: any draft change sets submitted to false | Submit, edit, then submitted is false |
+| BR-27 last 20 versions, copy into draft | AALY after-save prune + Vercel copy route | 22 publishes leave 20; copy changes the draft, not the live site |
+| BR-28, 29, 43 offline, suspend, cache refresh, contrast | Vercel cache tags refreshed on publish, offline, suspend and reinstate; contrast helper | Time-to-update ≤ 60 seconds; contrast unit tests |
+| BR-30, 31, 32 cleaning, https images, story consent | AALY before-save `shared/sanitize.py` + Vercel render filter | Script tags, `http:` images, unconsented story never rendered |
+| BR-33 to 36 booking form, consent, closed sites, limits | Vercel booking route + rate_limits atomic counter | 6th request in an hour refused; offline, demo and preview sites refused |
+| BR-37 clinic email | AALY after-save (async) on booking_requests. Patient details go in the email's private data, which isn't stored | Email record exists, without patient data |
+| BR-38 request status moves | AALY before-save on booking_requests | Allowed and refused moves |
+| BR-40 activity log | Vercel writes an entry per action; gate makes entries append-only | Edit and delete attempts refused |
+| BR-41, 42 SEO and noindex | Vercel rendering | HTML checks per page type; sitemap contents |
+| BR-44 12-month erase | Vercel Cron (daily 02:30 IST) calls `/api/cron/retention`, which wipes personal fields then removes the request | Seed requests today, then run the clean-up with its clock set 11 and then 13 months ahead. Only the second run erases them. The clock override works only in the Test workspace (Preview); Production refuses it |
+| BR-45 cleanup protected, repeatable, monitored | `CRON_SECRET` check; "older than" query; system_state timestamp | No key gives a refusal; a second run changes nothing; Ops warning after 48h |
+| BR-46 erase one now | Ops route, same erase routine | Details gone; log has no patient data |
+| BR-47 radana.in ad words | Build-time check on the marketing text | The build fails on a seeded "best" |
+| BR-48, 49 care checklist, tool label | Unique month key; no routes behind the tool module | Duplicate month refused |
+| BR-51 to 54 multi-clinic logins | Layer B `withClinic()`: the session holds the login and the selected clinic. **Every** Studio request looks up membershipKey (login+clinic) by exact match, which is lag-free and never cached; no membership gives "not found" | A login in A+B tries C by every route; remove a membership mid-session and the next request fails while the other clinic still works |
+| BR-55 Ops-only memberships | Membership routes exist only under /api/ops | Studio attempt refused |
+| BR-56 lowercase emails | AALY `sanitize` lowercases email on logins and clinics; the unique check ignores case | Mixed-case duplicate refused; sign-in works in any case |
+| BR-57 hyphens | AALY field pattern `^[a-z0-9]+(-[a-z0-9]+)*$`, 3–40 characters | Leading, trailing and double hyphens refused |
+| BR-10 + reserved list | AALY `subdomain_rules` (before save on clinics) checks reserved words: www, app, ops, admin, api, mail, studio, demo, help, blog, plus radana, dantya, sites, preview, static, cdn, test, staging, support, status, docs, email (editable in Ops) | Each word refused |
+| BR-58 6-month hold | `subdomain_rules` refuses a name with an active hold; an after-save Function writes or renews the hold when a subdomain changes or a clinic is removed | Release, then reuse is refused; a hold that has ended allows reuse |
+| BR-59 lockout | `logins.failedAttempts` atomic counter + lockedUntil | 5 failures lock the login; the correct password still fails for 15 minutes, then works |
+| BR-60 reset links | Random 32-byte token, only its SHA-256 hash stored; 1 hour; status flips to used atomically; a new link revokes old ones | Reuse, expired link, old link after a new one |
+| BR-61 suspended clinic | `withClinic()` checks clinic status on every request | Suspended clinic refused; the login's other clinic works |
+| BR-62 session expiry | Sealed session cookie with a fixed expiry (Studio 12h, Ops 8h) plus a sessionVersion check | Expired cookie sends you to sign-in; a password reset ends old sessions |
+| BR-63 approval adds owner | Ops approve route | New email gets a setup link; existing login gains the clinic |
+| BR-64 created date set by server only | Vercel booking route never reads it from the body (zod strips unknown keys); AALY `sanitize` always overwrites `receivedAt` with the server's time on POST (no exceptions, not even for tests) and refuses it on PATCH | POST with a 2020 created date stores today's; PATCH of the created date refused |
+| BR-65 erase one patient everywhere | Ops "Erase patient": phone normalised, exact-match lookup across all clinics, same wipe-then-remove as BR-44 | Seed 3 requests in 2 clinics with one phone written 3 ways; all erased; others untouched |
+| BR-66 who did it | Log writer always sets actorType and actorLogin from the session, never the request | Staff login edit shows that login |
+| BR-50 no patient data in logs or emails | Log writer allow-list; email private data | Inspect the stored log and email records |
+
+## 4a. Login and security libraries (no hand-rolled crypto)
+
+| Job | Library |
+|---|---|
+| Password hashing | `@node-rs/argon2` (Argon2id, OWASP parameters) |
+| Sessions | `iron-session` (sealed, httpOnly, Secure, SameSite=Lax cookies) |
+| Authenticator codes (Ops) | `otplib` (TOTP, RFC 6238) |
+| Link tokens | Node `crypto.randomBytes(32)`; stored as SHA-256 hash; compared with `timingSafeEqual` |
+| Input validation | `zod` on every route |
+| HTML stripping (AALY side) | `nh3` (Rust `ammonia` binding), allowing no tags at all |
+| CSRF | SameSite cookies + Origin check on every state-changing route |
+
+## 5. AALY Functions and endpoints
+
+| Name | On | When | What |
+|---|---|---|---|
+| server_only | every record type, users, files | before, all methods, sync | Layer A gate (BR-4, BR-40) |
+| sanitize | clinics, sites, booking_requests | before POST/PATCH, sync | Strip HTML, length limits, https images (BR-30, 31) |
+| clinic_status_rules | clinics | before PATCH, sync | Status transitions, note required (BR-12, 13) |
+| site_rules | sites | before PATCH, sync | Clear submission on edit; run publish checks when publishing (BR-19 to 26) |
+| subdomain_rules | clinics | before POST/PATCH, sync | Reserved words, active holds (BR-10, 58) |
+| subdomain_release | clinics | after PATCH/DELETE, async | Write the 6-month hold (BR-58) |
+| request_status_rules | booking_requests | before PATCH, sync | Status moves (BR-38) |
+| notify_clinic_booking | booking_requests | after POST, async | Email the clinic (BR-37, 50) |
+| notify_ops | clinics, sites | after PATCH, async | Email you on an onboarding submit or website submit (BR-11, 39) |
+| prune_versions | site_versions | after POST, async | Keep the last 20 (BR-27) |
+| `POST /sites/check` | endpoint | sync | Runs the same publish checks on a draft for live feedback |
+
+**Emails:** templates `booking.new`, `ops.onboarding_submitted`, `ops.site_submitted`, `studio.password_reset`. All go through AALY's sender as "Radana". The limit is 100 an hour for the whole live workspace, so switch to your own SMTP before scale.
+
+## 6. Secrets and settings (you enter every value; none pass through chat)
+
+| Where | Key | What |
+|---|---|---|
+| Vercel (Production) | `AALY_API_BASE`, `AALY_SERVER_KEY` | Live workspace server key |
+| Vercel (Preview) | same names | Test workspace server key |
+| Vercel | `SESSION_SECRET` | Signs Studio and Ops session cookies |
+| Vercel | `OPS_EMAIL`, `OPS_PASSWORD_HASH`, `OPS_TOTP_SECRET` | Your Ops login. I give you a one-line command that creates the hash and the authenticator QR code on your own machine |
+| Vercel | `CRON_SECRET` | Protects the daily clean-up |
+| Vercel | `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` | Optional, for "Add to Vercel" and the DNS check |
+| Vercel | `IP_HASH_SALT` | For rate limits |
+| AALY variables | `SERVER_ACCOUNTS`, `OPS_EMAIL` | Allowed server account per workspace, where Ops emails go. Not secret |
+
+## 7. Code and deploys
+
+- Repo: your private `radana`. Layout: `web/` (Next.js), `functions/` (AALY Python, deployed by me), `scripts/` (export, setup), `docs/`, `tests/` (isolation and rule tests that run against the Test workspace).
+- I push to a `claude/...` branch. Vercel builds a Preview against the Test workspace, and you merge to `main` for Production.
+- **Access I need:** the Claude GitHub App installed on `radana` (claude.ai/connect-github → install on that repo only), then your GitHub username so I can attach `<you>/radana` to this session with push rights. Nothing else.
+
+## 8. Hard-to-change decisions (approved 2026-12-09)
+
+1. **Approved.** One Radana workspace, clinics as records. No clinic or Ops credentials on AALY; both logins live on Vercel.
+2. **Approved with change.** Logins and clinics are joined by **memberships** (owner or staff). One login can belong to several clinics and picks one after sign-in; a clinic can have several logins. Ops adds memberships in v1, with no invite flow. Login email is unique across Radana and stored lowercase.
+3. **Approved with change.** The search and filter list is §3a, approved with three additions on 2026-12-09.
+4. **Approved with additions.** Subdomains are unique, lowercase, 3–40 characters, with no leading, trailing or double hyphens. The reserved list is in §4. A released name is held for 6 months. radana.in DNS moves to Vercel. **Before switching nameservers,** copy every existing record into Vercel DNS, especially MX, SPF, DKIM and DMARC for radana.in email, then check mail still flows. Add the same records again when you set up radana.in email (and SMTP for AALY sending).
+5. **Approved.** Erasure means wipe, then remove.
+
+## 9. Known limitations (carried from the PRD)
+
+- Data region and DPA unconfirmed. This blocks setup.
+- No AALY hard delete (see 8.5).
+- AALY sender limit: 100 emails an hour.
+- No live updates; inboxes poll every 30 seconds.
+- Search matches the start of words only.
+- The daily clean-up depends on Vercel Cron. If a run is missed, the next one catches up, and Ops shows a warning.

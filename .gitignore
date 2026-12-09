@@ -39,3 +39,6 @@ data
 # local dev data
 /data/
 .env*.local
+
+# local development data (in-memory store snapshot)
+/data/

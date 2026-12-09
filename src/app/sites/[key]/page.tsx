@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { headers } from "next/headers";
 import SiteRenderer from "@/components/site/SiteRenderer";
 import { resolveSite, dentistJsonLd } from "@/lib/resolve";
 
@@ -11,7 +12,9 @@ export async function generateMetadata({ params, searchParams }: P): Promise<Met
   const r = await resolveSite(params.key, searchParams.preview);
   if (!r) return { title: "Not found" };
   const c = r.content;
-  const noindex = r.isPreview || r.isDemo;
+  // BR-42: previews, demos and the /sites/<slug> testing path are never indexed.
+  const viaHost = headers().get("x-radana-site-host") === "1";
+  const noindex = r.isPreview || r.isDemo || !viaHost;
   return {
     title: c.seo.title || c.displayName,
     description: c.seo.description,

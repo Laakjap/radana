@@ -3,6 +3,8 @@
 import type { SiteContent, Tenant, TemplateId, BookingMode } from "./types";
 import { siteChecks, blocking } from "./checks";
 import { uid } from "./site-defaults";
+import { store } from "./store";
+import { refreshSite } from "./cache";
 
 const str = (v: unknown, max = 300) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const url = (v: unknown) => {
@@ -57,23 +59,36 @@ export function sanitizeSite(input: unknown, prev: SiteContent): SiteContent {
   };
 }
 
-export function publishDraft(t: Tenant, by: string): { ok: true } | { ok: false; error: string } {
+export const MAX_VERSIONS = 20; // BR-27
+
+/** Publishes the draft (Ops only). Blocked by the publish rules (BR-19 to BR-24); AALY re-checks on save. */
+export async function publishDraft(t: Tenant, by: string): Promise<{ ok: true } | { ok: false; error: string }> {
   if (t.status !== "approved") return { ok: false, error: "Approve the clinic before publishing its website." };
   if (!t.modules.website) return { ok: false, error: "Turn on the website module for this clinic first." };
   if (!t.domain.subdomain) return { ok: false, error: "Set a subdomain first." };
   const blockers = blocking(siteChecks(t.site.draft));
   if (blockers.length) return { ok: false, error: `Fix before publishing: ${blockers.map((b) => b.label).join(", ")}` };
   const content = structuredClone(t.site.draft);
+  const now = new Date().toISOString();
   t.site.published = content;
-  t.site.versions = [{ id: uid(), publishedAt: new Date().toISOString(), publishedBy: by, content }, ...t.site.versions].slice(0, 20);
+  t.site.offline = false;
   t.site.pendingReview = false;
+  t.site.submittedAt = null;
+  t.site.publishedAt = now;
+  t.site.version += 1;
+  await store.saveTenant(t);
+  await store.addVersion({ tenantId: t.id, version: t.site.version, publishedAt: now, publishedBy: by, content });
+  await refreshSite(t);
   return { ok: true };
 }
 
-export function restoreVersion(t: Tenant, versionId: string) {
-  const v = t.site.versions.find((x) => x.id === versionId);
-  if (!v) return false;
+/** "Copy into draft": changes the draft only, never the live site (BR-27). */
+export async function restoreVersion(t: Tenant, versionId: string) {
+  const v = await store.getVersion(versionId);
+  if (!v || v.tenantId !== t.id) return false;
   t.site.draft = structuredClone(v.content);
+  t.site.pendingReview = false;
+  await store.saveTenant(t);
   return true;
 }
 

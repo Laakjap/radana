@@ -3,6 +3,9 @@
 // starting list, not legal advice — get it reviewed by someone who knows the
 // current Dental Council advertising rules.
 import type { Tenant, SiteContent } from "./types";
+import { normalizePhone } from "./phone";
+
+export const MAPS_RE = /^https:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+)\//;
 
 export interface Check {
   label: string;
@@ -16,7 +19,7 @@ const AD_RISK = [
   "free treatment", "miracle", "permanent cure", "top dentist", "world class", "world-class",
 ];
 
-const phoneOk = (p: string) => /^(\+?91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}$/.test(p.replace(/\s+/g, " ").trim());
+const phoneOk = (p: string) => normalizePhone(p) !== null;
 const emailOk = (e: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 
 export function findAdRisk(text: string): string[] {
@@ -39,8 +42,9 @@ export function onboardingChecks(t: Tenant): Check[] {
     { label: "Registered name", ok: !!t.registeredName, detail: t.registeredName || "Missing", severity: "block" },
     { label: "Phone number", ok: phoneOk(t.contactNumber), detail: t.contactNumber || "Missing", severity: "block" },
     { label: "Email", ok: emailOk(t.email), detail: t.email || "Missing", severity: "block" },
-    { label: "Location", ok: !!t.location, detail: t.location || "Missing", severity: "block" },
-    { label: "Google Maps link", ok: /^https?:\/\/(maps\.app\.goo\.gl|goo\.gl\/maps|(www\.)?google\.[a-z.]+\/maps)/.test(t.mapsLink), detail: t.mapsLink || "Not given", severity: "warn" },
+    { label: "Brand name", ok: !!t.brandName, detail: t.brandName || "Missing", severity: "block" },
+    { label: "Area and city", ok: !!t.location, detail: t.location || "Missing", severity: "block" },
+    { label: "Google Maps link", ok: MAPS_RE.test(t.mapsLink), detail: t.mapsLink || "Missing", severity: "block" }, // BR-8
   ];
 }
 
@@ -60,7 +64,7 @@ export function siteChecks(s: SiteContent): Check[] {
     { label: "Advertising wording", ok: risky.length === 0, detail: risky.length ? `Check: ${risky.map((w) => `"${w}"`).join(", ")}` : "No risky claims found", severity: "block" },
     { label: "Patient stories have consent", ok: storiesNoConsent.length === 0, detail: storiesNoConsent.length ? `${storiesNoConsent.length} without consent` : "OK", severity: "block" },
     { label: "Images load over https", ok: badImg.length === 0, detail: badImg.length ? `${badImg.length} image link(s) not https` : `${imgs.length} image(s)`, severity: "warn" },
-    { label: "SEO title (30–65 characters)", ok: s.seo.title.length >= 30 && s.seo.title.length <= 65, detail: `${s.seo.title.length} characters`, severity: "warn" },
+    { label: "SEO title (30–60 characters)", ok: s.seo.title.length >= 30 && s.seo.title.length <= 60, detail: `${s.seo.title.length} characters`, severity: "warn" },
     { label: "SEO description (70–160 characters)", ok: s.seo.description.length >= 70 && s.seo.description.length <= 160, detail: `${s.seo.description.length} characters`, severity: "warn" },
     { label: "Google Maps link", ok: !!s.mapsLink, detail: s.mapsLink ? "Added" : "Missing", severity: "warn" },
   ];

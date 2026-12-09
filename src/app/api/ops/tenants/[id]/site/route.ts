@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { store } from "@/lib/store";
-import { requireOps } from "@/lib/ops-guard";
+import { requireOps } from "@/lib/auth/ops";
 import { sanitizeSite } from "@/lib/site-ops";
-import { audit } from "@/lib/tenants";
+import { audit, OPS } from "@/lib/tenants";
 
 export async function PATCH(req: Request, { params }: { params: { id: string } }) {
   try {
@@ -15,6 +15,6 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
   t.site.draft = sanitizeSite(await req.json().catch(() => ({})), t.site.draft);
   t.site.lastGeneratedAt = new Date().toISOString();
   await store.saveTenant(t);
-  await audit(t.id, "ops", "Edited website draft");
+  await audit(t.id, OPS, "Edited website draft");
   return NextResponse.json({ draft: t.site.draft });
 }

@@ -1,16 +1,17 @@
-// Core data model for Radana. One "tenant" = one clinic.
-// Everything a clinic owns (onboarding details, plan, website, domain) lives on
-// the tenant record so the JSON store and the Supabase store stay 1:1.
+// Core data model for Radana. One "tenant" = one clinic (an AALY "clinics"
+// record plus its "sites" record; AALY itself has one workspace for all clinics).
+// Studio people are Logins joined to clinics by Memberships (docs/ARCHITECTURE.md).
 
 export type TenantStatus =
   | "draft" // onboarding in progress
   | "pending_review" // submitted, waiting for Ops
   | "changes_requested" // sent back to the clinic with notes
-  | "approved" // approved, logins issued, site can go live
+  | "approved" // approved, owner login issued, site can go live
   | "rejected"
   | "suspended";
 
 export type Plan = "core" | "ai";
+export type CarePlan = "none" | "basic" | "growth";
 export type TemplateId = "classic" | "modern" | "warm";
 export type BookingMode = "slots" | "whatsapp" | "call";
 
@@ -80,6 +81,8 @@ export interface SiteContent {
 
 export interface SiteVersion {
   id: string;
+  tenantId: string;
+  version: number;
   publishedAt: string;
   publishedBy: string;
   content: SiteContent;
@@ -88,9 +91,12 @@ export interface SiteVersion {
 export interface SiteState {
   draft: SiteContent;
   published: SiteContent | null;
-  versions: SiteVersion[]; // newest first, capped
   pendingReview: boolean; // clinic submitted draft changes for Ops to publish
-  previewToken: string; // lets the clinic see the private draft
+  submittedAt: string | null;
+  offline: boolean; // Ops took the site offline (content kept)
+  previewTokenHash: string; // sha256 of the private preview token
+  publishedAt: string | null;
+  version: number; // last published version number
   lastGeneratedAt: string | null;
 }
 
@@ -117,37 +123,97 @@ export interface Tenant {
   contactNumber: string;
   email: string;
   logoUrl: string;
-  location: string;
+  location: string; // "Area, City" as typed at onboarding
+  area: string;
+  city: string;
   mapsLink: string;
   plan: Plan;
-  carePlan: boolean; // paid website maintenance + SEO
+  dantyaInterest: boolean;
+  carePlan: CarePlan;
   modules: Modules;
   submittedAt: string | null;
   reviewedAt: string | null;
   reviewNote: string | null;
-  credentialsIssued: boolean;
-  tempPassword: string | null;
-  studioToken: string; // magic link token for the clinic's Studio
+  source: "onboarding" | "ops";
+  onboardingKeyHash: string; // sha256 of the prospect's private onboarding key
   domain: DomainState;
   site: SiteState;
 }
 
+export type BookingStatus = "new" | "contacted" | "booked" | "closed";
+
 export interface BookingRequest {
   id: string;
   tenantId: string;
-  createdAt: string;
+  receivedAt: string; // set by our server only (BR-64)
   name: string;
-  phone: string;
+  phone: string; // normalised +91XXXXXXXXXX (BR-65)
   need: string;
   preferredTime: string;
+  message: string;
+  mode: BookingMode;
+  consent: boolean;
   source: "website" | "dantya" | "desk";
-  status: "new" | "contacted" | "booked" | "closed";
+  status: BookingStatus;
 }
+
+export type ActorType = "ops" | "login" | "system" | "public";
 
 export interface AuditEntry {
   id: string;
   tenantId: string | null;
   at: string;
-  actor: string; // "ops", "clinic", "system"
-  action: string;
+  actorType: ActorType;
+  actorLoginId: string | null;
+  actorLabel: string; // login email or "Ops"; display only
+  action: string; // never contains patient details (BR-50)
+}
+
+export interface Login {
+  id: string;
+  email: string; // lowercase (BR-56)
+  name: string;
+  passwordHash: string; // argon2id; "" until the setup link is used
+  status: "active" | "disabled";
+  failedAttempts: number;
+  lockedUntil: string | null;
+  sessionVersion: number;
+  lastSignInAt: string | null;
+}
+
+export type MembershipRole = "owner" | "staff";
+
+export interface Membership {
+  id: string;
+  loginId: string;
+  tenantId: string;
+  role: MembershipRole;
+}
+
+export interface StudioLink {
+  id: string;
+  loginId: string;
+  tokenHash: string;
+  purpose: "setup" | "reset";
+  status: "active" | "used" | "revoked";
+  expiresAt: string;
+  usedAt: string | null;
+}
+
+export interface CareCheck {
+  id: string;
+  tenantId: string;
+  month: string; // first day of month, YYYY-MM-01
+  items: Record<string, boolean>;
+  notes: string;
+  status: "open" | "done";
+  completedAt: string | null;
+}
+
+export interface SubdomainHold {
+  id: string;
+  name: string;
+  releasedAt: string;
+  holdUntil: string;
+  fromTenantId: string | null;
 }

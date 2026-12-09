@@ -90,8 +90,3 @@ export function slugify(s: string) {
     .replace(/^-+|-+$/g, "")
     .slice(0, 40);
 }
-
-// Subdomains we never hand out.
-export const RESERVED_SLUGS = new Set([
-  "www", "app", "admin", "ops", "api", "mail", "studio", "radana", "dantya", "help", "support", "docs", "blog", "status", "static", "assets", "cdn",
-]);

@@ -148,23 +148,19 @@ I'll run AALY's data-model review on this before creating anything, and fix ever
 | HTML stripping (AALY side) | `nh3` (Rust `ammonia` binding), allowing no tags at all |
 | CSRF | SameSite cookies + Origin check on every state-changing route |
 
-## 5. AALY Functions and endpoints
+## 5. AALY Functions and endpoints (as built: `aaly/functions/`, `aaly/schema.json`)
 
 | Name | On | When | What |
 |---|---|---|---|
-| server_only | every record type, users, files | before, all methods, sync | Layer A gate (BR-4, BR-40) |
-| sanitize | clinics, sites, booking_requests | before POST/PATCH, sync | Strip HTML, length limits, https images (BR-30, 31) |
-| clinic_status_rules | clinics | before PATCH, sync | Status transitions, note required (BR-12, 13) |
-| site_rules | sites | before PATCH, sync | Clear submission on edit; run publish checks when publishing (BR-19 to 26) |
-| subdomain_rules | clinics | before POST/PATCH, sync | Reserved words, active holds (BR-10, 58) |
-| subdomain_release | clinics | after PATCH/DELETE, async | Write the 6-month hold (BR-58) |
-| request_status_rules | booking_requests | before PATCH, sync | Status moves (BR-38) |
-| notify_clinic_booking | booking_requests | after POST, async | Email the clinic (BR-37, 50) |
-| notify_ops | clinics, sites | after PATCH, async | Email you on an onboarding submit or website submit (BR-11, 39) |
-| prune_versions | site_versions | after POST, async | Keep the last 20 (BR-27) |
-| `POST /sites/check` | endpoint | sync | Runs the same publish checks on a draft for live feedback |
+| gate.server_only | every record type | before, all methods, order 10 | Layer A gate: only the workspace's server user gets through (BR-4) |
+| sanitize.sanitize | every record type | before POST/PATCH/DELETE, order 20 | Strip HTML and control characters, length limits, https images, lowercase emails, server-set `receivedAt` and `at`, consent required, activity log append-only (BR-30, 31, 34, 40, 56, 64) |
+| clinics.status_rules | clinics | before POST/PATCH, order 30 | Status moves, note required for "changes requested" (BR-12, 13) |
+| clinics.subdomain_rules | clinics | before POST/PATCH, order 40 | Format, reserved words, active holds (BR-9, 10, 57, 58) |
+| sites.site_rules | sites | before POST/PATCH, order 30 | Publish checks whenever the published content changes (BR-19 to 24) |
+| bookings.request_status_rules | booking_requests | before PATCH, order 30 | Status moves (BR-38) |
+| `POST /sites/check` (sites.check) | endpoint | sync | The publish checks on a draft, without saving |
 
-**Emails:** templates `booking.new`, `ops.onboarding_submitted`, `ops.site_submitted`, `studio.password_reset`. All go through AALY's sender as "Radana". The limit is 100 an hour for the whole live workspace, so switch to your own SMTP before scale.
+**Emails** (templates in `aaly/templates/`): `booking_new`, `studio_reset`, `ops_onboarding_submitted`, `ops_site_submitted`. All are sent by the app through AALY's notifications at the moment of the action; patient details and links travel only in `secretData`, which AALY never stores (BR-50). The limit is 100 an hour for the whole live workspace, so switch to your own SMTP before scale.
 
 ## 6. Secrets and settings (you enter every value; none pass through chat)
 
@@ -175,9 +171,10 @@ I'll run AALY's data-model review on this before creating anything, and fix ever
 | Vercel | `SESSION_SECRET` | Signs Studio and Ops session cookies |
 | Vercel | `OPS_EMAIL`, `OPS_PASSWORD_HASH`, `OPS_TOTP_SECRET` | Your Ops login. I give you a one-line command that creates the hash and the authenticator QR code on your own machine |
 | Vercel | `CRON_SECRET` | Protects the daily clean-up |
-| Vercel | `VERCEL_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` | Optional, for "Add to Vercel" and the DNS check |
+| Vercel | `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` | Optional, for "Add to Vercel" and the DNS check |
 | Vercel | `IP_HASH_SALT` | For rate limits |
-| AALY variables | `SERVER_ACCOUNTS`, `OPS_EMAIL` | Allowed server account per workspace, where Ops emails go. Not secret |
+| AALY variables | `SERVER_USER_ID` | The workspace's dedicated server user, the only caller the gate lets through. Not secret |
+| Vercel | `APP_ORIGIN` | Optional. The app's own address for links in emails and Ops (e.g. https://radana.in) |
 
 ## 7. Code and deploys
 
@@ -201,3 +198,13 @@ I'll run AALY's data-model review on this before creating anything, and fix ever
 - No live updates; inboxes poll every 30 seconds.
 - Search matches the start of words only.
 - The daily clean-up depends on Vercel Cron. If a run is missed, the next one catches up, and Ops shows a warning.
+
+## 10. Changes made while building (2026-12-09), to confirm before anything is created on AALY
+
+1. **One new permanent field: clinics `onboardingKeyHash` (unique, searchable).** The private onboarding link carries a random key, not the clinic's record number (record numbers are sequential and guessable). The app finds the clinic by the key's hash, so this field needs the unique and search attributes. It is not in the list approved in §3a.
+2. **Emails are sent by the app, not by after-request Functions.** An after-request Function can't tell a fresh submit from a later save of a site that is still submitted, so it could email Ops repeatedly. The app sends each email once, at the moment of the action. `notify_clinic_booking` and `notify_ops` were dropped.
+3. **Version pruning and the 6-month subdomain hold are done by the app's server code** (`src/lib/store/aaly.ts`, `src/lib/admin.ts`), so `prune_versions` and `subdomain_release` were dropped. AALY's `subdomain_rules` still refuses a held name.
+4. **care_checks `month` is a date** (first of the month) so "before this month" is a simple date filter.
+5. **logins `passwordHash` is a normal field, not hidden**: hidden fields can't be read back, and the server must read the hash to check a password. Only the server key can read any record (Layer A).
+6. **No `nh3` dependency** in the Functions: every text field is plain text, so all tags are stripped rather than allow-listed. Nothing needs vendoring into the bundle.
+7. **Previews.** Ops and Studio see the saved draft on their own signed-in preview pages. The shareable private preview link is created by Ops ("New preview link"), shown once, and only its hash is stored.

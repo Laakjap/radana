@@ -3,6 +3,10 @@ import Link from "next/link";
 const NAV = [
   ["/ops", "Clinics"],
   ["/ops/websites", "Websites"],
+  ["/ops/care", "Care checklists"],
+  ["/ops/patients", "Find a patient"],
+  ["/ops/activity", "Activity"],
+  ["/ops/settings", "Settings"],
 ] as const;
 
 export default function OpsShell({ active, children }: { active: string; children: React.ReactNode }) {

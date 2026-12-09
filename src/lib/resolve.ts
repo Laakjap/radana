@@ -1,4 +1,7 @@
+import { unstable_cache } from "next/cache";
 import { store } from "./store";
+import { siteTag, HOSTS_TAG } from "./cache";
+import { sha256 } from "./auth/crypto";
 import { DEMOS } from "./demo";
 import { ROOT_DOMAIN } from "./site-defaults";
 import type { SiteContent, Tenant } from "./types";
@@ -6,15 +9,18 @@ import type { SiteContent, Tenant } from "./types";
 export interface ResolvedSite {
   tenant: Tenant | null;
   content: SiteContent;
-  siteKey: string; // used by the booking form API
+  siteKey: string;
   isPreview: boolean;
   isDemo: boolean;
-  canonicalBase: string; // https://host
+  canonicalBase: string;
 }
 
 export async function findTenantByKey(key: string) {
   const k = decodeURIComponent(key);
-  if (k.startsWith("d~")) return store.getTenantByDomain(k.slice(2));
+  if (k.startsWith("d~")) {
+    const t = await store.getTenantByDomain(k.slice(2));
+    return t && t.domain.customVerified ? t : null; // BR-17: only verified domains serve the site
+  }
   return store.getTenantBySlug(k);
 }
 
@@ -23,22 +29,41 @@ export function canonicalBase(t: Tenant) {
   return `https://${t.domain.subdomain}.${ROOT_DOMAIN}`;
 }
 
-// Returns the site to render, or null for a 404.
-// Live sites need: approved clinic, website module on, something published.
-// ?preview=<token> shows the private draft to whoever holds the link.
+export const isLive = (t: Tenant) => t.status === "approved" && t.modules.website && !!t.site.published && !t.site.offline;
+
+// Cached published view: page views don't call AALY; publish / offline /
+// suspend / domain changes refresh it via revalidateTag (lib/cache.ts).
+function cachedLive(k: string) {
+  return unstable_cache(
+    async () => {
+      const t = await findTenantByKey(k);
+      if (!t || !isLive(t)) return null;
+      return { tenant: t, content: t.site.published!, canonicalBase: canonicalBase(t) };
+    },
+    ["live-site", k],
+    { tags: [siteTag(k), HOSTS_TAG], revalidate: 3600 },
+  )();
+}
+
+// Returns the site to render, or null for the "not available" page.
+// Live sites need: approved clinic, website module on, something published, not offline.
+// ?preview=<token> shows the private draft to whoever holds the link (never cached).
 export async function resolveSite(key: string, previewToken?: string): Promise<ResolvedSite | null> {
   const k = decodeURIComponent(key);
   if (DEMOS[k]) {
     return { tenant: null, content: DEMOS[k], siteKey: k, isPreview: false, isDemo: true, canonicalBase: `https://${ROOT_DOMAIN}/sites/${k}` };
   }
-  const t = await findTenantByKey(k);
-  if (!t) return null;
-  if (previewToken && previewToken === t.site.previewToken) {
-    return { tenant: t, content: t.site.draft, siteKey: k, isPreview: true, isDemo: false, canonicalBase: canonicalBase(t) };
+  if (previewToken) {
+    const t = await store.getTenantByPreviewHash(sha256(previewToken));
+    const owner = await findTenantByKey(k);
+    if (t && owner && t.id === owner.id && t.status !== "rejected") {
+      return { tenant: t, content: t.site.draft, siteKey: k, isPreview: true, isDemo: false, canonicalBase: canonicalBase(t) };
+    }
+    return null;
   }
-  const live = t.status === "approved" && t.modules.website && t.site.published;
+  const live = await cachedLive(k);
   if (!live) return null;
-  return { tenant: t, content: t.site.published!, siteKey: k, isPreview: false, isDemo: false, canonicalBase: canonicalBase(t) };
+  return { tenant: live.tenant, content: live.content, siteKey: k, isPreview: false, isDemo: false, canonicalBase: live.canonicalBase };
 }
 
 // schema.org Dentist markup so Google understands the clinic.

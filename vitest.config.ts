@@ -8,5 +8,8 @@ export default defineConfig({
     include: ["tests/**/*.test.ts"],
     env: { NODE_ENV: "test", SESSION_SECRET: "test-secret-test-secret-test-secret-0123", IP_HASH_SALT: "test-salt", CRON_SECRET: "cron-secret-for-tests-only" },
     testTimeout: 20000,
+    // With TEST_DATABASE_URL (npm run test:postgres) every file shares one local database: run files one at a time.
+    globalSetup: ["tests/pg-setup.ts"],
+    fileParallelism: !process.env.TEST_DATABASE_URL,
   },
 });

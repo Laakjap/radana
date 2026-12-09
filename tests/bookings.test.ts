@@ -1,6 +1,6 @@
 // Booking requests: BR-33 to BR-38, BR-50, BR-64, BR-65.
 import { describe, it, expect } from "vitest";
-import { freshStore, approvedClinic, publishable, bookingBody, cookieFor } from "./helpers";
+import { freshStore, approvedClinic, publishable, bookingBody, cookieFor, inspectStore } from "./helpers";
 import { store } from "@/lib/store";
 import { takeBooking, SITE_LIMIT_PER_HOUR, DAY_LIMIT, canMoveBooking } from "@/lib/booking";
 import { normalizePhone } from "@/lib/phone";
@@ -78,9 +78,9 @@ describe("taking a booking request", () => {
     await takeBooking(tenant, bookingBody({ name: "Zebulon Quint", phone: "9876543210", message: "tooth ache" }), "1.1.1.1");
     const log = JSON.stringify(await store.listAudit({}));
     expect(log).not.toMatch(/Zebulon|9876543210|tooth ache/);
-    const { db } = (store as unknown as { _debug: () => { db: { outbox: unknown[] } } })._debug();
-    expect(db.outbox.length).toBeGreaterThan(0);
-    expect(JSON.stringify(db.outbox)).not.toMatch(/Zebulon|9876543210|tooth ache/);
+    const { outbox } = await inspectStore();
+    expect(outbox.length).toBeGreaterThan(0);
+    expect(JSON.stringify(outbox)).not.toMatch(/Zebulon|9876543210|tooth ache/);
   });
 });
 

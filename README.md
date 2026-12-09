@@ -4,7 +4,7 @@ The clinic platform behind radana.in: the marketing website, clinic onboarding, 
 
 Built on top of the earlier Cusp onboarding prototype. Its chat/form onboarding, preview and manual review are kept and extended.
 
-Backend: **AALY** (data, files, emails). The app runs on **Vercel**. Clinics and Ops have no AALY credentials: the app's server is the only thing that talks to AALY. See `docs/PRD.md` (approved rules BR-1 to BR-67) and `docs/ARCHITECTURE.md`.
+Data: **Supabase Postgres in Mumbai** for live clinics, **AALY** for testing (until AALY confirms an India data region, a DPA and true deletion), and an in-memory store for local development. The storage layer is swappable: all three share one interface and one test suite. The app runs on **Vercel** (Mumbai). Clinics and Ops never get database or AALY credentials: only the app's server talks to the store. See `docs/PRD.md` (approved rules BR-1 to BR-67) and `docs/ARCHITECTURE.md`.
 
 ## What's in this build
 
@@ -22,7 +22,7 @@ Backend: **AALY** (data, files, emails). The app runs on **Vercel**. Clinics and
 - **Clinic wall:** `src/lib/auth/clinic-scope.ts` (`withClinic`, `ownRecord`). Every Studio API route uses it through `clinicRoute()`, and a test fails the build if one doesn't.
 - **Business rules:** `src/lib/admin.ts` (Ops), `src/lib/studio.ts` (clinics), `src/lib/booking.ts`, `src/lib/retention.ts`, `src/lib/checks.ts`, `src/lib/subdomains.ts`.
 - **Logins:** `src/lib/auth/` (Argon2id via `@node-rs/argon2`, sealed cookies via `iron-session`, authenticator codes via `otplib`).
-- **Data:** `src/lib/store/` (`aaly.ts` for AALY, `memory.ts` for local development and tests, with the same unique keys).
+- **Data:** `src/lib/store/` (`postgres.ts` for Supabase, `aaly.ts` for AALY, `memory.ts` for local development, all with the same unique keys). Schema: `supabase/migrations/`.
 - **AALY side:** `aaly/` (schema, Python Functions, email templates, runbook).
 
 ## Run it locally
@@ -46,11 +46,17 @@ npm test
 python3 -I aaly/tests/test_functions.py
 ```
 
+The same tests against Postgres (a local database, rebuilt from the migration on every run; it refuses a Supabase address):
+
+```bash
+TEST_DATABASE_URL=postgres://postgres:PASSWORD@localhost:5432/radana_test npm run test:postgres
+```
+
 `npm run build` runs the tests first, so a broken rule stops the build.
 
 ## Deploy
 
-See `aaly/README.md` for the AALY setup (not done yet: waiting for AALY's region and DPA answer) and `docs/ARCHITECTURE.md` §6 for every Vercel setting.
+Live clinics: `supabase/README.md` (create the Mumbai project, run the migration, add the connection string to Vercel). Testing on AALY: `aaly/README.md` (not set up yet: waiting for AALY's region and DPA answer). Every Vercel setting: `docs/ARCHITECTURE.md` §6 and `.env.example`.
 
 ## Not built yet
 

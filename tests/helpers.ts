@@ -1,7 +1,11 @@
-// Every test gets a fresh in-memory store with the same unique keys and rules as the AALY schema.
-import { beforeEach, vi } from "vitest";
-import { setStore, store } from "@/lib/store";
+// Every test gets a fresh, empty store. By default the in-memory store (same
+// unique keys and rules as the database); with TEST_DATABASE_URL set, the
+// Supabase Postgres store against a local database built from the migration.
+import { afterAll, beforeEach, vi } from "vitest";
+import postgres from "postgres";
+import { setStore, store, type Store } from "@/lib/store";
 import { memoryStore } from "@/lib/store/memory";
+import { postgresStore } from "@/lib/store/postgres";
 import * as admin from "@/lib/admin";
 import { setPasswordWithLink } from "@/lib/auth/studio";
 import { sealStudio } from "@/lib/auth/session";
@@ -10,11 +14,38 @@ import type { Tenant } from "@/lib/types";
 vi.mock("next/cache", () => ({ revalidateTag: () => {}, revalidatePath: () => {}, unstable_cache: (fn: () => unknown) => fn }));
 vi.mock("next/headers", () => ({ cookies: () => ({ get: () => undefined, set: () => {} }), headers: () => new Map() }));
 
+const PG = process.env.TEST_DATABASE_URL;
+let pg: ReturnType<typeof postgresStore> | null = null;
+let admin_sql: ReturnType<typeof postgres> | null = null;
+
 export function freshStore() {
-  beforeEach(() => {
-    setStore(memoryStore({ persist: false }));
+  beforeEach(async () => {
+    if (!PG) return setStore(memoryStore({ persist: false }));
+    pg ??= postgresStore(PG);
+    admin_sql ??= postgres(PG, { onnotice: () => {}, max: 1 });
+    // TRUNCATE skips the row triggers (append-only log), which is what a fresh test needs.
+    await admin_sql.unsafe(`do $$ declare t text; begin
+      for t in select tablename from pg_tables where schemaname = 'radana' and tablename <> 'reserved_subdomains' loop
+        execute format('truncate radana.%I cascade', t); end loop; end $$`);
+    await admin_sql`delete from radana.reserved_subdomains`;
+    await admin_sql`insert into radana.reserved_subdomains (word) select unnest(${DEFAULT_WORDS}::text[])`;
+    setStore(pg);
+  });
+  afterAll(async () => {
+    await pg?._end();
+    await admin_sql?.end();
+    pg = null;
+    admin_sql = null;
   });
 }
+
+const DEFAULT_WORDS = ["www", "app", "ops", "admin", "api", "mail", "studio", "demo", "help", "blog", "radana", "dantya", "sites", "preview", "static", "cdn", "test", "staging", "support", "status", "docs", "email"];
+
+/** Everything the current store holds, plus the emails it recorded (without secret data). */
+export async function inspectStore() {
+  return (store as unknown as { _inspect: () => Promise<{ dump: string; outbox: Record<string, unknown>[] }> })._inspect();
+}
+export type { Store };
 
 let n = 0;
 /** An approved clinic with an owner login whose password is set. */

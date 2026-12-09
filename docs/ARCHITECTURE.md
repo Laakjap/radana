@@ -208,3 +208,52 @@ I'll run AALY's data-model review on this before creating anything, and fix ever
 5. **logins `passwordHash` is a normal field, not hidden**: hidden fields can't be read back, and the server must read the hash to check a password. Only the server key can read any record (Layer A).
 6. **No `nh3` dependency** in the Functions: every text field is plain text, so all tags are stripped rather than allow-listed. Nothing needs vendoring into the bundle.
 7. **Previews.** Ops and Studio see the saved draft on their own signed-in preview pages. The shareable private preview link is created by Ops ("New preview link"), shown once, and only its hash is stored.
+
+## 11. Live clinics run on Supabase Postgres in Mumbai (decided 2026-12-09)
+
+**User, 2026-12-09:** "keep the storage layer swappable and add a third backend for Supabase Postgres (Mumbai region), with tables, unique rules and indexes matching the approved search list, and the same tests run against it. Until AALY confirms India data region, a DPA and true deletion, real clinics will run on Supabase. AALY stays for testing."
+
+**What this means**
+
+| Where | Store | Why |
+|---|---|---|
+| Production (radana.in, real clinics) | Supabase Postgres, Mumbai (ap-south-1) | Data stays in India, there is a DPA, and erasure is a real `DELETE` |
+| Preview / testing | AALY Test workspace, or Supabase pointing at a test project | AALY's open questions don't apply to sample data |
+| Your laptop | In-memory (or a local Postgres) | No setup needed |
+
+- **Swappable.** One `Store` interface (`src/lib/store/index.ts`), three backends: `postgres.ts`, `aaly.ts` and `memory.ts`. `STORE_BACKEND` picks one. Without it, `DATABASE_URL` selects Supabase, the AALY keys select AALY, and otherwise the app uses memory.
+- **Production guard.** When `VERCEL_ENV=production`, the app refuses to start on any backend except Supabase, so real clinic data can't land on AALY by mistake.
+- **Same tests.** `npm test` runs the suite on the in-memory store. `npm run test:postgres` runs the same 64 tests on a local Postgres built from the real migration, plus 10 database-only checks: the triggers, real deletion, concurrent rate limits and single-use links.
+
+**Schema** (`supabase/migrations/20261209000000_radana.sql`). It mirrors the AALY schema and the approved search list in §3a, plus the §10.1 addition:
+
+- **Clinics (`clinics`):**
+  - Unique: `subdomain`, custom domain (ignoring a leading `www.`) and `onboarding_key_hash`.
+  - Indexed: status, plan, care plan, city, area, domain verified, Dantya voice and submitted date.
+  - A trigram index on the clinic name supports start-of-word search.
+  - A check enforces the subdomain format.
+- **Other tables:**
+  - `sites`: one per clinic; the preview token hash is unique.
+  - `booking_requests`: indexed by clinic, status, received date and phone. Checks enforce the phone format and consent.
+  - `logins`: unique lowercase email. `memberships`: unique (login, clinic).
+  - `studio_links`: the token hash is unique. `subdomain_holds`: the name is unique.
+  - `care_checks`: unique (clinic, month); the month is a date on the 1st.
+  - `reserved_subdomains`, `activity_log`, `rate_limits`, `system_state`, `email_log`.
+- **Enforced by the database itself:**
+  - The clinic status moves.
+  - The booking status moves.
+  - A booking's received date and clinic can never change (BR-64).
+  - The activity log is append-only.
+- **Locked down:**
+  - Tables live in their own `radana` schema, which Supabase's public API doesn't expose.
+  - The `anon` and `authenticated` roles have no rights.
+  - Row-level security is on for every table with no policies, so only the server's database connection can read anything.
+  - Ids are random (`cln_` + 32 hex characters), not sequential.
+- **Erasure is real.** Erasing a booking request or a patient, and removing a membership or a clinic, are `DELETE`s, and dependent rows cascade. *Supabase's backups keep a copy until they age out* (7 days on Pro; point-in-time recovery, if you turn it on, keeps it for its window). Say this in the privacy notice.
+- **Email.** On Supabase, emails go out over SMTP (`SMTP_URL`, `EMAIL_FROM`). `email_log` records the template, the recipient and the non-personal fields only; links and patient details are never stored (BR-50). If `SMTP_URL` is empty, emails are logged as `skipped`.
+
+**Who processes clinic data (sub-processors).** Supabase (AWS ap-south-1, Mumbai) stores it. Vercel (functions pinned to `bom1`, Mumbai, by `vercel.json`) runs the app. Your SMTP provider delivers emails, which contain patient details. Choose one with an India region and a DPA: Amazon SES in ap-south-1 is the simplest fit. Sign Supabase's and Vercel's DPAs from their dashboards.
+
+**What still waits on AALY.** Nothing has been created on AALY. If AALY later confirms an India region, a DPA and true deletion, moving live clinics there is a change to `STORE_BACKEND` plus a one-off copy of the data, with no app changes.
+
+**This replaces** §9's first two limitations for live clinics. On Supabase, the data region and DPA are settled, and deletes are real.

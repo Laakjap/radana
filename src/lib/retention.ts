@@ -29,6 +29,9 @@ export async function runRetention(now = new Date()) {
     }
     if (batch.length < BATCH) break;
   }
+  // Rate-limit counters only matter for a day; the Postgres store keeps them in a table.
+  const prune = (store as unknown as { pruneRateLimits?: (iso: string) => Promise<number> }).pruneRateLimits;
+  if (typeof prune === "function") await prune(new Date(now.getTime() - 2 * 86_400_000).toISOString());
   const state: RetentionState = { lastRunAt: now.toISOString(), erased, cutoff };
   await store.setState("retention", state);
   if (erased > 0) await audit(null, SYSTEM, `Daily clean-up erased ${erased} booking request(s) older than ${RETENTION_MONTHS} months`);
@@ -50,5 +53,5 @@ export function cronAuthorized(authHeader: string | null) {
   return safeEqual(authHeader, `Bearer ${secret}`);
 }
 
-/** A test clock is accepted only outside Production (Preview uses AALY's test workspace). */
+/** A test clock is accepted only outside Production (live clinics run on Supabase in Production). */
 export const clockOverrideAllowed = () => process.env.VERCEL_ENV !== "production" && process.env.RADANA_LIVE !== "1";

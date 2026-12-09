@@ -260,5 +260,7 @@ export function memoryStore(opts: { persist?: boolean } = {}): Store {
   return Object.assign(store, {
     /** tests only */
     _debug: () => ({ db, lastSecret }),
+    /** tests only: everything stored, and the emails recorded (same shape as the Postgres store) */
+    _inspect: async () => ({ dump: JSON.stringify(db), outbox: clone(db.outbox) as Record<string, unknown>[] }),
   });
 }

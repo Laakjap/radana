@@ -2,7 +2,7 @@
 // session expiry (BR-62), lowercase emails (BR-56), Ops two-step sign-in (BR-6).
 import { describe, it, expect, beforeAll } from "vitest";
 import { generateSecret, generate } from "otplib";
-import { freshStore, approvedClinic, cookieFor } from "./helpers";
+import { freshStore, approvedClinic, cookieFor, inspectStore } from "./helpers";
 import { store } from "@/lib/store";
 import { signIn, issueLink, checkLink, setPasswordWithLink, MAX_FAILED, LOCK_MINUTES } from "@/lib/auth/studio";
 import { hashPassword } from "@/lib/auth/password";
@@ -100,9 +100,8 @@ describe("setup and reset links", () => {
   it("only hashes of link tokens are stored", async () => {
     const { login } = await approvedClinic("Hash Dental");
     const token = await issueLink(login.id, "reset");
-    const debug = (store as unknown as { _debug: () => unknown })._debug;
-    expect(typeof debug).toBe("function");
-    const dump = JSON.stringify(debug());
+    const { dump } = await inspectStore();
+    expect(dump).toContain(login.id);
     expect(dump).not.toContain(token);
   });
 });

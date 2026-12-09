@@ -1,14 +1,19 @@
-// Data access for Radana.
-// - AALY (production and Vercel previews) when AALY_API_BASE and AALY_SERVER_KEY are set.
-// - Otherwise an in-memory store, persisted to data/radana-dev.json for local
-//   development (never on Vercel: its filesystem is read-only).
-// Server-side only: the AALY server key must never reach the browser.
+// Data access for Radana. The storage layer is swappable; three backends share
+// this interface and run the same test suite:
+// - "supabase": Supabase Postgres in Mumbai (ap-south-1). The only backend
+//   allowed for live clinics (VERCEL_ENV=production) until AALY confirms an
+//   India data region, a DPA and true deletion. Uses DATABASE_URL.
+// - "aaly": AALY's REST API, for testing (AALY_API_BASE + AALY_SERVER_KEY).
+// - "memory": in-memory, persisted to data/radana-dev.json for local development.
+// STORE_BACKEND picks one; without it: DATABASE_URL -> supabase, AALY env -> aaly, else memory.
+// Server-side only: database URLs and keys must never reach the browser.
 import type {
   Tenant, BookingRequest, BookingStatus, AuditEntry, Login, Membership, StudioLink,
   SiteVersion, CareCheck, SubdomainHold,
 } from "../types";
 import { memoryStore } from "./memory";
 import { aalyStore } from "./aaly";
+import { postgresStore } from "./postgres";
 
 export interface TenantFilter {
   status?: Tenant["status"];
@@ -90,11 +95,27 @@ export interface Store {
   setState(key: string, value: unknown): Promise<void>;
 }
 
-export const usingAaly = () => !!(process.env.AALY_API_BASE && process.env.AALY_SERVER_KEY);
+export type Backend = "supabase" | "aaly" | "memory";
+
+export function chooseBackend(env: Record<string, string | undefined> = process.env): Backend {
+  const named = (env.STORE_BACKEND || "").trim().toLowerCase();
+  if (named && !["supabase", "aaly", "memory"].includes(named)) throw new Error(`Unknown STORE_BACKEND "${named}"`);
+  const backend: Backend = (named as Backend) || (env.DATABASE_URL ? "supabase" : env.AALY_API_BASE && env.AALY_SERVER_KEY ? "aaly" : "memory");
+  // Real clinics' data stays in India under our DPA: production refuses anything else.
+  if (env.VERCEL_ENV === "production" && backend !== "supabase") {
+    throw new Error("Production must use the Supabase (Mumbai) store: set DATABASE_URL.");
+  }
+  return backend;
+}
+
+export const usingAaly = () => chooseBackend() === "aaly";
 
 let _store: Store | null = null;
 export function getStore(): Store {
-  return (_store ??= usingAaly() ? aalyStore() : memoryStore({ persist: process.env.NODE_ENV !== "test" }));
+  if (_store) return _store;
+  const b = chooseBackend();
+  _store = b === "supabase" ? postgresStore() : b === "aaly" ? aalyStore() : memoryStore({ persist: process.env.NODE_ENV !== "test" });
+  return _store;
 }
 /** For tests only. */
 export function setStore(s: Store | null) {

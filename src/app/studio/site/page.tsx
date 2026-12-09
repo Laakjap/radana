@@ -8,7 +8,7 @@ import { isLive } from "@/lib/resolve";
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false }, title: "Radana Studio" };
 
-export default async function StudioSite() {
+export default async function StudioSite({ searchParams }: { searchParams: { tab?: string } }) {
   const { ctx, error } = await clinicPage();
   if (!ctx) return <StudioMessage title="Not available">{error} <p className="mt-4"><a href="/studio/choose">Choose another clinic</a></p></StudioMessage>;
   const t = ctx.tenant;
@@ -16,6 +16,7 @@ export default async function StudioSite() {
   const live = isLive(t);
   return (
     <StudioClient
+      initialTab={searchParams.tab === "requests" ? "requests" : "site"}
       clinicName={t.site.draft.displayName || t.brandName}
       canSwitch={clinics.length > 1}
       draft={t.site.draft}

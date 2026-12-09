@@ -1,8 +1,9 @@
 import { z } from "zod";
+import { appOrigin } from "./origin";
 import { store } from "@/lib/store";
 import { normalizePhone } from "@/lib/phone";
 import { sha256 } from "@/lib/auth/crypto";
-import { audit, SYSTEM, publicName } from "@/lib/tenants";
+import { audit, SYSTEM } from "@/lib/tenants";
 import { isLive } from "@/lib/resolve";
 import type { Tenant } from "@/lib/types";
 
@@ -64,13 +65,11 @@ export async function takeBooking(t: Tenant | null, raw: unknown, ip: string, no
   });
   // No patient details in the activity log (BR-50).
   await audit(t.id, SYSTEM, `New website booking request ${b.id}`);
-  // BR-37: email the clinic at once. Patient details go only in secretData,
-  // which AALY renders into the email but never stores (BR-50).
+  // BR-37: email the clinic at once. The email holds no patient details at all
+  // (BR-50): it only says a request arrived and links to Studio.
   if (t.email) {
     try {
-      await store.sendEmail("booking_new", t.email, { clinic: publicName(t), requestId: b.id }, {
-        name: b.name, phone: b.phone, need: b.need || "-", preferredTime: b.preferredTime || "-", message: b.message || "-",
-      });
+      await store.sendEmail("booking_new", t.email, { studioLink: `${appOrigin()}/studio/site?tab=requests` });
     } catch (e) {
       console.error("booking email failed", e); // the request is saved; the clinic also sees it in Studio
     }

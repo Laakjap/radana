@@ -18,6 +18,6 @@ export async function POST(_: Request, { params }: { params: { key: string } }) 
   t.submittedAt = new Date().toISOString();
   await store.saveTenant(t);
   await audit(t.id, PUBLIC, "Submitted onboarding for review");
-  await notifyOps("ops_onboarding_submitted", { clinic: publicName(t), clinicId: t.id });
+  await notifyOps("ops_onboarding_submitted", { clinic: publicName(t) });
   return NextResponse.json(onboardingView(t));
 }

@@ -23,11 +23,18 @@ export async function opsSignIn(email: string, password: string, code: string, n
   if (!want || !hash || !secret) return { ok: false as const, message: "Ops sign-in isn't set up on the server yet." };
   const emailOk = safeEqual(email.trim().toLowerCase(), want);
   const pwOk = await verifyPassword(hash, password);
-  let codeOk = false;
+  // Accept the current code and the one just before it (codes change every 30
+  // seconds, so one typed as it rolls over still works), and never the same code twice.
+  const lastStep = (await store.getState<number>("opsTotpLastStep")) ?? 0;
+  let step: number | null = null;
   if (/^\d{6}$/.test(code)) {
-    try { codeOk = (await verifyTotp({ secret, token: code })).valid; } catch { codeOk = false; }
+    try {
+      const r = await verifyTotp({ secret, token: code, epoch: Math.floor(now.getTime() / 1000), epochTolerance: [30, 0], afterTimeStep: lastStep });
+      if (r.valid) step = (r as { timeStep: number }).timeStep;
+    } catch { step = null; }
   }
-  if (emailOk && pwOk && codeOk) {
+  if (emailOk && pwOk && step !== null) {
+    await store.setState("opsTotpLastStep", step);
     await store.setState("opsLock", { failed: 0, lockedUntil: null });
     return { ok: true as const };
   }

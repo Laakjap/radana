@@ -63,13 +63,14 @@ describe("taking a booking request", () => {
   });
 
   it("BR-36: at most 5 an hour per site and 20 a day overall from one visitor", async () => {
+    const AT = new Date("2027-04-01T10:20:00Z"); // fixed: the hour and day windows can't roll over mid-test
     const sites = await Promise.all(["S1", "S2", "S3", "S4", "S5"].map((n) => liveClinic(`${n} Dental`)));
-    for (let i = 0; i < SITE_LIMIT_PER_HOUR; i++) expect((await takeBooking(sites[0].tenant, bookingBody(), "9.9.9.9")).ok).toBe(true);
-    expect(await takeBooking(sites[0].tenant, bookingBody(), "9.9.9.9")).toMatchObject({ ok: false, status: 429 });
-    expect((await takeBooking(sites[0].tenant, bookingBody(), "8.8.8.8")).ok).toBe(true); // another visitor is fine
+    for (let i = 0; i < SITE_LIMIT_PER_HOUR; i++) expect((await takeBooking(sites[0].tenant, bookingBody(), "9.9.9.9", AT)).ok).toBe(true);
+    expect(await takeBooking(sites[0].tenant, bookingBody(), "9.9.9.9", AT)).toMatchObject({ ok: false, status: 429 });
+    expect((await takeBooking(sites[0].tenant, bookingBody(), "8.8.8.8", AT)).ok).toBe(true); // another visitor is fine
     // Day limit: 20 accepted across sites (5 per site per hour), then refused.
     let accepted = SITE_LIMIT_PER_HOUR;
-    for (const s of sites.slice(1)) for (let i = 0; i < SITE_LIMIT_PER_HOUR; i++) if ((await takeBooking(s.tenant, bookingBody(), "9.9.9.9")).ok) accepted++;
+    for (const s of sites.slice(1)) for (let i = 0; i < SITE_LIMIT_PER_HOUR; i++) if ((await takeBooking(s.tenant, bookingBody(), "9.9.9.9", AT)).ok) accepted++;
     expect(accepted).toBe(DAY_LIMIT);
   });
 

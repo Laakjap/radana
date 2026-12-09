@@ -1,29 +1,48 @@
-// Email wording, shared by every backend. `data` may be stored in the email
-// log; `secret` (links, patient details) is only ever put into the email itself.
-type T = { subject: (d: Record<string, string>) => string; text: (d: Record<string, string>, s: Record<string, string>) => string };
+// Email wording, shared by every backend.
+// Rule (BR-50, tightened 2026-12-09): no email ever contains patient details.
+// The clinic's booking email only says a request arrived and links to Studio;
+// Ops emails carry the clinic name and the action only. The one secret an email
+// may carry is a password link (`secret.link`), which is never stored.
+type Data = Record<string, string>;
+type T = { keys: string[]; subject: (d: Data) => string; text: (d: Data, s: Data) => string };
 
 export const TEMPLATES: Record<string, T> = {
   booking_new: {
-    subject: (d) => `New booking request for ${d.clinic}`,
-    text: (_d, s) =>
-      `A patient asked for an appointment on your website.\n\nName: ${s.name}\nPhone: ${s.phone}\nNeeds: ${s.need}\nPreferred time: ${s.preferredTime}\nMessage: ${s.message}\n\nPlease call them back. You can also see and update this request in Radana Studio.`,
+    keys: ["studioLink"],
+    subject: () => "New booking request",
+    text: (d) => `New booking request, open Studio to view:\n\n${d.studioLink}`,
   },
   studio_reset: {
+    keys: [],
     subject: () => "Your Radana Studio password link",
     text: (_d, s) => `Use this link to choose a new Studio password. It works once and expires in 1 hour:\n\n${s.link}\n\nIf you didn't ask for this, ignore this email; your password stays the same.`,
   },
   ops_onboarding_submitted: {
-    subject: (d) => `New clinic to review: ${d.clinic}`,
-    text: (d) => `${d.clinic} (${d.clinicId}) submitted onboarding. Review it in Ops.`,
+    keys: ["clinic"],
+    subject: (d) => `${d.clinic}: onboarding submitted`,
+    text: (d) => `${d.clinic} submitted onboarding for review.`,
   },
   ops_site_submitted: {
-    subject: (d) => `Website changes to review: ${d.clinic}`,
-    text: (d) => `${d.clinic} (${d.clinicId}) submitted website changes. Review and publish them in Ops.`,
+    keys: ["clinic"],
+    subject: (d) => `${d.clinic}: website changes submitted`,
+    text: (d) => `${d.clinic} submitted website changes for review.`,
   },
 };
 
-export function render(template: string, data: Record<string, string>, secret: Record<string, string> = {}) {
+/** Only these fields may be put into an email's data; anything else is refused. */
+export function checkEmailData(template: string, data: Data, secret?: Data) {
   const t = TEMPLATES[template];
   if (!t) throw new Error(`Unknown email template ${template}`);
+  const extra = Object.keys(data).filter((k) => !t.keys.includes(k));
+  if (extra.length) throw new Error(`Email ${template} can't carry: ${extra.join(", ")}`);
+  const secretKeys = Object.keys(secret ?? {});
+  if (secretKeys.some((k) => k !== "link") || (secretKeys.length && template !== "studio_reset")) {
+    throw new Error(`Email ${template} can't carry private data`);
+  }
+  return t;
+}
+
+export function render(template: string, data: Data, secret: Data = {}) {
+  const t = checkEmailData(template, data, secret);
   return { subject: t.subject(data), text: t.text(data, secret) };
 }

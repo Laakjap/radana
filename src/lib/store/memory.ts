@@ -3,6 +3,7 @@
 // Persisted to data/radana-dev.json for local development.
 import fs from "fs";
 import { DuplicateError } from "./errors";
+import { checkEmailData } from "../email/templates";
 import path from "path";
 import type { Store, TenantFilter } from "./index";
 import type {
@@ -247,6 +248,7 @@ export function memoryStore(opts: { persist?: boolean } = {}): Store {
     async hit(key) { db.rate[key] = (db.rate[key] || 0) + 1; save(); return db.rate[key]; },
 
     async sendEmail(template, to, data, secretData) {
+      checkEmailData(template, data, secretData); // only allowed fields, never patient details
       // Local development: nothing is sent. Secret data is printed to the dev console only, never stored.
       db.outbox.push({ template, to, data: clone(data), at: now() });
       if (secretData && process.env.NODE_ENV === "development") console.info(`[email ${template} -> ${to}]`, secretData);

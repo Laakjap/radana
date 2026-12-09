@@ -34,7 +34,7 @@ export async function submitSite(ctx: ClinicContext) {
   t.site.submittedAt = new Date().toISOString();
   await store.saveTenant(t);
   await audit(t.id, loginActor(ctx.login), "Submitted website changes for review");
-  await notifyOps("ops_site_submitted", { clinic: publicName(t), clinicId: t.id });
+  await notifyOps("ops_site_submitted", { clinic: publicName(t) });
 }
 
 export async function myBookings(ctx: ClinicContext) {

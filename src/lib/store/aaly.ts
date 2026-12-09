@@ -7,6 +7,7 @@ import type {
   Tenant, BookingRequest, AuditEntry, Login, Membership, StudioLink, SiteVersion, CareCheck, SiteContent,
 } from "../types";
 import { DuplicateError } from "./errors";
+import { checkEmailData } from "../email/templates";
 import { normHost } from "../hosts";
 
 type Rec = Record<string, unknown> & { id: string };
@@ -326,6 +327,7 @@ export function aalyStore(): Store {
     },
 
     async sendEmail(template, to, data, secretData) {
+      checkEmailData(template, data, secretData); // only allowed fields, never patient details
       const r = await api.post("notifications", { template, to, data, ...(secretData ? { secretData } : {}) });
       if (r.status === "failed") console.error(`email ${template} failed: ${String(r.error)}`);
     },

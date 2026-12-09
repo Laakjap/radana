@@ -1,3 +1,3 @@
-Subject: New clinic to review: {{clinic}}
+Subject: {{clinic}}: onboarding submitted
 
-{{clinic}} ({{clinicId}}) submitted onboarding. Review it in Ops.
+{{clinic}} submitted onboarding for review.

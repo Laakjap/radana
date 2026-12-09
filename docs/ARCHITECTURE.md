@@ -111,7 +111,7 @@ I'll run AALY's data-model review on this before creating anything, and fix ever
 | BR-28, 29, 43 offline, suspend, cache refresh, contrast | Vercel cache tags refreshed on publish, offline, suspend and reinstate; contrast helper | Time-to-update ≤ 60 seconds; contrast unit tests |
 | BR-30, 31, 32 cleaning, https images, story consent | AALY before-save `shared/sanitize.py` + Vercel render filter | Script tags, `http:` images, unconsented story never rendered |
 | BR-33 to 36 booking form, consent, closed sites, limits | Vercel booking route + rate_limits atomic counter | 6th request in an hour refused; offline, demo and preview sites refused |
-| BR-37 clinic email | AALY after-save (async) on booking_requests. Patient details go in the email's private data, which isn't stored | Email record exists, without patient data |
+| BR-37 clinic email | Sent by the app when the request is saved. It says "New booking request, open Studio to view" with the Studio link, and holds no patient details (§11) | Email record exists; no email body contains the patient's name or phone |
 | BR-38 request status moves | AALY before-save on booking_requests | Allowed and refused moves |
 | BR-40 activity log | Vercel writes an entry per action; gate makes entries append-only | Edit and delete attempts refused |
 | BR-41, 42 SEO and noindex | Vercel rendering | HTML checks per page type; sitemap contents |
@@ -142,7 +142,7 @@ I'll run AALY's data-model review on this before creating anything, and fix ever
 |---|---|
 | Password hashing | `@node-rs/argon2` (Argon2id, OWASP parameters) |
 | Sessions | `iron-session` (sealed, httpOnly, Secure, SameSite=Lax cookies) |
-| Authenticator codes (Ops) | `otplib` (TOTP, RFC 6238) |
+| Authenticator codes (Ops) | `otplib` (TOTP, RFC 6238). Accepts the current code and the one just before it, so a code typed as it changes still works. A code can't be used twice (the last used time step is stored). |
 | Link tokens | Node `crypto.randomBytes(32)`; stored as SHA-256 hash; compared with `timingSafeEqual` |
 | Input validation | `zod` on every route |
 | HTML stripping (AALY side) | `nh3` (Rust `ammonia` binding), allowing no tags at all |
@@ -160,7 +160,7 @@ I'll run AALY's data-model review on this before creating anything, and fix ever
 | bookings.request_status_rules | booking_requests | before PATCH, order 30 | Status moves (BR-38) |
 | `POST /sites/check` (sites.check) | endpoint | sync | The publish checks on a draft, without saving |
 
-**Emails** (templates in `aaly/templates/`): `booking_new`, `studio_reset`, `ops_onboarding_submitted`, `ops_site_submitted`. All are sent by the app through AALY's notifications at the moment of the action; patient details and links travel only in `secretData`, which AALY never stores (BR-50). The limit is 100 an hour for the whole live workspace, so switch to your own SMTP before scale.
+**Emails** (templates in `aaly/templates/`): `booking_new`, `studio_reset`, `ops_onboarding_submitted`, `ops_site_submitted`. All are sent by the app through AALY's notifications at the moment of the action; no email contains patient details (§11); a password link is the only private value, sent in `secretData`, which AALY never stores (BR-50). The limit is 100 an hour for the whole live workspace, so switch to your own SMTP before scale.
 
 ## 6. Secrets and settings (you enter every value; none pass through chat)
 
@@ -208,6 +208,7 @@ I'll run AALY's data-model review on this before creating anything, and fix ever
 5. **logins `passwordHash` is a normal field, not hidden**: hidden fields can't be read back, and the server must read the hash to check a password. Only the server key can read any record (Layer A).
 6. **No `nh3` dependency** in the Functions: every text field is plain text, so all tags are stripped rather than allow-listed. Nothing needs vendoring into the bundle.
 7. **Previews.** Ops and Studio see the saved draft on their own signed-in preview pages. The shareable private preview link is created by Ops ("New preview link"), shown once, and only its hash is stored.
+8. **Ops authenticator codes: one step of grace and no reuse (fixed 2026-12-09).** The first build accepted only the current 30-second code. A code typed just as it changed was refused, and the same code could be used twice within its 30 seconds. This was also the intermittent test failure: the Ops sign-in test failed whenever it started within about 30 ms of a code change. Ops tests now run on a fixed clock, as does the rate-limit test (so an hour or day can't roll over mid-test).
 
 ## 11. Live clinics run on Supabase Postgres in Mumbai (decided 2026-12-09)
 
@@ -249,10 +250,14 @@ I'll run AALY's data-model review on this before creating anything, and fix ever
   - The `anon` and `authenticated` roles have no rights.
   - Row-level security is on for every table with no policies, so only the server's database connection can read anything.
   - Ids are random (`cln_` + 32 hex characters), not sequential.
-- **Erasure is real.** Erasing a booking request or a patient, and removing a membership or a clinic, are `DELETE`s, and dependent rows cascade. *Supabase's backups keep a copy until they age out* (7 days on Pro; point-in-time recovery, if you turn it on, keeps it for its window). Say this in the privacy notice.
-- **Email.** On Supabase, emails go out over SMTP (`SMTP_URL`, `EMAIL_FROM`). `email_log` records the template, the recipient and the non-personal fields only; links and patient details are never stored (BR-50). If `SMTP_URL` is empty, emails are logged as `skipped`.
+- **Erasure is real.** Erasing a booking request or a patient, and removing a membership or a clinic, are `DELETE`s, and dependent rows cascade. *Supabase's backups keep a copy until they age out* (about 7 days on Pro; point-in-time recovery, if you turn it on, keeps it for its window). **Approved 2026-12-09**, user: "Privacy notice: yes, mention the ~7-day backup window." The wording is in `docs/PRIVACY-NOTICE-POINTS.md`.
+- **Email.** On Supabase, emails go out over SMTP through **Zoho ZeptoMail, India data centre** (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`; setup in `supabase/README.md` §4). `email_log` records the template, the recipient and the allowed fields. If `SMTP_HOST` is empty, emails are logged as `skipped`.
+- **No patient details in any email (decided 2026-12-09).** User: "no patient details in any email. The clinic's booking email says only "New booking request, open Studio to view" with the Studio link. Same for Ops emails: clinic name and action only. Add a test rule that no email body contains a patient name or phone."
+  - Each template has a fixed list of allowed fields (`src/lib/email/templates.ts`). `booking_new` takes only the Studio link, and the Ops emails take only the clinic name. Every store refuses anything else.
+  - The only private value an email may carry is a password link.
+  - `tests/emails.test.ts` runs the main flows and checks every email body for the patient's name and phone in any format.
 
-**Who processes clinic data (sub-processors).** Supabase (AWS ap-south-1, Mumbai) stores it. Vercel (functions pinned to `bom1`, Mumbai, by `vercel.json`) runs the app. Your SMTP provider delivers emails, which contain patient details. Choose one with an India region and a DPA: Amazon SES in ap-south-1 is the simplest fit. Sign Supabase's and Vercel's DPAs from their dashboards.
+**Who processes clinic data (sub-processors).** Supabase (AWS ap-south-1, Mumbai) stores it. Vercel (functions pinned to `bom1`, Mumbai, by `vercel.json`) runs the app. Zoho ZeptoMail (India data centre) delivers emails, which contain no patient details. Sign the DPAs of Supabase, Vercel and Zoho from their dashboards.
 
 **What still waits on AALY.** Nothing has been created on AALY. If AALY later confirms an India region, a DPA and true deletion, moving live clinics there is a change to `STORE_BACKEND` plus a one-off copy of the data, with no app changes.
 

@@ -140,18 +140,33 @@ describe("Ops sign-in (BR-6)", () => {
     process.env.OPS_TOTP_SECRET = secret;
   });
 
+  // Every Ops test runs on a fixed clock, with codes made for that same moment,
+  // so nothing depends on where the real clock is within a 30-second step.
+  const T = new Date("2027-04-01T10:00:10Z"); // 10 s into a 30 s step
+  const at = (d: Date, s = 0) => new Date(d.getTime() + s * 1000);
+  const codeAt = (d: Date) => generate({ secret, epoch: Math.floor(d.getTime() / 1000) });
+  const wrong = (c: string) => c.replace(/^./, (x) => String((Number(x) + 1) % 10)); // never equal to c
+
   it("needs the password AND a valid authenticator code", async () => {
-    const code = await generate({ secret });
-    expect((await opsSignIn("ops@radana.in", "ops password long", "000000")).ok).toBe(false);
-    expect((await opsSignIn("ops@radana.in", "wrong password", code)).ok).toBe(false);
-    expect((await opsSignIn("ops@radana.in", "ops password long", code)).ok).toBe(true);
+    const code = await codeAt(T);
+    expect((await opsSignIn("ops@radana.in", "ops password long", wrong(code), T)).ok).toBe(false);
+    expect((await opsSignIn("ops@radana.in", "wrong password", code, T)).ok).toBe(false);
+    expect((await opsSignIn("ops@radana.in", "ops password long", code, T)).ok).toBe(true);
+  });
+
+  it("a code typed just as it changes still works; older codes and reused codes don't", async () => {
+    const before = await codeAt(at(T, -11)); // made 1 s before the step boundary
+    expect((await opsSignIn("ops@radana.in", "ops password long", before, at(T, -9))).ok).toBe(true); // checked 1 s after it
+    expect((await opsSignIn("ops@radana.in", "ops password long", before, at(T, -8))).ok).toBe(false); // same code again: refused
+    const old = await codeAt(at(T, -60)); // two steps back
+    expect((await opsSignIn("ops@radana.in", "ops password long", old, T)).ok).toBe(false);
+    const ahead = await codeAt(at(T, 30)); // a future code isn't accepted early
+    expect((await opsSignIn("ops@radana.in", "ops password long", ahead, T)).ok).toBe(false);
   });
 
   it("five wrong attempts lock Ops sign-in for 15 minutes", async () => {
-    const t0 = new Date("2027-04-01T10:00:00Z");
-    for (let i = 0; i < 5; i++) await opsSignIn("ops@radana.in", "bad", "123456", t0);
-    const code = await generate({ secret });
-    expect((await opsSignIn("ops@radana.in", "ops password long", code, new Date(t0.getTime() + min(10)))).ok).toBe(false);
-    expect((await opsSignIn("ops@radana.in", "ops password long", code, new Date(t0.getTime() + min(16)))).ok).toBe(true);
+    for (let i = 0; i < 5; i++) await opsSignIn("ops@radana.in", "bad", "123456", T);
+    expect((await opsSignIn("ops@radana.in", "ops password long", await codeAt(at(T, 600)), at(T, 600))).ok).toBe(false);
+    expect((await opsSignIn("ops@radana.in", "ops password long", await codeAt(at(T, 960)), at(T, 960))).ok).toBe(true);
   });
 });

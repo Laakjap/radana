@@ -167,7 +167,7 @@ Actions: Save draft, private preview link (noindex, can be shared with staff), S
 - BR-34 Every request needs a ticked "I agree to be contacted by this clinic" box (DPDP consent).
 - BR-35 Requests to offline, suspended, preview or demo sites are refused.
 - BR-36 Each visitor can send at most 5 requests an hour per site and 20 a day overall. Beyond that they see "Too many requests, please call the clinic."
-- BR-37 A new request emails the clinic immediately.
+- BR-37 A new request emails the clinic immediately. *Amended 2026-12-09 (user):* the email says only "New booking request, open Studio to view", with the Studio link.
 - BR-38 Request status moves new → contacted → booked → closed (also new → closed). The clinic and Ops can change it, and each change is logged.
 
 **Emails and logging**
@@ -239,7 +239,7 @@ Live Dantya calling. Clinic calendar or appointment slots. Payments and billing 
 - BR-47 radana.in's own text passes the same ad-wording check as clinic sites (BR-24). This is checked when the site is built.
 - BR-48 Only Growth clinics get a monthly checklist. One checklist per clinic per month.
 - BR-49 The tool module switch changes only its label: no screens or features sit behind it in v1.
-- BR-50 Patient details never appear in the activity log, and are never stored with the notification emails sent to clinics.
+- BR-50 Patient details never appear in the activity log, and are never stored with the notification emails sent to clinics. *Amended 2026-12-09 (user):* no email contains patient details at all. Ops emails carry the clinic name and the action only.
 
 ## 14. Rules added with the architecture approval (2026-12-09)
 

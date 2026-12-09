@@ -7,6 +7,7 @@ import type { SiteContent } from "@/lib/types";
 type B = { id: string; at: string; name: string; phone: string; need: string; when: string; status: string };
 
 export default function StudioClient(p: {
+  initialTab?: "site" | "requests";
   clinicName: string;
   canSwitch: boolean;
   draft: SiteContent;
@@ -18,7 +19,7 @@ export default function StudioClient(p: {
   carePlan: "none" | "basic" | "growth";
   bookings: B[];
 }) {
-  const [tab, setTab] = useState<"site" | "requests">("site");
+  const [tab, setTab] = useState<"site" | "requests">(p.initialTab ?? "site");
   const [pending, setPending] = useState(p.pendingReview);
   const [msg, setMsg] = useState("");
   const [rows, setRows] = useState(p.bookings);

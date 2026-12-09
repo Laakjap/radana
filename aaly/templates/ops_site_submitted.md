@@ -1,3 +1,3 @@
-Subject: Website changes to review: {{clinic}}
+Subject: {{clinic}}: website changes submitted
 
-{{clinic}} ({{clinicId}}) submitted website changes. Review and publish them in Ops.
+{{clinic}} submitted website changes for review.

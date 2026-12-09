@@ -63,4 +63,4 @@ Live clinics: `supabase/README.md` (create the Mumbai project, run the migration
 - **Photo uploads.** Studio takes https image links for now.
 - **Clinic tool** (reception desk, doctor view, payments): later phase, shown as "coming soon".
 - **Dantya live calling:** a separate project. Ops has only the on/off switch.
-- **Privacy and Terms pages** for radana.in: write them, ideally with a lawyer (DPDP), before taking real patient data.
+- **Privacy and Terms pages** for radana.in: write them, ideally with a lawyer (DPDP), before taking real patient data. The facts to include, such as where data is kept, how long, and the ~7-day backup window, are in `docs/PRIVACY-NOTICE-POINTS.md`.

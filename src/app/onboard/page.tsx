@@ -1,0 +1,27 @@
+"use client";
+import { Suspense, useEffect, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+
+function Start() {
+  const router = useRouter();
+  const plan = useSearchParams().get("plan") === "ai" ? "ai" : "core";
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    fetch("/api/onboarding/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) })
+      .then((r) => r.json())
+      .then((t) => router.replace(`/onboard/${t.id}`));
+  }, [router, plan]);
+  return <p className="font-serif text-lg text-mist">Setting things up…</p>;
+}
+
+export default function OnboardStart() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-ink-deep">
+      <Suspense fallback={null}>
+        <Start />
+      </Suspense>
+    </main>
+  );
+}

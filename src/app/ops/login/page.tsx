@@ -1,0 +1,37 @@
+"use client";
+import { Suspense, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+
+function LoginForm() {
+  const router = useRouter();
+  const next = useSearchParams().get("next") || "/ops";
+  const [pw, setPw] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setErr("");
+    const res = await fetch("/api/ops/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
+    setBusy(false);
+    if (!res.ok) return setErr((await res.json()).error);
+    router.replace(next.startsWith("/ops") ? next : "/ops");
+  }
+  return (
+    <form onSubmit={submit} className="card flex w-full max-w-sm flex-col gap-4 p-7">
+      <div className="flex items-center gap-2"><span className="font-serif text-2xl">radana</span><span className="pill bg-gold-light text-ink-deep">OPS</span></div>
+      <label className="label" htmlFor="pw">Ops password</label>
+      <input id="pw" type="password" autoFocus value={pw} onChange={(e) => setPw(e.target.value)} className="field" />
+      {err && <p className="text-sm text-danger-text">{err}</p>}
+      <button disabled={busy || !pw} className="btn-primary py-3">{busy ? "Signing in…" : "Sign in"}</button>
+    </form>
+  );
+}
+
+export default function OpsLogin() {
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-ink-deep px-6">
+      <Suspense fallback={null}><LoginForm /></Suspense>
+    </main>
+  );
+}

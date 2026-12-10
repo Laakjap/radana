@@ -86,6 +86,21 @@ This takes about 10 minutes. Everything runs on your Mac and nothing is sent any
 
 To change the password later, run step 3 again and replace all three values in Vercel. Your app needs the new QR code too: delete the old "Radana Ops" entry.
 
+## Photo uploads (Vercel Blob)
+Until this is set, clinics can still paste image links; the Upload buttons say uploads aren't switched on.
+
+1. Vercel → **Storage** (left menu) → **Create** → **Blob**.
+2. Name it `radana-photos`. If it offers a region, pick **Mumbai (bom1)**.
+3. **Connect** it to the `radana` project, **Production** only.
+4. Vercel adds `BLOB_READ_WRITE_TOKEN` to the project's settings by itself. Don't copy it anywhere else.
+5. Redeploy.
+
+| Name | What it is | Where you get it | Secret? |
+|---|---|---|---|
+| `BLOB_READ_WRITE_TOKEN` | Lets the app save clinic photos | Added automatically in step 3 | **Secret** |
+
+Photos are public website images (logo, clinic, team, gallery). Never upload patient photos or X-rays here.
+
 ## Check after deploying
 1. **radana.in** loads, and the footer links open Privacy and Terms.
 2. **radana.in/ops**: sign in works.

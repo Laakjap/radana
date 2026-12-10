@@ -166,7 +166,7 @@ export default async function ClinicDetail({ params, searchParams }: { params: {
               </div>
             </div>
             <div className="card p-5"><h2 className="mb-2 font-serif text-xl">Draft checks</h2><Checks list={sChecks} /></div>
-            <SiteEditor initial={t.site.draft} saveUrl={`/api/ops/tenants/${t.id}/site`} previewUrl={`/ops/clinics/${t.id}/preview`} audience="ops" />
+            <SiteEditor initial={t.site.draft} saveUrl={`/api/ops/tenants/${t.id}/site`} uploadUrl={`/api/ops/tenants/${t.id}/media`} previewUrl={`/ops/clinics/${t.id}/preview`} audience="ops" />
             {versions.length > 0 && (
               <div className="card p-5">
                 <h2 className="mb-2 font-serif text-xl">Published versions (last 20)</h2>

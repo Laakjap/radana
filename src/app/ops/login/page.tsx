@@ -14,9 +14,18 @@ function LoginForm() {
     e.preventDefault();
     setBusy(true);
     setErr("");
-    const res = await fetch("/api/ops/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password: pw, code }) });
+    let res: Response;
+    try {
+      res = await fetch("/api/ops/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password: pw, code }) });
+    } catch {
+      setBusy(false);
+      return setErr("Couldn't reach the server. Check your connection and try again.");
+    }
     setBusy(false);
-    if (!res.ok) return setErr((await res.json()).error);
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      return setErr(body?.error || `Sign-in failed on the server (error ${res.status}). Check the Vercel logs.`);
+    }
     router.replace(next.startsWith("/ops") ? next : "/ops");
   }
   return (

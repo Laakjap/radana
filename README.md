@@ -30,7 +30,7 @@ Data: **Supabase Postgres in Mumbai** for live clinics, **AALY** for testing (un
 ```bash
 npm install
 cp .env.example .env.local   # set SESSION_SECRET, CRON_SECRET, IP_HASH_SALT
-node scripts/ops-credentials.mjs   # creates your Ops values; paste them into .env.local
+(cd scripts/ops-credentials && npm ci && node index.mjs)   # creates your Ops values; paste them into .env.local
 npm run dev
 ```
 
@@ -56,11 +56,11 @@ TEST_DATABASE_URL=postgres://postgres:PASSWORD@localhost:5432/radana_test npm ru
 
 ## Deploy
 
-Live clinics: `supabase/README.md` (create the Mumbai project, run the migration, add the connection string to Vercel). Testing on AALY: `aaly/README.md` (not set up yet: waiting for AALY's region and DPA answer). Every Vercel setting: `docs/ARCHITECTURE.md` §6 and `.env.example`.
+Live clinics: `supabase/README.md` (create the Mumbai project, run the migration, add the connection string to Vercel). Testing on AALY: `aaly/README.md` (not set up yet: waiting for AALY's region and DPA answer). Every Vercel Production setting, with where to get it and a Mac guide for the Ops sign-in values: `docs/VERCEL-ENV.md`.
 
 ## Not built yet
 
 - **Photo uploads.** Studio takes https image links for now.
 - **Clinic tool** (reception desk, doctor view, payments): later phase, shown as "coming soon".
 - **Dantya live calling:** a separate project. Ops has only the on/off switch.
-- **Privacy and Terms pages** for radana.in: write them, ideally with a lawyer (DPDP), before taking real patient data. The facts to include, such as where data is kept, how long, and the ~7-day backup window, are in `docs/PRIVACY-NOTICE-POINTS.md`.
+- **Privacy and Terms: final wording.** `/privacy` and `/terms` are live as drafts (marked "Draft, pending legal review", not indexed), built from `docs/PRIVACY-NOTICE-POINTS.md`. Highlighted gaps (company name, Grievance Officer, response time, retention after a clinic leaves, billing terms, liability, courts) need filling in, and the wording needs a lawyer's review (DPDP) before real patient data.

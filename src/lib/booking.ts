@@ -2,7 +2,7 @@ import { z } from "zod";
 import { appOrigin } from "./origin";
 import { store } from "@/lib/store";
 import { normalizePhone } from "@/lib/phone";
-import { sha256 } from "@/lib/auth/crypto";
+import { visitorHash } from "@/lib/auth/crypto";
 import { audit, SYSTEM } from "@/lib/tenants";
 import { isLive } from "@/lib/resolve";
 import type { Tenant } from "@/lib/types";
@@ -46,7 +46,7 @@ export async function takeBooking(t: Tenant | null, raw: unknown, ip: string, no
   const phone = normalizePhone(parsed.data.phone);
   if (!phone) return { ok: false, status: 422, error: "Please enter a valid 10-digit mobile number." };
 
-  const visitor = sha256(`${process.env.IP_HASH_SALT || "dev-salt"}:${ip}`).slice(0, 32);
+  const visitor = visitorHash(ip);
   const tooMany = { ok: false as const, status: 429, error: "Too many requests, please call the clinic." };
   if ((await store.hit(`bk:${t.id}:${visitor}:${hourKey(now)}`)) > SITE_LIMIT_PER_HOUR) return tooMany;
   if ((await store.hit(`bk:all:${visitor}:${now.toISOString().slice(0, 10)}`)) > DAY_LIMIT) return tooMany;

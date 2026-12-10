@@ -6,7 +6,7 @@ import path from "path";
 import { findAdRisk } from "@/lib/checks";
 
 const root = path.resolve(__dirname, "..");
-const FILES = ["src/app/page.tsx", "src/components/marketing/DantyaDemo.tsx", "src/app/layout.tsx", "src/lib/demo.ts"];
+const FILES = ["src/app/page.tsx", "src/app/privacy/page.tsx", "src/app/terms/page.tsx", "src/components/marketing/DantyaDemo.tsx", "src/app/layout.tsx", "src/lib/demo.ts"];
 
 /** Visible text only: string literals and JSX text, not class names or code. */
 function visibleText(src: string) {

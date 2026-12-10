@@ -164,17 +164,11 @@ I'll run AALY's data-model review on this before creating anything, and fix ever
 
 ## 6. Secrets and settings (you enter every value; none pass through chat)
 
-| Where | Key | What |
-|---|---|---|
-| Vercel (Production) | `AALY_API_BASE`, `AALY_SERVER_KEY` | Live workspace server key |
-| Vercel (Preview) | same names | Test workspace server key |
-| Vercel | `SESSION_SECRET` | Signs Studio and Ops session cookies |
-| Vercel | `OPS_EMAIL`, `OPS_PASSWORD_HASH`, `OPS_TOTP_SECRET` | Your Ops login. I give you a one-line command that creates the hash and the authenticator QR code on your own machine |
-| Vercel | `CRON_SECRET` | Protects the daily clean-up |
-| Vercel | `VERCEL_API_TOKEN`, `VERCEL_PROJECT_ID`, `VERCEL_TEAM_ID` | Optional, for "Add to Vercel" and the DNS check |
-| Vercel | `IP_HASH_SALT` | For rate limits |
-| AALY variables | `SERVER_USER_ID` | The workspace's dedicated server user, the only caller the gate lets through. Not secret |
-| Vercel | `APP_ORIGIN` | Optional. The app's own address for links in emails and Ops (e.g. https://radana.in) |
+The full Production list is in `docs/VERCEL-ENV.md`: each setting's name, what it is, where you get it and whether it's secret, plus step-by-step guides for making the secrets on a Mac.
+
+- **Production runs on Supabase only** (§11). The AALY keys are for testing and never go in Production.
+- **Ops sign-in values** come from `scripts/ops-credentials/`, run on your own computer.
+- **AALY's `SERVER_USER_ID`** (testing only) is set in AALY, not Vercel. It's the workspace's dedicated server user and isn't secret.
 
 ## 7. Code and deploys
 

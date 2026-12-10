@@ -42,3 +42,4 @@ data
 
 # local development data (in-memory store snapshot)
 /data/
+/scripts/ops-credentials/node_modules

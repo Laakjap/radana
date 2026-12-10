@@ -2,6 +2,8 @@ import { defineConfig } from "vitest/config";
 import path from "path";
 
 export default defineConfig({
+  // Next's tsconfig keeps JSX as-is for its own compiler; tests render pages, so compile it here.
+  oxc: { jsx: { runtime: "automatic" } },
   resolve: { alias: { "@": path.resolve(__dirname, "src") } },
   test: {
     environment: "node",

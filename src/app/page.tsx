@@ -349,8 +349,8 @@ export default function Home() {
           <span>radana · Sanskrit for tooth. dantya · Sanskrit for &quot;good for teeth&quot;.</span>
           <span className="flex gap-5">
             <a href="mailto:hello@radana.in" className="text-mist">hello@radana.in</a>
-            <span>Privacy</span>
-            <span>Terms</span>
+            <a href="/privacy" className="text-mist">Privacy</a>
+            <a href="/terms" className="text-mist">Terms</a>
           </span>
         </footer>
       </section>

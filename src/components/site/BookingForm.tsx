@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { BookingMode, Service } from "@/lib/types";
 import { onAccent } from "@/lib/color";
+import { PRIVACY_URL } from "@/lib/legal";
 
 const waNumber = (n: string) => {
   const d = n.replace(/\D/g, "");
@@ -115,7 +116,10 @@ export default function BookingForm({
       </div>
       <label className={`flex items-start gap-2 text-sm ${dark ? "text-white/80" : "text-[#1B2328]"}`}>
         <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
-        <span>I agree that {clinicName || "the clinic"} may contact me on this number about my visit.</span>
+        <span>
+          I agree that {clinicName || "the clinic"} may contact me on this number about my visit.{" "}
+          <a href={PRIVACY_URL} target="_blank" rel="noopener" className="underline">How my details are used</a>
+        </span>
       </label>
       {err && <p className="text-sm text-[#B4372A]">{err}</p>}
       <button disabled={state === "sending"} className="rounded-full px-6 py-3.5 text-base font-semibold disabled:opacity-60" style={{ background: accent, color: onAccent(accent) }}>

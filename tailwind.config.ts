@@ -18,8 +18,8 @@ const config: Config = {
         mist: "#C3C7CD",
       },
       fontFamily: {
-        serif: ["Fraunces", "Georgia", "serif"],
-        sans: ["Inter", "system-ui", "sans-serif"],
+        serif: ["Fraunces Variable", "Georgia", "serif"],
+        sans: ["Inter Variable", "system-ui", "sans-serif"],
       },
     },
   },

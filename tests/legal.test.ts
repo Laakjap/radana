@@ -76,3 +76,17 @@ describe("hashed visitor IPs (privacy notice)", () => {
     }
   });
 });
+
+describe("no third-party fonts (privacy notice)", () => {
+  it("nothing in the app loads fonts from Google, and the notice doesn't claim it does", async () => {
+    const fs = await import("fs");
+    const path = await import("path");
+    const root = path.resolve(__dirname, "..");
+    const files: string[] = [];
+    const walk = (d: string) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) e.isDirectory() ? walk(path.join(d, e.name)) : files.push(path.join(d, e.name)); };
+    walk(path.join(root, "src"));
+    files.push(path.join(root, "tailwind.config.ts"));
+    for (const f of files) expect(fs.readFileSync(f, "utf8"), f).not.toMatch(/fonts\.googleapis|fonts\.gstatic/);
+    expect(html(createElement(Privacy))).not.toMatch(/Google Fonts/);
+  });
+});

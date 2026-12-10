@@ -25,6 +25,7 @@ These are the facts about how Radana handles personal data, as built. Use them i
 - No selling or sharing of patient data, and no marketing to patients.
 - Patient details never appear in our activity log or in stored email records.
 - Visitor IP addresses are kept only as one-way hashes, for spam limits.
+- No analytics or tracking cookies. Fonts are served from radana.in itself, not from Google. Images or maps a clinic adds to its site may load from other services.
 
 ## Contact
 - Add: a contact for privacy requests (and a Grievance Officer if required), how quickly you respond, and the patient's right to complain to the Data Protection Board of India.

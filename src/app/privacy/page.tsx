@@ -53,15 +53,12 @@ export default function Privacy() {
         <li>A record of who changed what and when, kept for security. It never contains patients&apos; details.</li>
       </ul>
 
-      <h2>Visitors, cookies and fonts</h2>
+      <h2>Visitors and cookies</h2>
       <ul>
         <li>We don&apos;t use analytics, advertising or tracking cookies.</li>
         <li>The only cookies keep clinic staff and Radana&apos;s team signed in to Studio and Ops. Patients and visitors get none.</li>
         <li>To limit spam, we keep a one-way hash of a visitor&apos;s IP address for a short time, never the address itself.</li>
-        <li>
-          Pages load their typefaces from Google Fonts, so your browser contacts Google&apos;s servers, which may be outside India, and
-          Google sees your IP address. Images or maps a clinic adds to its website may also load from other services.
-        </li>
+        <li>Images or maps a clinic adds to its website may load from other services, which then see your IP address.</li>
       </ul>
 
       <h2>Where it&apos;s kept</h2>

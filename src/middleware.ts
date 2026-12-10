@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { OPS_COOKIE, verifyOpsSession } from "./lib/auth";
+import { OPS_COOKIE, openOps } from "./lib/auth/session";
 
 // Hosts that serve the Radana app itself (marketing site, onboarding, Studio, Ops).
 // Every other host is a clinic website:
@@ -30,7 +30,10 @@ export async function middleware(req: NextRequest) {
     const key = host.endsWith(`.${ROOT}`) ? host.slice(0, -(ROOT.length + 1)) : `d~${host}`;
     const rewritten = url.clone();
     rewritten.pathname = `/sites/${key}${path === "/" ? "" : path}`;
-    return NextResponse.rewrite(rewritten);
+    rewritten.searchParams.delete("preview"); // previews only via radana.in/sites/<slug>?preview=
+    const h = new Headers(req.headers);
+    h.set("x-radana-site-host", "1"); // lets the page know it's served on the clinic's own address
+    return NextResponse.rewrite(rewritten, { request: { headers: h } });
   }
 
   // 2. Old prototype path.
@@ -38,11 +41,15 @@ export async function middleware(req: NextRequest) {
     return NextResponse.redirect(new URL("/ops", req.url));
   }
 
-  // 3. Ops is private.
+  // 3. Nobody may claim to be a clinic host on the app host.
+  const clean = new Headers(req.headers);
+  clean.delete("x-radana-site-host");
+
+  // 4. Ops is private.
   const isOpsPage = path === "/ops" || (path.startsWith("/ops/") && !path.startsWith("/ops/login"));
   const isOpsApi = path.startsWith("/api/ops/") && path !== "/api/ops/login";
   if (isOpsPage || isOpsApi) {
-    const ok = await verifyOpsSession(req.cookies.get(OPS_COOKIE)?.value);
+    const ok = !!(await openOps(req.cookies.get(OPS_COOKIE)?.value));
     if (!ok) {
       if (isOpsApi) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
       const login = new URL("/ops/login", req.url);
@@ -51,7 +58,7 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  return NextResponse.next();
+  return NextResponse.next({ request: { headers: clean } });
 }
 
 export const config = {

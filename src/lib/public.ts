@@ -1,12 +1,12 @@
 import type { Tenant } from "./types";
 
 // What the onboarding pages are allowed to see about a clinic.
-// Never expose studioToken, tempPassword or preview tokens here.
+// Never expose the record id, key hashes or preview tokens here.
 export function onboardingView(t: Tenant) {
   return {
-    id: t.id,
     status: t.status,
     plan: t.plan,
+    dantyaInterest: t.dantyaInterest,
     registeredName: t.registeredName,
     brandName: t.brandName,
     contactNumber: t.contactNumber,

@@ -1,0 +1,14 @@
+{
+  "name": "radana-ops-credentials",
+  "private": true,
+  "type": "module",
+  "description": "Creates the Ops sign-in values for Vercel. Run on your own computer only.",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@node-rs/argon2": "^2.2.2",
+    "otplib": "^13.6.0",
+    "qrcode": "^1.5.4"
+  }
+}

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import type { BookingMode, Service } from "@/lib/types";
 import { onAccent } from "@/lib/color";
+import { PRIVACY_URL } from "@/lib/legal";
 
 const waNumber = (n: string) => {
   const d = n.replace(/\D/g, "");
@@ -33,6 +34,7 @@ export default function BookingForm({
   const [when, setWhen] = useState("");
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
+  const [consent, setConsent] = useState(false);
   const [state, setState] = useState<"idle" | "sending" | "done" | "error">("idle");
   const [err, setErr] = useState("");
 
@@ -57,16 +59,20 @@ export default function BookingForm({
       setErr("Please enter a valid 10-digit mobile number.");
       return;
     }
+    if (!consent) {
+      setErr("Please tick the box so the clinic may contact you.");
+      return;
+    }
     setErr("");
     setState("sending");
     const res = await fetch(`/api/sites/${encodeURIComponent(siteKey)}/booking`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, phone: mobile, need, preferredTime: when }),
+      body: JSON.stringify({ name, phone: mobile, need, preferredTime: when, consent }),
     });
     if (!res.ok) {
       setState("error");
-      setErr("Could not send. Please call the clinic instead.");
+      setErr(res.status === 429 ? "Too many requests right now. Please call the clinic instead." : "Could not send. Please call the clinic instead.");
       return;
     }
     setState("done");
@@ -108,11 +114,18 @@ export default function BookingForm({
           <input required value={mobile} onChange={(e) => setMobile(e.target.value)} inputMode="tel" placeholder="10-digit mobile" className={fieldCls} />
         </label>
       </div>
+      <label className={`flex items-start gap-2 text-sm ${dark ? "text-white/80" : "text-[#1B2328]"}`}>
+        <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-1" />
+        <span>
+          I agree that {clinicName || "the clinic"} may contact me on this number about my visit.{" "}
+          <a href={PRIVACY_URL} target="_blank" rel="noopener" className="underline">How my details are used</a>
+        </span>
+      </label>
       {err && <p className="text-sm text-[#B4372A]">{err}</p>}
       <button disabled={state === "sending"} className="rounded-full px-6 py-3.5 text-base font-semibold disabled:opacity-60" style={{ background: accent, color: onAccent(accent) }}>
         {state === "sending" ? "Sending…" : mode === "whatsapp" ? "Send request on WhatsApp" : "Request this time"}
       </button>
-      <p className={`text-xs ${dark ? "text-white/50" : "text-[#5B6870]"}`}>We only use your number to confirm your visit.</p>
+      <p className={`text-xs ${dark ? "text-white/50" : "text-[#5B6870]"}`}>We only use your number to confirm your visit. Requests are deleted after 12 months.</p>
     </form>
   );
 }

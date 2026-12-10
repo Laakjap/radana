@@ -4,10 +4,13 @@ import OpsShell from "@/components/ops/Shell";
 import { siteChecks } from "@/lib/checks";
 import { publicName } from "@/lib/tenants";
 import { ROOT_DOMAIN } from "@/lib/site-defaults";
+import { isLive } from "@/lib/resolve";
+import { requireOps } from "@/lib/auth/ops";
 
 export const dynamic = "force-dynamic";
 
 export default async function Websites() {
+  await requireOps();
   const sites = (await store.listTenants()).filter((t) => t.modules.website && t.status !== "draft" && t.status !== "rejected");
   return (
     <OpsShell active="/ops/websites">
@@ -29,8 +32,8 @@ export default async function Websites() {
                     <td className="p-4"><Link href={`/ops/clinics/${t.id}?tab=website`} className="font-semibold text-[#181B1F]">{publicName(t)}</Link>{t.site.pendingReview && <span className="ml-2 pill bg-gold-tint text-gold-text">CHANGES TO REVIEW</span>}</td>
                     <td className="p-4 capitalize">{t.site.draft.template}</td>
                     <td className="p-4 font-serif text-[13px]">{t.domain.customDomain ? `${t.domain.customDomain}${t.domain.customVerified ? "" : " (DNS pending)"}` : `${t.domain.subdomain}.${ROOT_DOMAIN}`}</td>
-                    <td className="p-4">{t.carePlan ? "Yes" : "No"}</td>
-                    <td className="p-4">{t.site.published ? <span className="pill bg-navy-tint text-navy-deep">LIVE</span> : <span className="pill bg-line-soft text-[#3F454B]">NOT LIVE</span>}</td>
+                    <td className="p-4 capitalize">{t.carePlan}</td>
+                    <td className="p-4">{isLive(t) ? <span className="pill bg-navy-tint text-navy-deep">LIVE</span> : <span className="pill bg-line-soft text-[#3F454B]">NOT LIVE</span>}</td>
                     <td className="p-4">{issues.length === 0 ? <span className="pill bg-navy-tint text-navy-deep">ALL GOOD</span> : <span className={`pill ${blockers ? "bg-danger-tint text-danger-text" : "bg-gold-tint text-gold-text"}`}>{blockers ? `${blockers} TO FIX` : `${issues.length} WARNING(S)`}</span>}</td>
                   </tr>
                 );

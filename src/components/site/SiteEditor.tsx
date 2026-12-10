@@ -34,7 +34,7 @@ export default function SiteEditor({
 }: {
   initial: SiteContent;
   saveUrl: string;
-  previewUrl: string;
+  previewUrl: string | null;
   audience: "clinic" | "ops";
   onSaved?: (c: SiteContent) => void;
 }) {
@@ -96,7 +96,7 @@ export default function SiteEditor({
           <h2 className="font-serif text-2xl">{step}</h2>
           <div className="flex items-center gap-2">
             {msg && <span className={`text-sm ${msg === "Saved" ? "text-navy-deep" : "text-danger-text"}`}>{msg}</span>}
-            <a href={previewUrl} target="_blank" rel="noopener" className="btn-ghost">Open preview</a>
+            {previewUrl && <a href={previewUrl} target="_blank" rel="noopener" className="btn-ghost">Open preview</a>}
             <button onClick={save} disabled={saving || !dirty} className="btn-primary">{saving ? "Saving…" : dirty ? "Save draft" : "Saved"}</button>
           </div>
         </div>

@@ -6,6 +6,7 @@
 import type { SiteContent, Doctor } from "@/lib/types";
 import BookingForm from "./BookingForm";
 import { onAccent } from "@/lib/color";
+import { PRIVACY_URL, TERMS_URL } from "@/lib/legal";
 
 type Props = { content: SiteContent; siteKey: string; preview?: boolean };
 
@@ -338,7 +339,11 @@ function Footer({ c, dark }: { c: SiteContent; dark?: boolean }) {
     <footer className={`border-t ${dark ? "border-[#1E3442] text-[#7F96A3]" : "border-[#E6E2DA] text-[#5B6870]"}`}>
       <div className="mx-auto flex max-w-[1200px] flex-wrap justify-between gap-2 px-6 py-6 text-[13px]">
         <span>© {new Date().getFullYear()} {c.displayName}</span>
-        <a href="https://radana.in" className="text-inherit no-underline">Website and booking by Radana</a>
+        <span className="flex flex-wrap gap-4">
+          <a href={PRIVACY_URL} className="text-inherit">Privacy</a>
+          <a href={TERMS_URL} className="text-inherit">Terms</a>
+          <a href="https://radana.in" className="text-inherit no-underline">Website and booking by Radana</a>
+        </span>
       </div>
     </footer>
   );

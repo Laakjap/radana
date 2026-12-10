@@ -1,0 +1,60 @@
+{
+  "_note": "The Radana data model for AALY, matching src/lib/store/aaly.ts. NOT created yet: waiting for AALY's region/DPA answer and a final data-model review. S = search/filter, U = unique (both permanent).",
+  "entities": {
+    "clinics": {
+      "registeredName": "text", "brandName": "text S", "phone": "text", "email": "text", "location": "text",
+      "area": "text S", "city": "text S", "mapsLink": "text", "logoUrl": "text",
+      "status": "enum(draft,pending_review,changes_requested,approved,rejected,suspended) S",
+      "plan": "enum(core,ai) S", "dantyaInterest": "boolean", "carePlan": "enum(none,basic,growth) S",
+      "moduleWebsite": "boolean S", "moduleTool": "boolean", "moduleVoice": "boolean S",
+      "subdomain": "text U S", "customDomain": "text U S", "domainVerified": "boolean S",
+      "source": "enum(onboarding,ops)", "submittedAt": "datetime S", "reviewedAt": "datetime", "reviewNote": "text",
+      "onboardingKeyHash": "text U S  (approved 2026-12-09: the private onboarding link is looked up by its hash)"
+    },
+    "sites": {
+      "clinic": "ref clinics", "clinicKey": "text U S", "template": "enum(classic,modern,warm)",
+      "draft": "object", "published": "object", "liveState": "enum(not_live,live,offline) S",
+      "submitted": "boolean S", "submittedAt": "datetime", "previewTokenHash": "text U S",
+      "publishedAt": "datetime S", "version": "number", "lastGeneratedAt": "datetime"
+    },
+    "site_versions": { "clinic": "ref clinics", "version": "number", "publishedAt": "datetime S", "publishedBy": "text", "content": "object" },
+    "booking_requests": {
+      "clinic": "ref clinics", "status": "enum(new,contacted,booked,closed) S", "mode": "enum(slots,whatsapp,call)",
+      "name": "text", "phone": "text S (exact, +91XXXXXXXXXX)", "need": "text", "preferredTime": "text", "message": "text",
+      "consent": "boolean", "source": "enum(website,dantya,desk)", "receivedAt": "datetime S (set by the sanitize Function only)", "erasedAt": "datetime"
+    },
+    "logins": {
+      "email": "text U S (lowercase)", "name": "text", "passwordHash": "text (Argon2id; read by the server, so not a hidden field)",
+      "status": "enum(active,disabled) S", "failedAttempts": "number min 0", "lockedUntil": "datetime",
+      "sessionVersion": "number", "lastSignInAt": "datetime"
+    },
+    "memberships": { "login": "ref logins", "clinic": "ref clinics", "role": "enum(owner,staff) S", "membershipKey": "text U S" },
+    "studio_links": {
+      "login": "ref logins", "tokenHash": "text U S", "purpose": "enum(setup,reset)", "status": "enum(active,used,revoked) S",
+      "expiresAt": "datetime", "usedAt": "datetime", "uses": "number min 0 max 1 (atomic single use)"
+    },
+    "subdomain_holds": { "name": "text U S", "releasedAt": "datetime", "holdUntil": "datetime S", "fromClinic": "ref clinics" },
+    "activity_log": {
+      "clinic": "ref clinics", "actorType": "enum(ops,login,system,public) S", "actorLogin": "ref logins",
+      "actorLabel": "text", "action": "text S", "at": "datetime S (set by the sanitize Function)"
+    },
+    "care_checks": {
+      "clinic": "ref clinics", "month": "date S (first of the month)", "monthKey": "text U", "items": "object",
+      "notes": "text", "status": "enum(open,done) S", "completedAt": "datetime"
+    },
+    "rate_limits": { "key": "text U S", "count": "number min 0" },
+    "reserved_subdomains": { "word": "text U S" },
+    "system_state": { "key": "text U S", "value": "object" }
+  },
+  "functions": [
+    { "handler": "gate.server_only", "entities": "all", "trigger": "before-request", "methods": "all", "order": 10, "error_handling": "fail" },
+    { "handler": "sanitize.sanitize", "entities": "all", "trigger": "before-request", "methods": ["POST", "PATCH", "DELETE"], "order": 20, "error_handling": "fail" },
+    { "handler": "clinics.status_rules", "entities": ["clinics"], "trigger": "before-request", "methods": ["POST", "PATCH"], "order": 30, "error_handling": "fail" },
+    { "handler": "clinics.subdomain_rules", "entities": ["clinics"], "trigger": "before-request", "methods": ["POST", "PATCH"], "order": 40, "error_handling": "fail" },
+    { "handler": "sites.site_rules", "entities": ["sites"], "trigger": "before-request", "methods": ["POST", "PATCH"], "order": 30, "error_handling": "fail" },
+    { "handler": "bookings.request_status_rules", "entities": ["booking_requests"], "trigger": "before-request", "methods": ["PATCH"], "order": 30, "error_handling": "fail" },
+    { "handler": "sites.check", "endpoint": "POST /sites/check", "auth": "required" }
+  ],
+  "variables": { "SERVER_USER_ID": "the dedicated server user of this workspace (Test or Live)" },
+  "notification_templates": ["booking_new", "studio_reset", "ops_onboarding_submitted", "ops_site_submitted"]
+}

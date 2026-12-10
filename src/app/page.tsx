@@ -2,19 +2,22 @@ import Link from "next/link";
 import DantyaDemo from "@/components/marketing/DantyaDemo";
 import { Wordmark } from "@/components/marketing/Brand";
 
+// PRD F1: 4 modules live in v1, 5 coming soon.
 const INSIDE = [
-  ["01", "Dantya", "PATIENTS", "pat", "AI receptionist that answers missed and after-hours calls, books, reschedules and hands urgent calls to staff."],
-  ["02", "Front desk", "RECEPTION", "rec", "Check-in queue, chair calendar, walk-ins, reschedules, cancellations and no-shows."],
-  ["03", "Doctor panel", "DOCTORS", "rec", "Waiting list, call in, consult notes, investigations, treatment plans and no-charge visits."],
-  ["04", "AI visit notes", "DOCTORS", "rec", "Listens during the consult and drafts the notes. Nothing is saved until the doctor approves it."],
-  ["05", "Payments", "RECEPTION", "rec", "Bills from agreed treatment, partial payments by UPI, card or cash, and receipts on WhatsApp."],
-  ["06", "WhatsApp", "PATIENTS", "pat", "Booking confirmations, reminders, recalls and payment links, sent from the clinic number."],
-  ["07", "Owner dashboard", "OWNER", "own", "Revenue, doctor performance, no-shows, pricing catalog, staff logins and every message sent."],
-  ["08", "Studio websites", "OWNER", "own", "Three templates, your own address or a free one, with booking and 24/7 call answering built in."],
-  ["09", "Records and import", "EVERYONE", "all", "Visit history, medical alerts and documents. Bring old records from Excel or CSV."],
+  ["01", "Clinic website", "LIVE", "live", "Three templates, a free radana.in address or your own domain, with Google-ready pages and a booking form."],
+  ["02", "Studio", "LIVE", "live", "Edit your own site: doctors, services, photos, patient stories and FAQs. Radana checks every change before it goes live."],
+  ["03", "Booking requests", "LIVE", "live", "Patients request a visit from your site; you get an email at once and track each request from new to booked."],
+  ["04", "SEO and care plans", "LIVE", "live", "Search-ready pages and a sitemap, plus optional care plans where we keep the site updated and check SEO monthly."],
+  ["05", "Reception desk", "COMING SOON", "soon", "Check-in queue, chair calendar, walk-ins, reschedules and no-shows."],
+  ["06", "Doctor view", "COMING SOON", "soon", "Waiting list, consult notes, investigations and treatment plans."],
+  ["07", "Patient payments", "COMING SOON", "soon", "Bills from agreed treatment, partial payments by UPI, card or cash, and receipts."],
+  ["08", "Owner dashboard", "COMING SOON", "soon", "Revenue, doctors and no-shows, your treatment catalogue, and patient import from Excel or CSV."],
+  ["09", "Dantya AI front desk", "COMING SOON", "soon", "Answers missed and after-hours calls and hands urgent ones to your staff. Now in a pilot with a few clinics."],
 ] as const;
 
 const TAG: Record<string, string> = {
+  live: "bg-navy-tint text-navy-deep",
+  soon: "bg-line-soft text-[#3F454B]",
   pat: "bg-gold-tint text-gold-text",
   rec: "bg-navy-tint text-navy-deep",
   own: "bg-plum-tint text-plum-text",
@@ -32,13 +35,14 @@ const FEATURES = [
   ["Owner dashboard", "Revenue, doctors, no-shows and every message sent."],
 ];
 
+// Columns: WhatsApp + paper register / DIY website builder / Typical website agency / Radana. No competitor names.
 const COMPARE = [
-  ["Answers calls after hours", "No", "No", "Yes, in 5 languages"],
-  ["Books into a live calendar", "By hand", "From the front desk", "By phone, web or desk"],
-  ["Clinic website included", "No", "Rarely", "Yes, with booking"],
-  ["WhatsApp reminders", "Manual", "Sometimes", "Automatic"],
-  ["Separate logins by role", "No", "Varies", "Reception, doctor, owner"],
-  ["AI that drafts consult notes", "No", "No", "On the AI plan"],
+  ["Clinic website", "No", "You build it", "Yes, one-off project", "Yes, ready in days"],
+  ["Edits after launch", "-", "You do them", "Paid per change", "Yourself in Studio, or on a care plan"],
+  ["Checked by a person before going live", "-", "No", "Sometimes", "Every change"],
+  ["Booking requests from the site", "-", "With add-ons", "Varies", "Built in, emailed to you at once"],
+  ["Search-ready pages for dentists", "-", "Generic", "Varies", "Dentist markup, sitemap, local pages"],
+  ["Monthly SEO check and report", "No", "No", "Extra cost", "On the Growth care plan"],
 ];
 
 const FAQS = [
@@ -273,17 +277,19 @@ export default function Home() {
         <div className="mx-auto flex max-w-[1240px] flex-col gap-7 px-6 py-24 sm:px-8">
           <h2 className="font-serif text-4xl tracking-tight sm:text-[42px]">How Radana compares</h2>
           <div className="overflow-x-auto rounded-2xl border border-line bg-white">
-            <div className="grid min-w-[720px] grid-cols-[1.6fr_1fr_1fr_1fr] text-[15px]">
+            <div className="grid min-w-[880px] grid-cols-[1.5fr_1fr_1fr_1fr_1.2fr] text-[15px]">
               <div className="border-b border-line p-4" />
-              <div className="border-b border-line p-4 font-bold text-body">Register and WhatsApp</div>
-              <div className="border-b border-line p-4 font-bold text-body">Typical clinic software</div>
+              <div className="border-b border-line p-4 font-bold text-body">WhatsApp + paper register</div>
+              <div className="border-b border-line p-4 font-bold text-body">DIY website builder</div>
+              <div className="border-b border-line p-4 font-bold text-body">Typical website agency</div>
               <div className="border-b border-line bg-ink-deep p-4 font-bold text-gold-light">Radana</div>
-              {COMPARE.map(([k, a, b, c]) => (
+              {COMPARE.map(([k, a, b, c, d]) => (
                 <div key={k} className="contents">
                   <div className="border-b border-line-soft px-5 py-3.5">{k}</div>
                   <div className="border-b border-line-soft px-5 py-3.5 text-muted">{a}</div>
                   <div className="border-b border-line-soft px-5 py-3.5 text-muted">{b}</div>
-                  <div className="border-b border-line-soft bg-navy-tint px-5 py-3.5 font-semibold text-navy-deep">{c}</div>
+                  <div className="border-b border-line-soft px-5 py-3.5 text-muted">{c}</div>
+                  <div className="border-b border-line-soft bg-navy-tint px-5 py-3.5 font-semibold text-navy-deep">{d}</div>
                 </div>
               ))}
             </div>
@@ -343,8 +349,8 @@ export default function Home() {
           <span>radana · Sanskrit for tooth. dantya · Sanskrit for &quot;good for teeth&quot;.</span>
           <span className="flex gap-5">
             <a href="mailto:hello@radana.in" className="text-mist">hello@radana.in</a>
-            <span>Privacy</span>
-            <span>Terms</span>
+            <a href="/privacy" className="text-mist">Privacy</a>
+            <a href="/terms" className="text-mist">Terms</a>
           </span>
         </footer>
       </section>

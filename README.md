@@ -4,68 +4,63 @@ The clinic platform behind radana.in: the marketing website, clinic onboarding, 
 
 Built on top of the earlier Cusp onboarding prototype. Its chat/form onboarding, preview and manual review are kept and extended.
 
+Data: **Supabase Postgres in Mumbai** for live clinics, **AALY** for testing (until AALY confirms an India data region, a DPA and true deletion), and an in-memory store for local development. The storage layer is swappable: all three share one interface and one test suite. The app runs on **Vercel** (Mumbai). Clinics and Ops never get database or AALY credentials: only the app's server talks to the store. See `docs/PRD.md` (approved rules BR-1 to BR-67) and `docs/ARCHITECTURE.md`.
+
 ## What's in this build
 
 | Area | Path | What it does |
 | --- | --- | --- |
-| Radana website | `/` | Marketing site: Dantya demo with a language toggle, what's inside, the problem, Dantya, the platform, templates, comparison, pricing, FAQ |
-| Onboarding | `/onboard` | Chat or form, plan choice, template choice, live preview of the clinic's site, submit for review. Picks a free subdomain automatically |
-| Ops admin | `/ops` | Password sign-in. Clinics list and filters, add a clinic yourself, review checks, approve / request changes / reject, Studio link (with WhatsApp share), plan, care plan, modules, subdomain and custom domain, website editor with SEO, publish, take offline, version history and restore, booking requests, activity log, suspend |
-| Websites overview | `/ops/websites` | Every hosted site: template, address, care plan, live status, draft checks |
-| Studio | `/studio/<private token>` | The clinic's own editor: 8 steps (brand, details, team, services, photos and video, stories, FAQs, booking and SEO), save draft, private preview, submit for review, booking requests |
-| Clinic sites | `<slug>.radana.in`, custom domains, or `/sites/<slug>` | Classic, Modern and Warm templates, Dentist schema (JSON-LD), title, description, canonical, Open Graph, sitemap.xml, robots.txt, booking form (request + WhatsApp, request a time, or call only) |
-| Samples | `/sites/demo-classic`, `/sites/demo-modern`, `/sites/demo-warm` | Placeholder demo sites, not indexed |
+| Radana website | `/` | Marketing site: Dantya demo, the 9 modules (4 live, 5 coming soon), comparison, pricing, FAQ |
+| Onboarding | `/onboard` | Chat or form, plan and template, live preview, submit for review. The link carries a private random key |
+| Ops admin | `/ops` | Email + password + authenticator code. Clinics with filters and search, add a clinic, review, approve (creates the owner login and a one-time setup link with WhatsApp share), Studio logins (add, remove, reissue), plan, care plan, modules, address, website editor, publish, take offline, versions, booking requests, care checklist, activity, suspend |
+| Ops extras | `/ops/websites`, `/ops/care`, `/ops/patients`, `/ops/activity`, `/ops/settings` | Every site; overdue care checklists; find and erase one patient's requests everywhere; activity with who did it; reserved subdomains and clean-up status |
+| Studio | `/studio` | Clinic sign-in, clinic picker, set-password and forgot-password links, the 8-step editor, draft preview, submit for review, booking requests |
+| Clinic sites | `<subdomain>.radana.in`, verified custom domains, or `/sites/<subdomain>` (testing, not indexed) | 3 templates, Dentist JSON-LD, SEO tags, sitemap, robots, booking form with consent |
+| Daily clean-up | `/api/cron/retention` | Erases booking requests 12 months after they arrive (Vercel Cron, 02:30 IST) |
 
-### Safety rails built in
-- Nothing goes live without Ops: clinics need approval, and websites are only published from Ops.
-- Publishing is blocked by checks: missing phone, address or doctor; patient stories without consent; and risky advertising words ("best", "painless", "guaranteed", "100%" and similar). The word list is a starting point, not legal advice. Have it reviewed against current Dental Council advertising rules.
-- Saved content is cleaned on the server: length limits, https-only image links, stories only shown with consent.
-- Studio and preview links are long random tokens. Ops can reissue them if one leaks.
-- Ops is protected twice: by middleware, and again inside every action. Sign-in attempts are rate-limited.
-- The booking form is rate-limited per IP.
+### Where the important rules live
+- **Clinic wall:** `src/lib/auth/clinic-scope.ts` (`withClinic`, `ownRecord`). Every Studio API route uses it through `clinicRoute()`, and a test fails the build if one doesn't.
+- **Business rules:** `src/lib/admin.ts` (Ops), `src/lib/studio.ts` (clinics), `src/lib/booking.ts`, `src/lib/retention.ts`, `src/lib/checks.ts`, `src/lib/subdomains.ts`.
+- **Logins:** `src/lib/auth/` (Argon2id via `@node-rs/argon2`, sealed cookies via `iron-session`, authenticator codes via `otplib`).
+- **Data:** `src/lib/store/` (`postgres.ts` for Supabase, `aaly.ts` for AALY, `memory.ts` for local development, all with the same unique keys). Schema: `supabase/migrations/`.
+- **AALY side:** `aaly/` (schema, Python Functions, email templates, runbook).
 
 ## Run it locally
 
 ```bash
 npm install
-cp .env.example .env.local   # set OPS_PASSWORD at least
+cp .env.example .env.local   # set SESSION_SECRET, CRON_SECRET, IP_HASH_SALT
+(cd scripts/ops-credentials && npm ci && node index.mjs)   # creates your Ops values; paste them into .env.local
 npm run dev
 ```
 
-Then open:
-- http://localhost:3000 for the Radana site
-- http://localhost:3000/onboard to onboard a test clinic
-- http://localhost:3000/ops to approve and publish it (use your OPS_PASSWORD)
-- http://localhost:3000/sites/<slug> to see the live site
+Without AALY settings the app keeps its data in memory (saved to `data/radana-dev.json`; delete it to start fresh). Emails are not sent locally.
 
-Locally, data is saved to `data/radana-dev.json`. Delete the file to start fresh.
+## Tests
 
-## Deploy (Vercel + Supabase)
+```bash
+npm test
+```
 
-1. **Supabase.** Create a project in the **Mumbai (ap-south-1)** region. Open the SQL editor and run `supabase/schema.sql`. Copy the project URL and the **service role** key (Settings → API).
-2. **GitHub.** Push this folder to a private repo in your account.
-3. **Vercel.** Import the repo and add these environment variables (see `.env.example`):
-   - `OPS_PASSWORD`: a long password only you know
-   - `OPS_SESSION_SECRET`: a random 32+ character string
-   - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`
-   - `NEXT_PUBLIC_ROOT_DOMAIN=radana.in`
-4. **Domains** (Vercel → Project → Domains). Add:
-   - `radana.in` and `www.radana.in` for the main site
-   - `*.radana.in` for clinic subdomains. This needs the domain's nameservers pointed at Vercel; Vercel shows the exact steps.
-5. **Clinic custom domains.** In Ops, enter the domain on the clinic's "Plan and domain" tab:
-   - If `VERCEL_API_TOKEN` and `VERCEL_PROJECT_ID` are set, Radana adds the domain to Vercel for you.
-   - Otherwise, add it in the Vercel dashboard yourself.
-   - Either way, the clinic then adds the DNS record Vercel shows. Tick "DNS verified" once it's green.
-6. **Point radana.co at radana.in** with a redirect in Vercel.
+```bash
+python3 -I aaly/tests/test_functions.py
+```
 
-> Without Supabase variables the app uses the local JSON file, which **does not work on Vercel** (its filesystem is read-only). Set Supabase before going live.
+The same tests against Postgres (a local database, rebuilt from the migration on every run; it refuses a Supabase address):
 
-## Not built yet (next phases)
+```bash
+TEST_DATABASE_URL=postgres://postgres:PASSWORD@localhost:5432/radana_test npm run test:postgres
+```
 
-- **Photo uploads.** Studio takes https image links for now. Next step: Supabase Storage upload.
-- **Email or WhatsApp sending.** Studio links are shared from Ops with a WhatsApp button. Automated email or WhatsApp (Meta Cloud API) comes later.
-- **Clinic tool** (calendar, consults, payments, logins per role): Phase 3. Website "live slots" booking depends on it.
-- **Dantya voice** (Sarvam or Bolna, call forwarding, call log): Phase 4. Only switch on "Call us, answered 24/7" for a clinic once Dantya is live for it.
-- **Care-plan reporting** (Search Console, uptime, monthly report): Phase 5.
-- **Privacy and Terms pages** for radana.in: write them, ideally with a lawyer (DPDP), before taking real patient data.
-- **Ops users.** There is one Ops password today. Move to Supabase Auth with named users when someone else needs access.
+`npm run build` runs the tests first, so a broken rule stops the build.
+
+## Deploy
+
+Live clinics: `supabase/README.md` (create the Mumbai project, run the migration, add the connection string to Vercel). Testing on AALY: `aaly/README.md` (not set up yet: waiting for AALY's region and DPA answer). Every Vercel Production setting, with where to get it and a Mac guide for the Ops sign-in values: `docs/VERCEL-ENV.md`.
+
+## Not built yet
+
+- **Photo uploads.** Studio takes https image links for now.
+- **Clinic tool** (reception desk, doctor view, payments): later phase, shown as "coming soon".
+- **Dantya live calling:** a separate project. Ops has only the on/off switch.
+- **Privacy and Terms: final wording.** `/privacy` and `/terms` are live as drafts (marked "Draft, pending legal review", not indexed), built from `docs/PRIVACY-NOTICE-POINTS.md`. Highlighted gaps (company name, Grievance Officer, response time, retention after a clinic leaves, billing terms, liability, courts) need filling in, and the wording needs a lawyer's review (DPDP) before real patient data.

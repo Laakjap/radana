@@ -11,7 +11,7 @@ function Start() {
     started.current = true;
     fetch("/api/onboarding/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) })
       .then((r) => r.json())
-      .then((t) => router.replace(`/onboard/${t.id}`));
+      .then((t) => router.replace(t.key ? `/onboard/${t.key}` : "/onboard/busy"));
   }, [router, plan]);
   return <p className="font-serif text-lg text-mist">Setting things up…</p>;
 }

@@ -19,7 +19,7 @@ export interface OpsSession {
 }
 
 function password() {
-  const s = process.env.SESSION_SECRET;
+  const s = process.env.SESSION_SECRET?.trim();
   if (!s || s.length < 32) throw new Error("Set SESSION_SECRET (32+ random characters)");
   return s;
 }

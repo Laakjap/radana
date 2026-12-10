@@ -6,7 +6,7 @@ import { sealData, unsealData } from "iron-session";
 
 const NAME = "radana_flash";
 const TTL = 300;
-const pw = () => process.env.SESSION_SECRET || "";
+const pw = () => (process.env.SESSION_SECRET || "").trim();
 
 export interface Flash { kind: "setup" | "preview"; tenantId: string; email?: string; url: string; phone?: string }
 

@@ -18,8 +18,8 @@ export async function opsSignIn(email: string, password: string, code: string, n
     return { ok: false as const, message: `Too many attempts. Try again after ${LOCK_MINUTES} minutes.` };
   }
   const want = (process.env.OPS_EMAIL || "").trim().toLowerCase();
-  const hash = process.env.OPS_PASSWORD_HASH || "";
-  const secret = process.env.OPS_TOTP_SECRET || "";
+  const hash = (process.env.OPS_PASSWORD_HASH || "").trim();
+  const secret = (process.env.OPS_TOTP_SECRET || "").trim();
   if (!want || !hash || !secret) return { ok: false as const, message: "Ops sign-in isn't set up on the server yet." };
   const emailOk = safeEqual(email.trim().toLowerCase(), want);
   const pwOk = await verifyPassword(hash, password);

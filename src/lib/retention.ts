@@ -48,7 +48,7 @@ export async function cleanupHealth(now = new Date()) {
 
 /** Only Vercel Cron (which sends CRON_SECRET) may run the clean-up. */
 export function cronAuthorized(authHeader: string | null) {
-  const secret = process.env.CRON_SECRET || "";
+  const secret = (process.env.CRON_SECRET || "").trim();
   if (secret.length < 16 || !authHeader) return false;
   return safeEqual(authHeader, `Bearer ${secret}`);
 }

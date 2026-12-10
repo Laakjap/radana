@@ -17,7 +17,7 @@ export function safeEqual(a: string, b: string) {
  * run without IP_HASH_SALT: with a known salt, IPv4 addresses could be recovered.
  */
 export function visitorHash(ip: string) {
-  const salt = process.env.IP_HASH_SALT;
+  const salt = process.env.IP_HASH_SALT?.trim();
   if (!salt && process.env.VERCEL_ENV === "production") throw new Error("Set IP_HASH_SALT in Production.");
   return sha256(`${salt || "dev-salt"}:${ip}`).slice(0, 32);
 }

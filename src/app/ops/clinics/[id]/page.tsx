@@ -64,7 +64,7 @@ export default async function ClinicDetail({ params, searchParams }: { params: {
             <h1 className="mt-1 font-serif text-3xl">{publicName(t)}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
               <span className={`pill ${STATUS_PILL[t.status]}`}>{STATUS_LABEL[t.status]}</span>
-              <span className="uppercase">{t.plan} plan</span>
+              <span className="uppercase">{t.plan === "ai" ? "Growth" : "Website"} plan</span>
               {t.carePlan !== "none" && <span className="pill bg-gold-tint text-gold-text">{CARE_LABEL[t.carePlan].toUpperCase()}</span>}
               {t.dantyaInterest && <span className="pill bg-navy-tint text-navy-deep">DANTYA INTEREST</span>}
               <span className="font-medium">{t.domain.subdomain ? `${t.domain.subdomain}.${ROOT_DOMAIN}` : "no subdomain"}</span>
@@ -189,7 +189,7 @@ export default async function ClinicDetail({ params, searchParams }: { params: {
               <Hidden id={t.id} />
               <h2 className="font-serif text-xl">Plan and modules</h2>
               <p className="text-xs text-muted">Labels only in v1: nothing is billed from here.</p>
-              <div><label className="label" htmlFor="plan">Plan</label><select id="plan" name="plan" defaultValue={t.plan} className="field"><option value="core">Core · ₹1,999/mo</option><option value="ai">AI · ₹3,999/mo</option></select></div>
+              <div><label className="label" htmlFor="plan">Plan</label><select id="plan" name="plan" defaultValue={t.plan} className="field"><option value="core">Website · ₹799/mo</option><option value="ai">Growth · ₹1,799/mo</option></select></div>
               <div><label className="label" htmlFor="care">Care plan</label><select id="care" name="carePlan" defaultValue={t.carePlan} className="field"><option value="none">None</option><option value="basic">Basic: hosting, SSL, edits on request</option><option value="growth">Growth: Basic + monthly SEO check and report</option></select></div>
               <fieldset className="flex flex-col gap-2 text-sm">
                 <legend className="label">Modules</legend>

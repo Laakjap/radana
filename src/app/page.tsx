@@ -46,10 +46,10 @@ const COMPARE = [
 ];
 
 const FAQS = [
-  ["Do I need a new phone number?", "No. Calls forward to Dantya only when your team does not pick up or the clinic is closed."],
-  ["Will patients know they are talking to AI?", "Yes. Every call starts by saying it is an AI assistant and that the call is recorded."],
-  ["What if it is an emergency?", "Urgent calls such as swelling, bleeding or injury are transferred to your staff number straight away, with a summary."],
-  ["Can I bring my existing patient records?", "Yes. Upload an Excel or CSV file and match the columns. We help with the first import."],
+  ["How long until my website is live?", "Usually a few days. Sign up, add your doctors, treatments and photos in Studio, and we check it before it goes live."],
+  ["Can I use my own domain?", "Yes. Every clinic gets yourclinic.radana.in for free, and you can connect your own domain too."],
+  ["How do booking requests reach me?", "They appear in Studio straight away, with the patient's number to call or WhatsApp. Email alerts are on their way."],
+  ["What about the AI receptionist?", "It's in a pilot with a few clinics. It answers missed and after-hours calls, says it is an AI, and passes anything urgent to your staff."],
   ["Who looks after my website and Google listing?", "You can edit it yourself in Studio, or add a care plan and we keep it updated, fix SEO issues and send you a monthly report."],
   ["Who owns the patient data?", "Your clinic does. Radana processes it on your behalf and you can export everything at any time."],
 ];
@@ -210,7 +210,7 @@ export default function Home() {
         <div className="mx-auto flex max-w-[1240px] flex-col gap-9 px-6 py-24 sm:px-8">
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div className="flex max-w-[700px] flex-col gap-3">
-              <Eyebrow light>ONE PLATFORM</Eyebrow>
+              <Eyebrow light>COMING NEXT · CLINIC SOFTWARE</Eyebrow>
               <h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-[46px]">Every call, every visit, every rupee, in one place.</h2>
             </div>
             <p className="max-w-[420px] text-base leading-relaxed text-mist">Reception, each doctor and the owner get their own login. Nobody sees what isn&apos;t theirs to see.</p>
@@ -303,25 +303,25 @@ export default function Home() {
         <h2 className="font-serif text-4xl tracking-tight sm:text-[46px]">Simple, monthly pricing</h2>
         <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(270px,1fr))]">
           <div className="card flex flex-col gap-3.5 p-7">
-            <h3 className="font-serif text-2xl font-medium">Core</h3>
-            <div><span className="text-[44px] font-semibold tracking-tight">₹1,999</span><span className="text-muted"> /month</span></div>
-            <p className="text-[15px] leading-relaxed text-body">Calendar, patients, consults, treatment plans, payments, WhatsApp, website booking.</p>
-            <Link href="/onboard?plan=core" className="btn-ghost mt-auto">Start with Core</Link>
+            <h3 className="font-serif text-2xl font-medium">Website</h3>
+            <div><span className="text-[44px] font-semibold tracking-tight">₹799</span><span className="text-muted"> /month</span></div>
+            <p className="text-[15px] leading-relaxed text-body">Your clinic website on yourclinic.radana.in, Studio to edit it, booking requests, photo uploads, Google-ready pages and AI writing help.</p>
+            <Link href="/onboard?plan=core" className="btn-ghost mt-auto">Start with Website</Link>
           </div>
           <div className="card flex flex-col gap-3.5 p-7">
-            <h3 className="font-serif text-2xl font-medium">AI</h3>
-            <div><span className="text-[44px] font-semibold tracking-tight">₹3,999</span><span className="text-muted"> /month</span></div>
-            <p className="text-[15px] leading-relaxed text-body">Everything in Core, plus AI visit notes and automatic recall reminders.</p>
-            <Link href="/onboard?plan=ai" className="btn-primary mt-auto">Start with AI</Link>
+            <h3 className="font-serif text-2xl font-medium">Growth</h3>
+            <div><span className="text-[44px] font-semibold tracking-tight">₹1,799</span><span className="text-muted"> /month</span></div>
+            <p className="text-[15px] leading-relaxed text-body">Everything in Website, plus your own domain, a monthly SEO check and report, and we make your updates for you.</p>
+            <Link href="/onboard?plan=ai" className="btn-primary mt-auto">Start with Growth</Link>
           </div>
           <div className="flex flex-col gap-3.5 rounded-2xl bg-ink-deep p-7 text-[#E9EAEA]">
-            <div className="flex items-center justify-between"><h3 className="font-serif text-2xl font-medium">Dantya</h3><span className="pill bg-gold-light text-ink-deep">ADD-ON</span></div>
-            <div><span className="text-[44px] font-semibold tracking-tight">Pilot</span></div>
-            <p className="text-[15px] leading-relaxed text-mist">The AI front desk for missed and after-hours calls. Now running with pilot clinics; pricing follows the pilot.</p>
-            <a href="mailto:hello@radana.in?subject=Dantya%20pilot" className="mt-auto rounded-xl bg-gold-light px-4 py-2.5 text-center text-sm font-semibold text-ink-deep no-underline">Join the pilot</a>
+            <div className="flex items-center justify-between"><h3 className="font-serif text-2xl font-medium">AI Front Desk</h3><span className="pill bg-gold-light text-ink-deep">PILOT</span></div>
+            <div><span className="text-[44px] font-semibold tracking-tight">₹6,499</span><span className="text-mist"> /month</span></div>
+            <p className="text-[15px] leading-relaxed text-mist">Growth, plus an AI receptionist for missed and after-hours calls, with 600 minutes a month. Now in a pilot with a few clinics.</p>
+            <a href="mailto:hello@radana.in?subject=AI%20Front%20Desk%20pilot" className="mt-auto rounded-xl bg-gold-light px-4 py-2.5 text-center text-sm font-semibold text-ink-deep no-underline">Join the pilot</a>
           </div>
         </div>
-        <p className="text-sm text-muted">Annual billing: pay for ten months, get twelve. Website setup and the website care plan are quoted per clinic.</p>
+        <p className="text-sm text-muted">Prices exclude GST. One-time setup ₹4,999, waived for our first 10 clinics. Pay yearly and get two months free.</p>
       </section>
 
       {/* FAQ */}

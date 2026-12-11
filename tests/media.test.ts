@@ -80,11 +80,15 @@ describe("photo uploads", () => {
 
   it("says uploads are off when the storage key isn't set", async () => {
     setUploader(null);
-    const before = process.env.BLOB_READ_WRITE_TOKEN;
-    delete process.env.BLOB_READ_WRITE_TOKEN;
-    const a = await approvedClinic("Alpha Dental");
-    expect(await status(uploadClinicImage(a.tenant.id, file(JPG)))).toBe(503);
-    if (before !== undefined) process.env.BLOB_READ_WRITE_TOKEN = before;
+    // Hide every way the storage could be reached (Vercel's build has BLOB_STORE_ID set).
+    const saved = Object.entries(process.env).filter(([k]) => k === "BLOB_STORE_ID" || k.endsWith("_READ_WRITE_TOKEN"));
+    for (const [k] of saved) delete process.env[k];
+    try {
+      const a = await approvedClinic("Alpha Dental");
+      expect(await status(uploadClinicImage(a.tenant.id, file(JPG)))).toBe(503);
+    } finally {
+      for (const [k, v] of saved) process.env[k] = v;
+    }
   });
 
   it("finds the storage key whatever prefix Vercel gave it", () => {

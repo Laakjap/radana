@@ -15,6 +15,7 @@ import type { BookingStatus } from "./types";
 export async function saveDraft(ctx: ClinicContext, input: unknown) {
   const t = ctx.tenant;
   t.site.draft = sanitizeSite(input, t.site.draft);
+  if (!t.modules.voice) t.site.draft.showDantyaLine = false; // only once Dantya is live for this clinic
   t.site.lastGeneratedAt = new Date().toISOString();
   const wasPending = t.site.pendingReview;
   t.site.pendingReview = false;

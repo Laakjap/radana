@@ -69,6 +69,7 @@ export async function publishDraft(t: Tenant, by: string): Promise<{ ok: true } 
   const blockers = blocking(siteChecks(t.site.draft));
   if (blockers.length) return { ok: false, error: `Fix before publishing: ${blockers.map((b) => b.label).join(", ")}` };
   const content = structuredClone(t.site.draft);
+  if (!t.modules.voice) content.showDantyaLine = false;
   const now = new Date().toISOString();
   t.site.published = content;
   t.site.offline = false;

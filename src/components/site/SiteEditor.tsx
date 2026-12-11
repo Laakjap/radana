@@ -10,11 +10,11 @@ import { siteChecks } from "@/lib/checks";
 const STEPS = ["Brand", "Clinic details", "Team", "Services", "Photos and video", "Patient stories", "FAQs", "Booking and SEO"] as const;
 type Step = (typeof STEPS)[number];
 
-function Field({ label, value, onChange, placeholder, multiline, hint }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; multiline?: boolean; hint?: string }) {
+function Field({ label, value, onChange, placeholder, multiline, hint, extra }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; multiline?: boolean; hint?: string; extra?: React.ReactNode }) {
   const id = useId();
   return (
     <div>
-      <label htmlFor={id} className="label">{label}</label>
+      <div className="flex items-end justify-between gap-2"><label htmlFor={id} className="label">{label}</label>{extra}</div>
       {multiline ? (
         <textarea id={id} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="field min-h-[90px]" />
       ) : (
@@ -118,10 +118,38 @@ function ImageField({ label, value, onChange, uploadUrl, hint }: { label: string
   );
 }
 
+function AiButton({ aiUrl, field, itemId, draft, current, onText }: { aiUrl: string; field: string; itemId?: string; draft: SiteContent; current: string; onText: (t: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function go() {
+    setBusy(true);
+    setErr("");
+    try {
+      const res = await fetch(aiUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ field, itemId, draft }) });
+      const j = await res.json().catch(() => null);
+      if (!res.ok || !j?.text) throw new Error(j?.error || `Couldn't write that (error ${res.status}).`);
+      onText(j.text);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Couldn't write that.");
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <span className="mb-1 inline-flex flex-col items-end">
+      <button type="button" onClick={go} disabled={busy} className="rounded-lg border border-line bg-white px-2.5 py-1 text-xs font-semibold text-navy hover:border-muted disabled:opacity-50">
+        {busy ? "Writing…" : current.trim() ? "Improve with AI" : "Write with AI"}
+      </button>
+      {err && <span role="alert" className="mt-1 text-xs text-danger-text">{err}</span>}
+    </span>
+  );
+}
+
 export default function SiteEditor({
   initial,
   saveUrl,
   uploadUrl,
+  aiUrl,
   previewUrl,
   audience,
   onSaved,
@@ -129,6 +157,7 @@ export default function SiteEditor({
   initial: SiteContent;
   saveUrl: string;
   uploadUrl: string;
+  aiUrl: string;
   previewUrl: string | null;
   audience: "clinic" | "ops";
   onSaved?: (c: SiteContent) => void;
@@ -220,8 +249,8 @@ export default function SiteEditor({
                 </div>
               </div>
             </div>
-            <Field label="Headline" value={c.tagline} onChange={(v) => set("tagline", v)} hint="One sentence. Avoid claims like 'best' or 'painless'." />
-            <Field label="About the clinic" value={c.about} onChange={(v) => set("about", v)} multiline />
+            <Field label="Headline" value={c.tagline} onChange={(v) => set("tagline", v)} hint="One sentence. Avoid claims like 'best' or 'painless'." extra={<AiButton aiUrl={aiUrl} field="tagline" draft={c} current={c.tagline} onText={(t) => set("tagline", t)} />} />
+            <Field label="About the clinic" value={c.about} onChange={(v) => set("about", v)} multiline hint="Write a few facts in your own words (years, focus, what patients like), then press Improve with AI." extra={<AiButton aiUrl={aiUrl} field="about" draft={c} current={c.about} onText={(t) => set("about", t)} />} />
             <ImageField label="Logo" value={c.logoUrl} onChange={(v) => set("logoUrl", v)} uploadUrl={uploadUrl} hint="PNG with a clear background works best." />
           </div>
         )}
@@ -268,7 +297,7 @@ export default function SiteEditor({
                   <ImageField label="Photo" value={d.photoUrl} onChange={(v) => upd<Doctor>("doctors", d.id, { photoUrl: v })} uploadUrl={uploadUrl} />
                   <Field label="Video link (optional)" value={d.videoUrl} onChange={(v) => upd<Doctor>("doctors", d.id, { videoUrl: v })} placeholder="YouTube or Vimeo" />
                 </div>
-                <div className="mt-3"><Field label="Short bio" value={d.bio} onChange={(v) => upd<Doctor>("doctors", d.id, { bio: v })} multiline /></div>
+                <div className="mt-3"><Field label="Short bio" value={d.bio} onChange={(v) => upd<Doctor>("doctors", d.id, { bio: v })} multiline extra={<AiButton aiUrl={aiUrl} field="doctorBio" itemId={d.id} draft={c} current={d.bio} onText={(t) => upd<Doctor>("doctors", d.id, { bio: t })} />} /></div>
               </div>
             ))}
             <button className="btn-ghost self-start" onClick={() => set("doctors", [...c.doctors, { id: uid(), name: "", qualifications: "", regNo: "", bio: "", photoUrl: "", videoUrl: "", role: c.doctors.length ? "consultant" : "specialist" }])}>+ Add doctor</button>
@@ -280,7 +309,7 @@ export default function SiteEditor({
             {c.services.map((s) => (
               <div key={s.id} className="grid gap-3 rounded-2xl border border-line p-4 sm:grid-cols-[1fr_2fr_120px_auto]">
                 <Field label="Service" value={s.title} onChange={(v) => upd<Service>("services", s.id, { title: v })} />
-                <Field label="One line about it" value={s.short} onChange={(v) => upd<Service>("services", s.id, { short: v })} />
+                <Field label="One line about it" value={s.short} onChange={(v) => upd<Service>("services", s.id, { short: v })} extra={s.title ? <AiButton aiUrl={aiUrl} field="serviceShort" itemId={s.id} draft={c} current={s.short} onText={(t) => upd<Service>("services", s.id, { short: t })} /> : undefined} />
                 <Field label="From ₹ (optional)" value={s.priceFrom} onChange={(v) => upd<Service>("services", s.id, { priceFrom: v.replace(/[^\d,]/g, "") })} />
                 <div className="flex items-end gap-1.5">
                   <button className={smallBtn} onClick={() => move("services", s.id, -1)} aria-label="Move up">↑</button>
@@ -374,10 +403,10 @@ export default function SiteEditor({
               </div>
               <p className="mt-1 text-xs text-muted">Live calendar slots arrive with the clinic tool (Phase 3).</p>
             </div>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={c.showDantyaLine} onChange={(e) => set("showDantyaLine", e.target.checked)} /> Show &quot;Call us, answered 24/7&quot; (only turn on once Dantya is live for this clinic)</label>
+            {audience === "ops" && (<label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={c.showDantyaLine} onChange={(e) => set("showDantyaLine", e.target.checked)} /> Show &quot;Call us, answered 24/7&quot; (only turn on once Dantya is live for this clinic)</label>)}
             <div className="grid gap-4">
-              <Field label={`Google title (${c.seo.title.length} characters, aim 30–65)`} value={c.seo.title} onChange={(v) => set("seo", { ...c.seo, title: v })} />
-              <Field label={`Google description (${c.seo.description.length} characters, aim 70–160)`} value={c.seo.description} onChange={(v) => set("seo", { ...c.seo, description: v })} multiline />
+              <Field label={`Google title (${c.seo.title.length} characters, aim 30–65)`} value={c.seo.title} onChange={(v) => set("seo", { ...c.seo, title: v })} extra={<AiButton aiUrl={aiUrl} field="seoTitle" draft={c} current={c.seo.title} onText={(t) => set("seo", { ...c.seo, title: t })} />} />
+              <Field label={`Google description (${c.seo.description.length} characters, aim 70–160)`} value={c.seo.description} onChange={(v) => set("seo", { ...c.seo, description: v })} multiline extra={<AiButton aiUrl={aiUrl} field="seoDescription" draft={c} current={c.seo.description} onText={(t) => set("seo", { ...c.seo, description: t })} />} />
               {audience === "ops" && <Field label="Target searches (for your notes)" value={c.seo.keywords} onChange={(v) => set("seo", { ...c.seo, keywords: v })} placeholder="dentist indiranagar, root canal indiranagar" />}
             </div>
             <div className="rounded-xl border border-line-soft p-4">

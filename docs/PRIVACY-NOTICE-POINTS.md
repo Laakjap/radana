@@ -29,3 +29,6 @@ These are the facts about how Radana handles personal data, as built. Use them i
 
 ## Contact
 - Add: a contact for privacy requests (and a Grievance Officer if required), how quickly you respond, and the patient's right to complain to the Data Protection Board of India.
+
+## AI writing help (added Dec 2026)
+- Clinics can ask an AI to draft or polish their website text. The clinic's public website details (clinic name, area, doctors' names and qualifications, services, hours and the text being edited) are sent to Anthropic, PBC (USA) to produce the draft. No patient data is ever sent. Anthropic's commercial terms say API inputs aren't used to train its models. The clinic reviews every draft, and Radana reviews the site before it goes live.

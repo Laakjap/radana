@@ -101,6 +101,20 @@ Until this is set, clinics can still paste image links; the Upload buttons say u
 
 Photos are public website images (logo, clinic, team, gallery). Never upload patient photos or X-rays here.
 
+## Write with AI (Anthropic)
+Adds "Write with AI" / "Improve with AI" buttons to the headline, About, doctor bios, service lines and Google title/description, in Studio and Ops. Until the key is set, the buttons say AI writing isn't switched on.
+
+1. Go to **console.anthropic.com**, sign in, add a payment method (Settings → Billing). Set a monthly spend limit, e.g. $10.
+2. **API keys → Create key**, name it `radana-prod`, copy it.
+3. Vercel → radana → Settings → Environment Variables → add `ANTHROPIC_API_KEY`, **Secret**, **Production** only. Redeploy.
+
+| Name | What it is | Where you get it | Secret? |
+|---|---|---|---|
+| `ANTHROPIC_API_KEY` | Lets the app draft website text | console.anthropic.com → API keys | **Secret** |
+| `ANTHROPIC_MODEL` | Optional. Which model to use (default `claude-haiku-5-5`) | Type it | No |
+
+Only the clinic's public website details are sent (name, area, doctors' names and qualifications, services, hours, and the text being improved). Never patient data. Each clinic can use it 40 times a day.
+
 ## Check after deploying
 1. **radana.in** loads, and the footer links open Privacy and Terms.
 2. **radana.in/ops**: sign in works.

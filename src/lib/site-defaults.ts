@@ -32,9 +32,12 @@ export const FAQ_BANK: Omit<Faq, "id">[] = [
 ];
 
 // "HSR Layout, Bengaluru" -> { area: "HSR Layout", city: "Bengaluru" }
+const isBengaluru = (x: string) => /^(bangalore|bengaluru)$/i.test(x.trim());
+
 export function splitLocation(loc: string) {
   const parts = loc.split(",").map((x) => x.trim()).filter(Boolean);
-  if (parts.length < 2) return { area: parts[0] || "", city: "Bengaluru" };
+  // "Bangalore" alone is the city, not an area ("Dental clinic in Bangalore, Bengaluru").
+  if (parts.length < 2) return { area: parts[0] && !isBengaluru(parts[0]) ? parts[0] : "", city: "Bengaluru" };
   const city = parts.pop()!;
   return { area: parts.join(", "), city: /^bangalore$/i.test(city) ? "Bengaluru" : city };
 }
@@ -67,7 +70,7 @@ export function defaultSite(seed: { displayName?: string; phone?: string; email?
     bookingMode: "whatsapp",
     showDantyaLine: false,
     seo: {
-      title: area ? `Dental clinic in ${area}, ${city} | ${name}` : `${name} | Dental clinic in ${city}`,
+      title: area && area.toLowerCase() !== city.toLowerCase() ? `Dental clinic in ${area}, ${city} | ${name}` : `${name} | Dental clinic in ${city}`,
       description: `Root canals, implants, braces and family dentistry${area ? ` in ${area}` : ""}. Book online or call us.`,
       keywords: "",
     },

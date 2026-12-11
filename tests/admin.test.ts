@@ -198,3 +198,12 @@ describe("care checklists (BR-48, BR-67)", () => {
     expect(await admin.overdueCareChecks(new Date("2027-02-01T00:00:00Z"))).toHaveLength(0);
   });
 });
+
+describe("test-run fixes", () => {
+  it("doesn't repeat the city when the area is just Bangalore", async () => {
+    const { splitLocation, defaultSite } = await import("@/lib/site-defaults");
+    expect(splitLocation("Bangalore")).toEqual({ area: "", city: "Bengaluru" });
+    expect(splitLocation("HSR Layout, Bangalore")).toEqual({ area: "HSR Layout", city: "Bengaluru" });
+    expect(defaultSite({ displayName: "Smile", area: "Bangalore" }).seo.title).toBe("Smile | Dental clinic in Bengaluru");
+  });
+});

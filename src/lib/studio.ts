@@ -15,6 +15,8 @@ import type { BookingStatus } from "./types";
 export async function saveDraft(ctx: ClinicContext, input: unknown) {
   const t = ctx.tenant;
   t.site.draft = sanitizeSite(input, t.site.draft);
+  // A clinic can't claim "answered 24/7" until Radana has switched Dantya on for it.
+  if (!t.modules.voice) t.site.draft.showDantyaLine = false;
   t.site.lastGeneratedAt = new Date().toISOString();
   const wasPending = t.site.pendingReview;
   t.site.pendingReview = false;

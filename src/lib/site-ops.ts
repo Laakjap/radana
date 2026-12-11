@@ -68,6 +68,9 @@ export async function publishDraft(t: Tenant, by: string): Promise<{ ok: true } 
   if (!t.domain.subdomain) return { ok: false, error: "Set a subdomain first." };
   const blockers = blocking(siteChecks(t.site.draft));
   if (blockers.length) return { ok: false, error: `Fix before publishing: ${blockers.map((b) => b.label).join(", ")}` };
+  if (t.site.draft.showDantyaLine && !t.modules.voice) {
+    return { ok: false, error: "Turn off \"answered 24/7\" (Booking and SEO): Dantya isn't switched on for this clinic." };
+  }
   const content = structuredClone(t.site.draft);
   const now = new Date().toISOString();
   t.site.published = content;

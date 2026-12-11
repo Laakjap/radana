@@ -374,7 +374,9 @@ export default function SiteEditor({
               </div>
               <p className="mt-1 text-xs text-muted">Live calendar slots arrive with the clinic tool (Phase 3).</p>
             </div>
-            <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={c.showDantyaLine} onChange={(e) => set("showDantyaLine", e.target.checked)} /> Show &quot;Call us, answered 24/7&quot; (only turn on once Dantya is live for this clinic)</label>
+            {audience === "ops" && (
+              <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={c.showDantyaLine} onChange={(e) => set("showDantyaLine", e.target.checked)} /> Show &quot;Call us, answered 24/7&quot; (needs the voice module on in Plan; publishing is blocked otherwise)</label>
+            )}
             <div className="grid gap-4">
               <Field label={`Google title (${c.seo.title.length} characters, aim 30–65)`} value={c.seo.title} onChange={(v) => set("seo", { ...c.seo, title: v })} />
               <Field label={`Google description (${c.seo.description.length} characters, aim 70–160)`} value={c.seo.description} onChange={(v) => set("seo", { ...c.seo, description: v })} multiline />

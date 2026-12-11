@@ -2,6 +2,7 @@ import { store } from "@/lib/store";
 import OpsShell from "@/components/ops/Shell";
 import { requireOps } from "@/lib/auth/ops";
 import { cleanupHealth } from "@/lib/retention";
+import { blobToken } from "@/lib/media";
 import { addReserved, removeReserved } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,24 @@ export default async function Settings({ searchParams }: { searchParams: { error
       <div className="flex max-w-3xl flex-col gap-6">
         <h1 className="font-serif text-3xl">Settings</h1>
         {searchParams.error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm text-danger-text">{searchParams.error}</p>}
+        <section className="card flex flex-col gap-3 p-6">
+          <h2 className="font-serif text-xl">Switched on</h2>
+          <p className="text-sm text-body">What this deployment can use. Anything off needs a setting in Vercel (see docs/VERCEL-ENV.md), then a redeploy.</p>
+          <ul className="flex flex-col divide-y divide-paper text-sm">
+            {[
+              ["Database (Supabase)", !!process.env.DATABASE_URL],
+              ["Photo uploads (Vercel Blob)", !!blobToken()],
+              ["Write with AI (Anthropic)", !!process.env.ANTHROPIC_API_KEY?.trim()],
+              ["Emails (ZeptoMail)", !!process.env.SMTP_HOST?.trim() && !!process.env.SMTP_PASS?.trim()],
+              ["Clinic custom domains (Vercel API)", !!process.env.VERCEL_API_TOKEN?.trim()],
+            ].map(([label, on]) => (
+              <li key={label as string} className="flex items-center justify-between py-2">
+                <span>{label}</span>
+                <span className={`pill ${on ? "bg-[#E4F1EC] text-[#24614F]" : "bg-danger-tint text-danger-text"}`}>{on ? "On" : "Off"}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
         <section className="card flex flex-col gap-2 p-6">
           <h2 className="font-serif text-xl">Daily clean-up</h2>
           <p className="text-sm text-body">Booking requests are erased 12 months after they arrive, by a job Vercel runs every night at 02:30 IST.</p>

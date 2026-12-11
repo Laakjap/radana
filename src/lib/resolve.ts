@@ -33,12 +33,15 @@ export const isLive = (t: Tenant) => t.status === "approved" && t.modules.websit
 
 // Cached published view: page views don't call AALY; publish / offline /
 // suspend / domain changes refresh it via revalidateTag (lib/cache.ts).
+// "Answered 24/7" is shown only while the clinic's Dantya (voice) module is on.
+const withVoiceRule = (c: SiteContent, voice: boolean): SiteContent => (c.showDantyaLine && !voice ? { ...c, showDantyaLine: false } : c);
+
 function cachedLive(k: string) {
   return unstable_cache(
     async () => {
       const t = await findTenantByKey(k);
       if (!t || !isLive(t)) return null;
-      return { tenant: t, content: t.site.published!, canonicalBase: canonicalBase(t) };
+      return { tenant: t, content: withVoiceRule(t.site.published!, t.modules.voice), canonicalBase: canonicalBase(t) };
     },
     ["live-site", k],
     { tags: [siteTag(k), HOSTS_TAG], revalidate: 3600 },
@@ -57,7 +60,7 @@ export async function resolveSite(key: string, previewToken?: string): Promise<R
     const t = await store.getTenantByPreviewHash(sha256(previewToken));
     const owner = await findTenantByKey(k);
     if (t && owner && t.id === owner.id && t.status !== "rejected") {
-      return { tenant: t, content: t.site.draft, siteKey: k, isPreview: true, isDemo: false, canonicalBase: canonicalBase(t) };
+      return { tenant: t, content: withVoiceRule(t.site.draft, t.modules.voice), siteKey: k, isPreview: true, isDemo: false, canonicalBase: canonicalBase(t) };
     }
     return null;
   }

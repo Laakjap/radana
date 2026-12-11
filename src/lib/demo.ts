@@ -10,7 +10,7 @@ const base = (template: TemplateId, color: string, name: string, tagline: string
   tagline,
   about: `${name} is a sample clinic used to show what a Radana website looks like. Every word, photo and doctor here is placeholder content that a real clinic replaces in Studio.`,
   address: "12, Sample Road",
-  showDantyaLine: true,
+  showDantyaLine: false,
   doctors: [
     { id: "d1", name: "Dr. Sample Founder", qualifications: "BDS, MDS (Endodontics)", regNo: "Sample", bio: "Founder and lead specialist. Placeholder bio.", photoUrl: "", videoUrl: "", role: "specialist" },
     { id: "d2", name: "Dr. Sample Consultant", qualifications: "MDS (Orthodontics)", regNo: "Sample", bio: "Visiting consultant. Placeholder bio.", photoUrl: "", videoUrl: "", role: "consultant" },

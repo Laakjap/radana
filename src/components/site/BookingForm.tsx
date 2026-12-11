@@ -31,7 +31,8 @@ export default function BookingForm({
   preview?: boolean;
 }) {
   const [need, setNeed] = useState(services[0]?.title || "Check-up");
-  const [when, setWhen] = useState("");
+  const [day, setDay] = useState("");
+  const [part, setPart] = useState("Any time");
   const [name, setName] = useState("");
   const [mobile, setMobile] = useState("");
   const [consent, setConsent] = useState(false);
@@ -48,6 +49,14 @@ export default function BookingForm({
       </a>
     );
   }
+
+  // Local dates (India time on a phone in India), today to 60 days ahead.
+  const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const today = new Date();
+  const minDay = iso(today);
+  const maxDay = iso(new Date(today.getFullYear(), today.getMonth(), today.getDate() + 60));
+  const dayLabel = day ? new Date(`${day}T12:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" }) : "";
+  const when = day ? `${dayLabel} · ${part}` : part === "Any time" ? "" : part;
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -100,10 +109,21 @@ export default function BookingForm({
           <option>Something else</option>
         </select>
       </label>
-      <label className={labelCls}>
-        When suits you?
-        <input value={when} onChange={(e) => setWhen(e.target.value)} placeholder="e.g. Tomorrow evening" className={fieldCls} />
-      </label>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className={labelCls}>
+          Preferred date
+          <input type="date" value={day} min={minDay} max={maxDay} onChange={(e) => setDay(e.target.value)} className={fieldCls} style={dark ? { colorScheme: "dark" } : undefined} />
+        </label>
+        <label className={labelCls}>
+          Preferred time
+          <select value={part} onChange={(e) => setPart(e.target.value)} className={fieldCls}>
+            <option>Any time</option>
+            <option>Morning (9–12)</option>
+            <option>Afternoon (12–4)</option>
+            <option>Evening (4–8)</option>
+          </select>
+        </label>
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={labelCls}>
           Name

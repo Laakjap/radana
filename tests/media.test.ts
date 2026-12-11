@@ -2,7 +2,7 @@
 // uploading clinic's own folder, and nothing sent to Vercel during tests.
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { freshStore, approvedClinic } from "./helpers";
-import { uploadClinicImage, setUploader, sniffImage, MAX_UPLOAD_BYTES, UPLOADS_PER_CLINIC_PER_DAY } from "@/lib/media";
+import { uploadClinicImage, setUploader, sniffImage, blobToken, MAX_UPLOAD_BYTES, UPLOADS_PER_CLINIC_PER_DAY } from "@/lib/media";
 import { HttpError } from "@/lib/auth/errors";
 
 freshStore();
@@ -85,5 +85,12 @@ describe("photo uploads", () => {
     const a = await approvedClinic("Alpha Dental");
     expect(await status(uploadClinicImage(a.tenant.id, file(JPG)))).toBe(503);
     if (before !== undefined) process.env.BLOB_READ_WRITE_TOKEN = before;
+  });
+
+  it("finds the storage key whatever prefix Vercel gave it", () => {
+    expect(blobToken({ BLOB_READ_WRITE_TOKEN: " vercel_blob_rw_abc " })).toBe("vercel_blob_rw_abc");
+    expect(blobToken({ PHOTOS_READ_WRITE_TOKEN: "vercel_blob_rw_xyz" })).toBe("vercel_blob_rw_xyz");
+    expect(blobToken({ OTHER_READ_WRITE_TOKEN: "not-a-blob-key" })).toBeUndefined();
+    expect(blobToken({})).toBeUndefined();
   });
 });

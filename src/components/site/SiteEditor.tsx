@@ -25,15 +25,110 @@ function Field({ label, value, onChange, placeholder, multiline, hint }: { label
   );
 }
 
+
+const MAX_BYTES = 4 * 1024 * 1024;
+const OK_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+// Phone photos are often 5-10 MB or HEIC. Shrink anything too big (or in another
+// format the browser can open) to a JPEG of at most 2000 px on the long side.
+async function prepareImage(file: File): Promise<Blob> {
+  if (OK_TYPES.includes(file.type) && file.size <= MAX_BYTES) return file;
+  let bmp: ImageBitmap;
+  try {
+    bmp = await createImageBitmap(file);
+  } catch {
+    throw new Error("This browser can't open that file. Use a JPG, PNG or WebP photo.");
+  }
+  const scale = Math.min(1, 2000 / Math.max(bmp.width, bmp.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d")!.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  for (const q of [0.85, 0.7, 0.55]) {
+    const out = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", q));
+    if (out && out.size <= MAX_BYTES) return out;
+  }
+  throw new Error("That photo is too large even after shrinking it. Please use a smaller one.");
+}
+
+function useUpload(uploadUrl: string) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  async function upload(file: File): Promise<string | null> {
+    setBusy(true);
+    setErr("");
+    try {
+      const body = new FormData();
+      body.append("file", await prepareImage(file), file.name.replace(/\.[^.]+$/, "") + ".jpg");
+      const res = await fetch(uploadUrl, { method: "POST", body });
+      const j = await res.json().catch(() => null);
+      if (!res.ok || !j?.url) throw new Error(j?.error || `Upload failed (error ${res.status}).`);
+      return j.url as string;
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Upload failed.");
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { busy, err, upload };
+}
+
+function UploadButton({ uploadUrl, onUploaded, label = "Upload photo" }: { uploadUrl: string; onUploaded: (url: string) => void; label?: string }) {
+  const { busy, err, upload } = useUpload(uploadUrl);
+  const id = useId();
+  return (
+    <span className="inline-flex flex-col">
+      <label htmlFor={id} className={`btn-ghost cursor-pointer whitespace-nowrap ${busy ? "pointer-events-none opacity-60" : ""}`}>{busy ? "Uploading…" : label}</label>
+      <input
+        id={id}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        onChange={async (e) => {
+          const f = e.target.files?.[0];
+          e.target.value = "";
+          if (!f) return;
+          const url = await upload(f);
+          if (url) onUploaded(url);
+        }}
+      />
+      {err && <span role="alert" className="mt-1 text-xs text-danger-text">{err}</span>}
+    </span>
+  );
+}
+
+function ImageField({ label, value, onChange, uploadUrl, hint }: { label: string; value: string; onChange: (v: string) => void; uploadUrl: string; hint?: string }) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="label">{label}</label>
+      <div className="flex items-start gap-3">
+        {value ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={value} alt="" className="h-14 w-14 shrink-0 rounded-lg border border-line object-cover" />
+        ) : (
+          <div aria-hidden="true" className="h-14 w-14 shrink-0 rounded-lg border border-dashed border-line" />
+        )}
+        <input id={id} value={value} placeholder="Upload, or paste an https link" onChange={(e) => onChange(e.target.value)} className="field" />
+        <UploadButton uploadUrl={uploadUrl} onUploaded={onChange} />
+      </div>
+      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
+    </div>
+  );
+}
+
 export default function SiteEditor({
   initial,
   saveUrl,
+  uploadUrl,
   previewUrl,
   audience,
   onSaved,
 }: {
   initial: SiteContent;
   saveUrl: string;
+  uploadUrl: string;
   previewUrl: string | null;
   audience: "clinic" | "ops";
   onSaved?: (c: SiteContent) => void;
@@ -127,7 +222,7 @@ export default function SiteEditor({
             </div>
             <Field label="Headline" value={c.tagline} onChange={(v) => set("tagline", v)} hint="One sentence. Avoid claims like 'best' or 'painless'." />
             <Field label="About the clinic" value={c.about} onChange={(v) => set("about", v)} multiline />
-            <Field label="Logo image link" value={c.logoUrl} onChange={(v) => set("logoUrl", v)} placeholder="https://…" hint="Paste an https image link for now. Direct uploads come with Supabase storage." />
+            <ImageField label="Logo" value={c.logoUrl} onChange={(v) => set("logoUrl", v)} uploadUrl={uploadUrl} hint="PNG with a clear background works best." />
           </div>
         )}
 
@@ -170,7 +265,7 @@ export default function SiteEditor({
                       ))}
                     </div>
                   </div>
-                  <Field label="Photo link" value={d.photoUrl} onChange={(v) => upd<Doctor>("doctors", d.id, { photoUrl: v })} placeholder="https://…" />
+                  <ImageField label="Photo" value={d.photoUrl} onChange={(v) => upd<Doctor>("doctors", d.id, { photoUrl: v })} uploadUrl={uploadUrl} />
                   <Field label="Video link (optional)" value={d.videoUrl} onChange={(v) => upd<Doctor>("doctors", d.id, { videoUrl: v })} placeholder="YouTube or Vimeo" />
                 </div>
                 <div className="mt-3"><Field label="Short bio" value={d.bio} onChange={(v) => upd<Doctor>("doctors", d.id, { bio: v })} multiline /></div>
@@ -204,16 +299,23 @@ export default function SiteEditor({
 
         {step === "Photos and video" && (
           <div className="flex flex-col gap-4">
-            <Field label="Main photo (top of the page)" value={c.heroImageUrl} onChange={(v) => set("heroImageUrl", v)} placeholder="https://…" />
+            <ImageField label="Main photo (top of the page)" value={c.heroImageUrl} onChange={(v) => set("heroImageUrl", v)} uploadUrl={uploadUrl} hint="A bright, wide photo of the clinic or team. Big phone photos are shrunk automatically." />
             <div>
               <span className="label">Gallery photos</span>
               {c.gallery.map((g, i) => (
-                <div key={i} className="mb-2 flex gap-2">
+                <div key={i} className="mb-2 flex items-center gap-2">
+                  {g ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={g} alt="" className="h-10 w-10 shrink-0 rounded-md border border-line object-cover" />
+                  ) : null}
                   <input aria-label={`Gallery photo ${i + 1}`} value={g} onChange={(e) => set("gallery", c.gallery.map((x, j) => (j === i ? e.target.value : x)))} className="field" />
                   <button className={smallBtn} onClick={() => set("gallery", c.gallery.filter((_, j) => j !== i))}>Remove</button>
                 </div>
               ))}
-              <button className={smallBtn} onClick={() => set("gallery", [...c.gallery, ""])}>+ Add photo link</button>
+              <div className="flex flex-wrap items-start gap-2">
+                <UploadButton uploadUrl={uploadUrl} label="+ Upload gallery photo" onUploaded={(url) => set("gallery", [...c.gallery, url])} />
+                <button className={smallBtn} onClick={() => set("gallery", [...c.gallery, ""])}>+ Add photo link</button>
+              </div>
             </div>
             <p className="text-xs text-muted">Doctor videos are added on each doctor in Team. Use YouTube or Vimeo links; videos are not hosted on Radana.</p>
           </div>

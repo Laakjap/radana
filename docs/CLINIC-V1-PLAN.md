@@ -25,7 +25,7 @@ Pricing and margins: the "Pricing v2" section of the pilot plan doc.
 | A | Roles; owner adds people (own login each, setup link by email and WhatsApp); chairs with plan cap; price list with common treatments; patients (P-codes, search by name, mobile or code, medical alerts); Today calendar by chair; booking, walk-ins, check-in, in chair, done, no-show, cancel, move; clash check per chair and per doctor; website and AI-call requests onto the calendar; doctor's day list; patient record with visit history | Built (PR "Radana Clinic part A") |
 | B | Doctor screen: in-chair view, AI notes (record with consent, Sarvam speech-to-text, Claude drafts notes by tooth, doctor signs), treatment done from the price list, plan ahead, next visit, "Send to reception"; reception's "From doctors" panel with "Book next visit"; notes on the patient record for doctors and owner only | Built (PR "Radana Clinic part B") |
 | C | Billing: bill from the doctor's handoff or at the desk, price change per bill, discount (before tax), UPI / card / cash / other, part payments and dues, receipt link for the patient, WhatsApp receipt and appointment reminder, Bills and dues page, owner-only cancel | Built (PR "Radana Clinic part C") |
-| D | Owner dashboard: collected, dues, seen, no-shows, by doctor, where patients came from, plan usage (chairs, AI notes, WhatsApp) | Planned |
+| D | Owner overview (owners land here): collected and billed, dues, seen, new patients, walk-ins, no-show rate, by doctor (seen, no-shows, billed, notes signed), where patients came from, plan use (chairs, AI notes), recent activity; today, last 7 days, this month | Built (PR "Radana Clinic part D") |
 | E | Ops "Build with AI": chat-built custom websites, versions v1–v3 with a change counter, clinic review link, ad-rule check, publish | Planned |
 | F | Pricing v2 on radana.in, onboarding and Ops; plan field with Clinic / Clinic Pro; terms accepted at sign-up; clickable demo; tooth chatbot | Planned |
 
@@ -56,6 +56,14 @@ Pricing and margins: the "Pricing v2" section of the pilot plan doc.
 - Only the owner cancels a bill, and only before any payment. Refunds are not in v1.
 - Not yet: the clinic's GSTIN and a formal GST tax invoice (most dental treatment is exempt), printing a receipt on paper (the receipt page prints from the browser), UPI QR code.
 - New tables: invoices, payments (migration 20261214000000_clinic_billing.sql). Tests: tests/clinic-billing.test.ts.
+
+## Part D details
+
+- Owners land on Overview after sign-in; reception on Today; doctors on My list.
+- "Notes signed" shows visits done without signed notes, so the owner can chase missing notes.
+- Recent activity reads the activity log, which never holds patient names (patient codes only); sign-ins are hidden from this list.
+- WhatsApp use isn't counted yet: messages go from the clinic's own WhatsApp until the Business API is added.
+- Tests: tests/clinic-owner.test.ts. No new tables.
 
 ## Open items
 

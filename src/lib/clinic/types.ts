@@ -142,6 +142,7 @@ export interface ClinicStore {
   /** Name word starts, phone digits, or patient code; newest first, at most 50. */
   searchPatients(tenantId: string, q: string): Promise<Patient[]>;
   findPatientsByPhone(tenantId: string, phone: string): Promise<Patient[]>;
+  countNewPatients(tenantId: string, fromIso: string, toIso: string): Promise<number>;
 
   addAppointment(a: Omit<Appointment, "id" | "createdAt">): Promise<Appointment>;
   getAppointment(id: string): Promise<Appointment | null>;

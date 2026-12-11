@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import SiteRenderer from "@/components/site/SiteRenderer";
+import CustomSite from "@/components/site/CustomSite";
 import { resolveSite, dentistJsonLd } from "@/lib/resolve";
 
 export const dynamic = "force-dynamic";
@@ -50,7 +51,7 @@ export default async function ClinicSite({ params, searchParams }: P) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(dentistJsonLd(r.content, `${r.canonicalBase}/`)).replace(/</g, "\\u003c") }}
       />
-      <SiteRenderer content={r.content} siteKey={r.siteKey} preview={r.isPreview || r.isDemo} />
+      {r.customHtml && !r.isPreview ? <CustomSite html={r.customHtml} content={r.content} siteKey={r.siteKey} preview={false} /> : <SiteRenderer content={r.content} siteKey={r.siteKey} preview={r.isPreview || r.isDemo} />}
     </>
   );
 }

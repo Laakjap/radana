@@ -126,6 +126,25 @@ export interface Payment {
   takenBy: string;
 }
 
+export interface CustomMessage { who: "ops" | "ai" | "clinic"; text: string; at: string; version?: number }
+export interface CustomSite {
+  id: string;
+  tenantId: string;
+  createdAt: string;
+  updatedAt: string;
+  brief: string;
+  status: "building" | "review" | "approved" | "live";
+  roundsIncluded: number;
+  roundsUsed: number;
+  extraRounds: number;
+  reviewHash: string | null;
+  messages: CustomMessage[];
+  publishedVersion: number | null;
+  publishedHtml: string | null;
+  publishedAt: string | null;
+}
+export interface CustomVersion { id: string; projectId: string; n: number; html: string; note: string; createdAt: string }
+
 export interface ClinicStore {
   listChairs(tenantId: string): Promise<Chair[]>;
   addChair(c: Omit<Chair, "id">): Promise<Chair>;
@@ -173,6 +192,14 @@ export interface ClinicStore {
   addPayment(p: Omit<Payment, "id" | "at">): Promise<{ payment: Payment; invoice: Invoice }>;
   listPayments(invoiceId: string): Promise<Payment[]>;
   listPaymentsBetween(tenantId: string, fromIso: string, toIso: string): Promise<Payment[]>;
+
+  getCustomSite(tenantId: string): Promise<CustomSite | null>;
+  getCustomSiteByReviewHash(hash: string): Promise<CustomSite | null>;
+  createCustomSite(c: Pick<CustomSite, "tenantId" | "brief">): Promise<CustomSite>;
+  updateCustomSite(id: string, patch: Partial<Omit<CustomSite, "id" | "tenantId" | "createdAt" | "updatedAt">>): Promise<CustomSite>;
+  addCustomVersion(v: Omit<CustomVersion, "id" | "createdAt">): Promise<CustomVersion>;
+  listCustomVersions(projectId: string): Promise<CustomVersion[]>; // oldest first
+  listCustomSites(): Promise<CustomSite[]>; // Ops list, newest first
 
   /** Adds one to a per-clinic counter (e.g. AI notes this month) and returns the new value. */
   bumpCounter(tenantId: string, name: string): Promise<number>;

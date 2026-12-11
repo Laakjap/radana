@@ -3,6 +3,7 @@ import Link from "next/link";
 const NAV = [
   ["/ops", "Clinics"],
   ["/ops/websites", "Websites"],
+  ["/ops/build", "Build with AI"],
   ["/ops/care", "Care checklists"],
   ["/ops/patients", "Find a patient"],
   ["/ops/activity", "Activity"],

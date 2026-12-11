@@ -31,7 +31,7 @@ export default async function Websites() {
                   <tr key={t.id} className="border-b border-paper hover:bg-paper-soft">
                     <td className="p-4"><Link href={`/ops/clinics/${t.id}?tab=website`} className="font-semibold text-[#181B1F]">{publicName(t)}</Link>{t.site.pendingReview && <span className="ml-2 pill bg-gold-tint text-gold-text">CHANGES TO REVIEW</span>}</td>
                     <td className="p-4 capitalize">{t.site.draft.template}</td>
-                    <td className="p-4 font-serif text-[13px]">{t.domain.customDomain ? `${t.domain.customDomain}${t.domain.customVerified ? "" : " (DNS pending)"}` : `${t.domain.subdomain}.${ROOT_DOMAIN}`}</td>
+                    <td className="p-4 text-[13px]">{t.domain.customDomain ? `${t.domain.customDomain}${t.domain.customVerified ? "" : " (DNS pending)"}` : `${t.domain.subdomain}.${ROOT_DOMAIN}`}</td>
                     <td className="p-4 capitalize">{t.carePlan}</td>
                     <td className="p-4">{isLive(t) ? <span className="pill bg-navy-tint text-navy-deep">LIVE</span> : <span className="pill bg-line-soft text-[#3F454B]">NOT LIVE</span>}</td>
                     <td className="p-4">{issues.length === 0 ? <span className="pill bg-navy-tint text-navy-deep">ALL GOOD</span> : <span className={`pill ${blockers ? "bg-danger-tint text-danger-text" : "bg-gold-tint text-gold-text"}`}>{blockers ? `${blockers} TO FIX` : `${issues.length} WARNING(S)`}</span>}</td>

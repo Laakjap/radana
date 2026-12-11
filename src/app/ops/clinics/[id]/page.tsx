@@ -67,7 +67,7 @@ export default async function ClinicDetail({ params, searchParams }: { params: {
               <span className="uppercase">{t.plan} plan</span>
               {t.carePlan !== "none" && <span className="pill bg-gold-tint text-gold-text">{CARE_LABEL[t.carePlan].toUpperCase()}</span>}
               {t.dantyaInterest && <span className="pill bg-navy-tint text-navy-deep">DANTYA INTEREST</span>}
-              <span className="font-serif">{t.domain.subdomain ? `${t.domain.subdomain}.${ROOT_DOMAIN}` : "no subdomain"}</span>
+              <span className="font-medium">{t.domain.subdomain ? `${t.domain.subdomain}.${ROOT_DOMAIN}` : "no subdomain"}</span>
               <span>· {t.source === "ops" ? "added in Ops" : "self onboarding"}</span>
             </div>
           </div>
@@ -205,7 +205,7 @@ export default async function ClinicDetail({ params, searchParams }: { params: {
               <h2 className="font-serif text-xl">Web address</h2>
               <div>
                 <label className="label" htmlFor="sub">Free address</label>
-                <div className="flex items-center gap-2"><input id="sub" name="subdomain" defaultValue={t.domain.subdomain} className="field" /><span className="font-serif text-sm text-muted">.{ROOT_DOMAIN}</span></div>
+                <div className="flex items-center gap-2"><input id="sub" name="subdomain" defaultValue={t.domain.subdomain} className="field" /><span className="text-sm text-muted">.{ROOT_DOMAIN}</span></div>
                 <p className="mt-1 text-xs text-muted">The old address stops working at once and is held for 6 months before anyone else can use it.</p>
               </div>
               <div>

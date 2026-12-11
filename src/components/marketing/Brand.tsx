@@ -4,7 +4,7 @@ export function Wordmark({ dark = false, tag = true }: { dark?: boolean; tag?: b
   return (
     <Link href="/" className="flex items-baseline gap-2.5 no-underline">
       <span className={`font-serif text-[27px] tracking-tight ${dark ? "text-[#E9EAEA]" : "text-[#181B1F]"}`}>radana</span>
-      {tag && <span className={`font-serif text-xs italic ${dark ? "text-gold-light" : "text-gold"}`}>Sanskrit for tooth</span>}
+      {tag && <span className={`text-xs font-medium ${dark ? "text-gold-light" : "text-gold"}`}>Sanskrit for tooth</span>}
     </Link>
   );
 }

@@ -54,7 +54,7 @@ export default function Preview({ params }: { params: { key: string } }) {
           <div>
             <h1 className="font-serif text-3xl">This is the start of your website</h1>
             <p className="mt-1 text-body">
-              It will live at <strong className="font-serif">{v.subdomain}.{ROOT_DOMAIN}</strong> (or your own domain). After approval you&apos;ll add doctors, photos and services in Studio.
+              It will live at <strong className="font-semibold">{v.subdomain}.{ROOT_DOMAIN}</strong> (or your own domain). After approval you&apos;ll add doctors, photos and services in Studio.
             </p>
           </div>
           <div className="flex gap-3">
@@ -66,7 +66,7 @@ export default function Preview({ params }: { params: { key: string } }) {
         <div className="overflow-hidden rounded-2xl border border-line shadow-sm">
           <div className="flex items-center gap-2 border-b border-line bg-white px-4 py-2 text-xs text-muted">
             <span className="h-2.5 w-2.5 rounded-full bg-line" /><span className="h-2.5 w-2.5 rounded-full bg-line" /><span className="h-2.5 w-2.5 rounded-full bg-line" />
-            <span className="ml-3 font-serif">{v.subdomain}.{ROOT_DOMAIN}</span>
+            <span className="ml-3 font-medium">{v.subdomain}.{ROOT_DOMAIN}</span>
           </div>
           <div className="max-h-[720px] overflow-y-auto">
             <SiteRenderer content={v.draft} siteKey="preview" preview />

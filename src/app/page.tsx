@@ -133,7 +133,7 @@ export default function Home() {
           {INSIDE.map(([n, t, who, tag, d]) => (
             <div key={n} className="card flex flex-col gap-2.5 p-5">
               <div className="flex items-center justify-between gap-2.5">
-                <span className="font-serif text-[15px] text-gold">{n}</span>
+                <span className="text-[15px] font-semibold text-gold">{n}</span>
                 <span className={`pill ${TAG[tag]}`}>{who}</span>
               </div>
               <h3 className="font-serif text-[21px] font-medium">{t}</h3>
@@ -160,7 +160,7 @@ export default function Home() {
             ["03", "The register, the chat and the memory", "Appointments in a book, plans on paper, follow-ups in someone's WhatsApp. Nothing connects."],
           ].map(([n, h, p]) => (
             <div key={n} className="card flex flex-col gap-3 p-7">
-              <span className="font-serif text-[40px] text-gold">{n}</span>
+              <span className="text-[40px] font-semibold tracking-tight text-gold">{n}</span>
               <h3 className="font-serif text-[23px] font-medium">{h}</h3>
               <p className="text-[15px] leading-relaxed text-body">{p}</p>
             </div>
@@ -223,7 +223,7 @@ export default function Home() {
             <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-3">
               <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
                 {[["Today's patients", "[n]", ""], ["Waiting now", "[n]", ""], ["Booked by Dantya", "[n]", "text-plum"], ["Collected", "₹[—]", ""]].map(([l, v, c]) => (
-                  <div key={l} className="rounded-xl border border-line bg-white p-3"><div className="text-xs text-muted">{l}</div><div className={`font-serif text-[26px] ${c}`}>{v}</div></div>
+                  <div key={l} className="rounded-xl border border-line bg-white p-3"><div className="text-xs text-muted">{l}</div><div className={`text-[26px] font-semibold tracking-tight ${c}`}>{v}</div></div>
                 ))}
               </div>
               <div className="grid gap-2.5 text-[13px] sm:grid-cols-3">
@@ -266,8 +266,8 @@ export default function Home() {
           </a>
         </div>
         <div className="flex flex-wrap gap-3 text-[15px]">
-          <span className="rounded-full border border-line bg-white px-4 py-2.5 font-serif">yourclinic.radana.in</span>
-          <span className="rounded-full border border-line bg-white px-4 py-2.5 font-serif">or www.yourclinic.com</span>
+          <span className="rounded-full border border-line bg-white px-4 py-2.5 font-medium">yourclinic.radana.in</span>
+          <span className="rounded-full border border-line bg-white px-4 py-2.5 font-medium">or www.yourclinic.com</span>
           <span className="rounded-full bg-gold-tint px-4 py-2.5 font-semibold text-gold-text">SEO, updates and a monthly report on the care plan</span>
         </div>
       </section>
@@ -303,19 +303,19 @@ export default function Home() {
         <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(270px,1fr))]">
           <div className="card flex flex-col gap-3.5 p-7">
             <h3 className="font-serif text-2xl font-medium">Core</h3>
-            <div><span className="font-serif text-[46px]">₹1,999</span><span className="text-muted"> /month</span></div>
+            <div><span className="text-[44px] font-semibold tracking-tight">₹1,999</span><span className="text-muted"> /month</span></div>
             <p className="text-[15px] leading-relaxed text-body">Calendar, patients, consults, treatment plans, payments, WhatsApp, website booking.</p>
             <Link href="/onboard?plan=core" className="btn-ghost mt-auto">Start with Core</Link>
           </div>
           <div className="card flex flex-col gap-3.5 p-7">
             <h3 className="font-serif text-2xl font-medium">AI</h3>
-            <div><span className="font-serif text-[46px]">₹3,999</span><span className="text-muted"> /month</span></div>
+            <div><span className="text-[44px] font-semibold tracking-tight">₹3,999</span><span className="text-muted"> /month</span></div>
             <p className="text-[15px] leading-relaxed text-body">Everything in Core, plus AI visit notes and automatic recall reminders.</p>
             <Link href="/onboard?plan=ai" className="btn-primary mt-auto">Start with AI</Link>
           </div>
           <div className="flex flex-col gap-3.5 rounded-2xl bg-ink-deep p-7 text-[#E9EAEA]">
             <div className="flex items-center justify-between"><h3 className="font-serif text-2xl font-medium">Dantya</h3><span className="pill bg-gold-light text-ink-deep">ADD-ON</span></div>
-            <div><span className="font-serif text-[46px]">Pilot</span></div>
+            <div><span className="text-[44px] font-semibold tracking-tight">Pilot</span></div>
             <p className="text-[15px] leading-relaxed text-mist">The AI front desk for missed and after-hours calls. Now running with pilot clinics; pricing follows the pilot.</p>
             <a href="mailto:hello@radana.in?subject=Dantya%20pilot" className="mt-auto rounded-xl bg-gold-light px-4 py-2.5 text-center text-sm font-semibold text-ink-deep no-underline">Join the pilot</a>
           </div>

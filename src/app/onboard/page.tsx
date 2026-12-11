@@ -13,7 +13,7 @@ function Start() {
       .then((r) => r.json())
       .then((t) => router.replace(t.key ? `/onboard/${t.key}` : "/onboard/busy"));
   }, [router, plan]);
-  return <p className="font-serif text-lg text-mist">Setting things up…</p>;
+  return <p className="text-lg text-mist">Setting things up…</p>;
 }
 
 export default function OnboardStart() {

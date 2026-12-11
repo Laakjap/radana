@@ -79,7 +79,7 @@ export default function StudioClient(p: {
         </div>
 
         {tab === "site" ? (
-          <SiteEditor initial={p.draft} saveUrl="/api/studio/site" uploadUrl="/api/studio/media" previewUrl={p.previewUrl} audience="clinic" onSaved={() => setPending(false)} />
+          <SiteEditor initial={p.draft} saveUrl="/api/studio/site" uploadUrl="/api/studio/media" aiUrl="/api/studio/ai-write" previewUrl={p.previewUrl} audience="clinic" onSaved={() => setPending(false)} />
         ) : (
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">

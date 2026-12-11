@@ -34,7 +34,10 @@ export const FAQ_BANK: Omit<Faq, "id">[] = [
 // "HSR Layout, Bengaluru" -> { area: "HSR Layout", city: "Bengaluru" }
 export function splitLocation(loc: string) {
   const parts = loc.split(",").map((x) => x.trim()).filter(Boolean);
-  if (parts.length < 2) return { area: parts[0] || "", city: "Bengaluru" };
+  if (parts.length < 2) {
+    const only = parts[0] || "";
+    return /^(bangalore|bengaluru)$/i.test(only) ? { area: "", city: "Bengaluru" } : { area: only, city: "Bengaluru" };
+  }
   const city = parts.pop()!;
   return { area: parts.join(", "), city: /^bangalore$/i.test(city) ? "Bengaluru" : city };
 }

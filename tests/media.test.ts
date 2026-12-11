@@ -2,7 +2,7 @@
 // uploading clinic's own folder, and nothing sent to Vercel during tests.
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { freshStore, approvedClinic } from "./helpers";
-import { uploadClinicImage, setUploader, sniffImage, blobToken, MAX_UPLOAD_BYTES, UPLOADS_PER_CLINIC_PER_DAY } from "@/lib/media";
+import { uploadClinicImage, setUploader, sniffImage, blobToken, uploadsOn, MAX_UPLOAD_BYTES, UPLOADS_PER_CLINIC_PER_DAY } from "@/lib/media";
 import { HttpError } from "@/lib/auth/errors";
 
 freshStore();
@@ -92,5 +92,10 @@ describe("photo uploads", () => {
     expect(blobToken({ PHOTOS_READ_WRITE_TOKEN: "vercel_blob_rw_xyz" })).toBe("vercel_blob_rw_xyz");
     expect(blobToken({ OTHER_READ_WRITE_TOKEN: "not-a-blob-key" })).toBeUndefined();
     expect(blobToken({})).toBeUndefined();
+  });
+
+  it("treats an OIDC-connected store (BLOB_STORE_ID, no token) as switched on", () => {
+    expect(uploadsOn({ BLOB_STORE_ID: "store_abc" })).toBe(true);
+    expect(uploadsOn({})).toBe(false);
   });
 });

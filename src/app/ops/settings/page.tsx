@@ -2,7 +2,7 @@ import { store } from "@/lib/store";
 import OpsShell from "@/components/ops/Shell";
 import { requireOps } from "@/lib/auth/ops";
 import { cleanupHealth } from "@/lib/retention";
-import { blobToken } from "@/lib/media";
+import { uploadsOn } from "@/lib/media";
 import { addReserved, removeReserved } from "../actions";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,7 @@ export default async function Settings({ searchParams }: { searchParams: { error
           <ul className="flex flex-col divide-y divide-paper text-sm">
             {[
               ["Database (Supabase)", !!process.env.DATABASE_URL],
-              ["Photo uploads (Vercel Blob)", !!blobToken()],
+              ["Photo uploads (Vercel Blob)", uploadsOn()],
               ["Write with AI (Anthropic)", !!process.env.ANTHROPIC_API_KEY?.trim()],
               ["Emails (ZeptoMail)", !!process.env.SMTP_HOST?.trim() && !!process.env.SMTP_PASS?.trim()],
               ["Clinic custom domains (Vercel API)", !!process.env.VERCEL_API_TOKEN?.trim()],

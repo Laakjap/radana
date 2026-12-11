@@ -3,6 +3,8 @@ import { openPatient, ageOf, genderShort } from "@/lib/clinic/patients";
 import { STATUS_LABEL } from "@/lib/clinic/desk";
 import { istParts, dayLabel, clock } from "@/lib/clinic/time";
 import { store } from "@/lib/store";
+import { patientVisits } from "@/lib/clinic/visits";
+import { can } from "@/lib/clinic/access";
 import { HttpError } from "@/lib/auth/errors";
 import Shell from "@/components/clinic/Shell";
 import PatientForm from "@/components/clinic/PatientForm";
@@ -16,7 +18,9 @@ export default async function PatientPage({ params }: { params: { id: string } }
   if (!ctx) return <StudioMessage title="Not available">{error}</StudioMessage>;
   let p;
   try { p = await openPatient(ctx, params.id); } catch (e) { if (e instanceof HttpError) return <StudioMessage title="Not found">That patient isn&apos;t in this clinic. <a href="/studio/patients">Back to patients</a></StudioMessage>; throw e; }
-  const [visits, chairs] = await Promise.all([store.clinic.listPatientAppointments(p.id), store.clinic.listChairs(ctx.tenant.id)]);
+  const [visits, chairs, notes] = await Promise.all([store.clinic.listPatientAppointments(p.id), store.clinic.listChairs(ctx.tenant.id), patientVisits(ctx, p.id)]);
+  const clinical = can(ctx.membership.role, "clinical");
+  const byAppt = new Map(notes.map((n) => [n.appointmentId, n]));
   const age = ageOf(p);
   return (
     <Shell ctx={ctx} active="patients" canSwitch={canSwitch}>
@@ -39,13 +43,19 @@ export default async function PatientPage({ params }: { params: { id: string } }
             {visits.length === 0 && <p className="text-sm text-body">No visits yet.</p>}
             <ul className="flex flex-col">
               {visits.map((v) => { const t = istParts(v.start); return (
-                <li key={v.id} className="flex flex-wrap justify-between gap-2 border-t border-line-soft py-2 text-sm">
-                  <span>{dayLabel(t.date)} {t.date.slice(0, 4)} · {clock(t.time)}{v.reason ? ` · ${v.reason}` : ""}{chairs.find((c) => c.id === v.chairId) ? ` · ${chairs.find((c) => c.id === v.chairId)!.name}` : ""}</span>
-                  <span className="pill bg-paper-soft text-body">{STATUS_LABEL[v.status]}</span>
+                <li key={v.id} className="flex flex-col gap-1 border-t border-line-soft py-2 text-sm">
+                  <div className="flex flex-wrap justify-between gap-2">
+                    <span>{dayLabel(t.date)} {t.date.slice(0, 4)} · {clock(t.time)}{v.reason ? ` · ${v.reason}` : ""}{chairs.find((c) => c.id === v.chairId) ? ` · ${chairs.find((c) => c.id === v.chairId)!.name}` : ""}</span>
+                    <span className="flex items-center gap-2">{clinical && byAppt.has(v.id) && <a href={`/studio/visit/${v.id}`} className="text-xs">Notes</a>}<span className="pill bg-paper-soft text-body">{STATUS_LABEL[v.status]}</span></span>
+                  </div>
+                  {(() => { const n = byAppt.get(v.id); if (!n) return null;
+                    const treat = n.items.map((i) => i.name + (i.tooth ? ` (${i.tooth})` : "")).join(", ");
+                    const full = "notes" in n ? n : null;
+                    return <span className="text-body">{full && (full.notes.diagnosis || full.notes.doneToday) ? `${full.notes.diagnosis || full.notes.doneToday}. ` : ""}{treat ? `Treatment: ${treat}.` : ""}{full?.plan ? ` Plan: ${full.plan}` : ""}</span>; })()}
                 </li>
               ); })}
             </ul>
-            <p className="mt-4 text-xs text-muted">Visit notes and treatment plans arrive with the doctor screen. Only doctors and the owner will see them.</p>
+            <p className="mt-4 text-xs text-muted">{clinical ? "Visit notes are shown to doctors and the owner only." : "Visit notes are for doctors only; you see the treatment done."}</p>
           </section>
           <section className="card w-full p-5 lg:w-96">
             <h2 className="mb-3 text-lg font-semibold">Details</h2>

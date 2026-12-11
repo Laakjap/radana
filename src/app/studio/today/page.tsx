@@ -1,6 +1,8 @@
 import { clinicAbilityPage } from "@/lib/clinic/page";
 import { dayView, openRequests, requestSourceLabel } from "@/lib/clinic/desk";
 import { addDays, dayLabel, istDate } from "@/lib/clinic/time";
+import { handoffs } from "@/lib/clinic/visits";
+import { formatRupees } from "@/lib/clinic/settings";
 import Shell from "@/components/clinic/Shell";
 import TodayClient from "@/components/clinic/TodayClient";
 import StudioMessage from "@/components/studio/Message";
@@ -11,13 +13,19 @@ export const metadata = { robots: { index: false, follow: false }, title: "Today
 export default async function Today({ searchParams }: { searchParams: { date?: string } }) {
   const { ctx, error, canSwitch } = await clinicAbilityPage("desk");
   if (!ctx) return <StudioMessage title="Not available">{error}</StudioMessage>;
-  const [day, requests] = await Promise.all([dayView(ctx, searchParams.date), openRequests(ctx)]);
+  const [day, requests, sent] = await Promise.all([dayView(ctx, searchParams.date), openRequests(ctx), handoffs(ctx)]);
+  const today = istDate();
   return (
     <Shell ctx={ctx} active="today" canSwitch={canSwitch}>
       <TodayClient
-        date={day.date} today={istDate()} label={dayLabel(day.date)} prev={addDays(day.date, -1)} next={addDays(day.date, 1)}
+        date={day.date} today={today} label={dayLabel(day.date)} prev={addDays(day.date, -1)} next={addDays(day.date, 1)}
         chairs={day.chairs.map((c) => ({ id: c.id, name: c.name }))} doctors={day.doctors}
         appts={day.appointments.map((a) => ({ id: a.id, time: a.time, minutes: a.minutes, chairId: a.chairId, doctorLoginId: a.doctorLoginId, reason: a.reason, status: a.status, source: a.source, checkedInAt: a.checkedInAt, patient: a.patient }))}
+        handoffs={sent.map((h) => ({
+          id: h.id, sentAt: h.sentAt, doctor: h.doctor, doctorLoginId: h.doctorLoginId, deskNote: h.deskNote, total: formatRupees(h.totalPaise),
+          items: h.items.map((i) => ({ name: i.name, qty: i.qty, tooth: i.tooth, rupees: formatRupees(Math.round(i.pricePaise * i.qty * (1 + i.taxPct / 100))) })),
+          nextVisit: h.nextVisit, nextDate: h.nextVisit ? addDays(today, h.nextVisit.inDays) : null, patient: h.patient,
+        }))}
         requests={requests.map((b) => ({ id: b.id, name: b.name, phone: b.phone, need: b.need, when: b.preferredTime, source: requestSourceLabel(b), at: b.receivedAt }))}
       />
     </Shell>

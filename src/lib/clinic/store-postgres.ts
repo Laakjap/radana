@@ -1,6 +1,6 @@
 // Radana Clinic tables on Supabase Postgres (Mumbai). Same behaviour as the memory store.
 import type postgres from "postgres";
-import type { ClinicStore, Chair, PriceItem, Patient, Appointment } from "./types";
+import type { ClinicStore, Chair, PriceItem, Patient, Appointment, Visit, VisitNotes } from "./types";
 
 type Sql = ReturnType<typeof postgres>;
 type Row = Record<string, unknown>;
@@ -25,6 +25,15 @@ const toAppt = (r: Row): Appointment => ({
   bookingRequestId: (r.booking_request_id as string) ?? null, checkedInAt: iso(r.checked_in_at), createdAt: iso(r.created_at) ?? "",
 });
 
+const toVisit = (r: Row): Visit => ({
+  id: str(r.id), tenantId: str(r.clinic_id), appointmentId: str(r.appointment_id), patientId: str(r.patient_id),
+  doctorLoginId: (r.doctor_login_id as string) ?? null, createdAt: iso(r.created_at) ?? "", updatedAt: iso(r.updated_at) ?? "",
+  status: str(r.status) as Visit["status"], signedAt: iso(r.signed_at), notes: (r.notes as VisitNotes) ?? ({} as VisitNotes),
+  teeth: (r.teeth as Visit["teeth"]) ?? [], items: (r.items as Visit["items"]) ?? [], plan: str(r.plan),
+  nextVisit: (r.next_visit as Visit["nextVisit"]) ?? null, deskNote: str(r.desk_note), transcript: str(r.transcript),
+  aiUsed: r.ai_used === true, sentAt: iso(r.sent_at), deskDoneAt: iso(r.desk_done_at),
+});
+
 const CHAIR: Record<string, string> = { name: "name", position: "position", active: "active" };
 const PRICE: Record<string, string> = { name: "name", category: "category", pricePaise: "price_paise", taxPct: "tax_pct", active: "active" };
 const PATIENT: Record<string, string> = { name: "name", phone: "phone", gender: "gender", birthYear: "birth_year", medicalAlerts: "medical_alerts" };
@@ -32,6 +41,12 @@ const APPT: Record<string, string> = {
   chairId: "chair_id", doctorLoginId: "doctor_login_id", start: "start_at", minutes: "minutes", reason: "reason", status: "status",
   source: "source", bookingRequestId: "booking_request_id", checkedInAt: "checked_in_at",
 };
+const VISIT: Record<string, string> = {
+  doctorLoginId: "doctor_login_id", status: "status", signedAt: "signed_at", notes: "notes", teeth: "teeth", items: "items", plan: "plan",
+  nextVisit: "next_visit", deskNote: "desk_note", transcript: "transcript", aiUsed: "ai_used", sentAt: "sent_at", deskDoneAt: "desk_done_at",
+};
+const JSON_COLS = new Set(["notes", "teeth", "items", "next_visit"]);
+
 function cols(p: Record<string, unknown>, map: Record<string, string>) {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(p)) if (map[k] && v !== undefined) out[map[k]] = v;
@@ -46,6 +61,11 @@ export function postgresClinicStore(sql: Sql): ClinicStore {
     if (!rows.length) throw new Error("NOT_FOUND");
     return map(rows[0]);
   }
+  const vcols = (p: Record<string, unknown>) => {
+    const c = cols(p, VISIT);
+    for (const k of Object.keys(c)) if (JSON_COLS.has(k) && c[k] !== null) c[k] = sql.json(c[k] as Parameters<typeof sql.json>[0]);
+    return c;
+  };
   return {
     async listChairs(tenantId) { return (await sql`select * from radana.chairs where clinic_id = ${tenantId} order by position, id`).map(toChair); },
     async addChair(c) {
@@ -105,6 +125,30 @@ export function postgresClinicStore(sql: Sql): ClinicStore {
     },
     async listPatientAppointments(patientId) {
       return (await sql`select * from radana.appointments where patient_id = ${patientId} order by start_at desc, id desc`).map(toAppt);
+    },
+
+    async addVisit(v) {
+      const [r] = await sql`insert into radana.visits ${sql({ clinic_id: v.tenantId, appointment_id: v.appointmentId, patient_id: v.patientId, ...vcols(v as unknown as Record<string, unknown>) })} returning *`;
+      return toVisit(r);
+    },
+    async getVisit(id) { const [r] = await sql`select * from radana.visits where id = ${id}`; return r ? toVisit(r) : null; },
+    async getVisitByAppointment(appointmentId) { const [r] = await sql`select * from radana.visits where appointment_id = ${appointmentId}`; return r ? toVisit(r) : null; },
+    async updateVisit(id, p) { return upd("visits", id, vcols(p as Record<string, unknown>), toVisit); },
+    async listPatientVisits(patientId) {
+      return (await sql`select * from radana.visits where patient_id = ${patientId} order by created_at desc, id desc`).map(toVisit);
+    },
+    async listSentVisits(tenantId, fromIso, toIso) {
+      return (await sql`select * from radana.visits where clinic_id = ${tenantId} and sent_at >= ${fromIso} and sent_at < ${toIso} order by sent_at desc`).map(toVisit);
+    },
+
+    async bumpCounter(tenantId, name) {
+      const [r] = await sql`insert into radana.clinic_counters (clinic_id, name, value) values (${tenantId}, ${name}, 1)
+        on conflict (clinic_id, name) do update set value = radana.clinic_counters.value + 1 returning value`;
+      return Number(r.value);
+    },
+    async getCounter(tenantId, name) {
+      const [r] = await sql`select value from radana.clinic_counters where clinic_id = ${tenantId} and name = ${name}`;
+      return r ? Number(r.value) : 0;
     },
   };
 }

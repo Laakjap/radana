@@ -32,3 +32,10 @@ These are the facts about how Radana handles personal data, as built. Use them i
 
 ## AI writing help (added Dec 2026)
 - Clinics can ask an AI to draft or polish their website text. The clinic's public website details (clinic name, area, doctors' names and qualifications, services, hours and the text being edited) are sent to Anthropic, PBC (USA) to produce the draft. No patient data is ever sent. Anthropic's commercial terms say API inputs aren't used to train its models. The clinic reviews every draft, and Radana reviews the site before it goes live.
+
+## Radana Clinic (patient records) — for the lawyer
+- Clinics using Radana Clinic keep patient records with us: name, mobile, age, gender, medical alerts, appointments, visit notes, teeth, treatment done and planned. The clinic is the data fiduciary; Radana processes on its instructions. Data is stored in India (Supabase, Mumbai).
+- Access is by role: reception sees appointments, contact details, medical alerts and treatment for billing, never visit notes; doctors and the owner see notes. Every opening of a patient record is logged.
+- AI notes (optional, per visit): only after the patient agrees, the consultation audio is sent in short pieces to Sarvam AI (India) for speech-to-text; Radana doesn't store the audio. The resulting text, the visit reason and medical alerts (no name or phone) are sent to Anthropic, PBC (USA) to draft notes. This is a transfer of health data outside India: the clinic's notice to patients must say so, and the patient may refuse (the doctor then types notes). The transcript is deleted when the doctor signs the notes. Signed notes can't be changed.
+- Open question for the lawyer: wording of the patient's consent to recording, and whether the clinic needs written (rather than verbal) consent.
+

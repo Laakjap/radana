@@ -1,22 +1,24 @@
 // In-memory Radana Clinic store: same rules as the Postgres tables (patient codes
 // per clinic, phone format), so tests behave like production.
-import type { ClinicStore, Chair, PriceItem, Patient, Appointment } from "./types";
+import type { ClinicStore, Chair, PriceItem, Patient, Appointment, Visit } from "./types";
 
 export interface ClinicDB {
   chairs: Chair[];
   prices: PriceItem[];
   patients: Patient[];
   appointments: Appointment[];
+  visits: Visit[];
   patientSeq: Record<string, number>;
+  counters: Record<string, number>;
 }
 
-export const emptyClinicDB = (): ClinicDB => ({ chairs: [], prices: [], patients: [], appointments: [], patientSeq: {} });
+export const emptyClinicDB = (): ClinicDB => ({ chairs: [], prices: [], patients: [], appointments: [], visits: [], patientSeq: {}, counters: {} });
 
 const clone = <T>(x: T): T => structuredClone(x);
 const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
 export function memoryClinicStore(getDb: () => ClinicDB, save: () => void, nextId: (key: string) => string): ClinicStore {
-  const db = () => getDb();
+  const db = () => { const d = getDb(); d.visits ??= []; d.counters ??= {}; return d; };
   function patch<T extends { id: string }>(list: T[], id: string, p: object): T {
     const i = list.findIndex((x) => x.id === id);
     if (i < 0) throw new Error("NOT_FOUND");
@@ -81,5 +83,35 @@ export function memoryClinicStore(getDb: () => ClinicDB, save: () => void, nextI
     async listPatientAppointments(patientId) {
       return clone(db().appointments.filter((a) => a.patientId === patientId).sort((a, b) => Date.parse(b.start) - Date.parse(a.start)));
     },
+
+    async addVisit(v) {
+      if (db().visits.some((x) => x.appointmentId === v.appointmentId)) throw new Error("duplicate visit");
+      const t = new Date().toISOString();
+      const r: Visit = { ...clone(v), id: nextId("VST"), createdAt: t, updatedAt: t };
+      db().visits.push(r);
+      save();
+      return clone(r);
+    },
+    async getVisit(id) { const v = db().visits.find((x) => x.id === id); return v ? clone(v) : null; },
+    async getVisitByAppointment(appointmentId) { const v = db().visits.find((x) => x.appointmentId === appointmentId); return v ? clone(v) : null; },
+    async updateVisit(id, p) {
+      const cur = db().visits.find((x) => x.id === id);
+      if (cur?.status === "signed") {
+        const locked = ["notes", "teeth", "items", "plan", "status"] as const;
+        for (const k of locked) if (k in p && (p as Record<string, unknown>)[k] !== undefined && JSON.stringify((p as Record<string, unknown>)[k]) !== JSON.stringify(cur[k])) throw new Error("Signed visit notes can't be changed.");
+      }
+      return patch(db().visits, id, { ...clone(p), updatedAt: new Date().toISOString() });
+    },
+    async listPatientVisits(patientId) {
+      return clone(db().visits.filter((v) => v.patientId === patientId).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)));
+    },
+    async listSentVisits(tenantId, fromIso, toIso) {
+      const from = Date.parse(fromIso), to = Date.parse(toIso);
+      return clone(db().visits.filter((v) => v.tenantId === tenantId && v.sentAt && Date.parse(v.sentAt) >= from && Date.parse(v.sentAt) < to)
+        .sort((a, b) => (b.sentAt ?? "").localeCompare(a.sentAt ?? "")));
+    },
+
+    async bumpCounter(tenantId, name) { const k = `${tenantId}:${name}`; db().counters[k] = (db().counters[k] || 0) + 1; save(); return db().counters[k]; },
+    async getCounter(tenantId, name) { return db().counters[`${tenantId}:${name}`] || 0; },
   };
 }

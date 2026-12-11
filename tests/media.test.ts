@@ -2,7 +2,7 @@
 // uploading clinic's own folder, and nothing sent to Vercel during tests.
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { freshStore, approvedClinic } from "./helpers";
-import { uploadClinicImage, setUploader, sniffImage, blobToken, MAX_UPLOAD_BYTES, UPLOADS_PER_CLINIC_PER_DAY } from "@/lib/media";
+import { uploadClinicImage, setUploader, sniffImage, blobToken, uploadsOn, MAX_UPLOAD_BYTES, UPLOADS_PER_CLINIC_PER_DAY } from "@/lib/media";
 import { HttpError } from "@/lib/auth/errors";
 
 freshStore();
@@ -80,11 +80,15 @@ describe("photo uploads", () => {
 
   it("says uploads are off when the storage key isn't set", async () => {
     setUploader(null);
-    const before = process.env.BLOB_READ_WRITE_TOKEN;
-    delete process.env.BLOB_READ_WRITE_TOKEN;
-    const a = await approvedClinic("Alpha Dental");
-    expect(await status(uploadClinicImage(a.tenant.id, file(JPG)))).toBe(503);
-    if (before !== undefined) process.env.BLOB_READ_WRITE_TOKEN = before;
+    // Hide every way the storage could be reached (Vercel's build has BLOB_STORE_ID set).
+    const saved = Object.entries(process.env).filter(([k]) => k === "BLOB_STORE_ID" || k.endsWith("_READ_WRITE_TOKEN"));
+    for (const [k] of saved) delete process.env[k];
+    try {
+      const a = await approvedClinic("Alpha Dental");
+      expect(await status(uploadClinicImage(a.tenant.id, file(JPG)))).toBe(503);
+    } finally {
+      for (const [k, v] of saved) process.env[k] = v;
+    }
   });
 
   it("finds the storage key whatever prefix Vercel gave it", () => {
@@ -92,5 +96,10 @@ describe("photo uploads", () => {
     expect(blobToken({ PHOTOS_READ_WRITE_TOKEN: "vercel_blob_rw_xyz" })).toBe("vercel_blob_rw_xyz");
     expect(blobToken({ OTHER_READ_WRITE_TOKEN: "not-a-blob-key" })).toBeUndefined();
     expect(blobToken({})).toBeUndefined();
+  });
+
+  it("treats an OIDC-connected store (BLOB_STORE_ID, no token) as switched on", () => {
+    expect(uploadsOn({ BLOB_STORE_ID: "store_abc" })).toBe(true);
+    expect(uploadsOn({})).toBe(false);
   });
 });

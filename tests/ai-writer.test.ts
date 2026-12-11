@@ -86,9 +86,12 @@ describe("write with AI", () => {
     setAiClient(null);
     const before = process.env.ANTHROPIC_API_KEY;
     delete process.env.ANTHROPIC_API_KEY;
-    const a = await approvedClinic("Alpha Dental");
-    expect(await status(writeWithAi(a.tenant.id, "about", a.tenant.site.draft))).toBe(503);
-    if (before !== undefined) process.env.ANTHROPIC_API_KEY = before;
+    try {
+      const a = await approvedClinic("Alpha Dental");
+      expect(await status(writeWithAi(a.tenant.id, "about", a.tenant.site.draft))).toBe(503);
+    } finally {
+      if (before !== undefined) process.env.ANTHROPIC_API_KEY = before;
+    }
   });
 });
 

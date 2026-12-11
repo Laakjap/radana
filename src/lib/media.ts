@@ -29,6 +29,10 @@ export function setUploader(u: Uploader | null) {
 }
 
 /** Vercel names the key BLOB_READ_WRITE_TOKEN, or <PREFIX>_READ_WRITE_TOKEN if a prefix was chosen when connecting the store. */
+export function uploadsOn(env: Record<string, string | undefined> = process.env): boolean {
+  return !!blobToken(env) || !!env.BLOB_STORE_ID?.trim();
+}
+
 export function blobToken(env: Record<string, string | undefined> = process.env): string | undefined {
   const direct = env.BLOB_READ_WRITE_TOKEN?.trim();
   if (direct) return direct;
@@ -40,9 +44,10 @@ export function blobToken(env: Record<string, string | undefined> = process.env)
 
 const blobUploader: Uploader = async (path, data, contentType) => {
   const token = blobToken();
-  if (!token) throw new HttpError(503, "Photo uploads aren't switched on yet. Paste an image link for now.");
+  // Newer Vercel Blob stores connect with OIDC: no token, just BLOB_STORE_ID; the library signs in by itself.
+  if (!token && !process.env.BLOB_STORE_ID?.trim()) throw new HttpError(503, "Photo uploads aren't switched on yet. Paste an image link for now.");
   try {
-    const r = await put(path, Buffer.from(data), { access: "public", contentType, addRandomSuffix: false, token });
+    const r = await put(path, Buffer.from(data), { access: "public", contentType, addRandomSuffix: false, ...(token ? { token } : {}) });
     return r.url;
   } catch (e) {
     console.error("Blob upload failed", e);

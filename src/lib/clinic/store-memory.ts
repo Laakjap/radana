@@ -1,6 +1,6 @@
 // In-memory Radana Clinic store: same rules as the Postgres tables (patient codes
 // per clinic, phone format), so tests behave like production.
-import type { ClinicStore, Chair, PriceItem, Patient, Appointment, Visit } from "./types";
+import type { ClinicStore, Chair, PriceItem, Patient, Appointment, Visit, Invoice, Payment } from "./types";
 
 export interface ClinicDB {
   chairs: Chair[];
@@ -8,17 +8,19 @@ export interface ClinicDB {
   patients: Patient[];
   appointments: Appointment[];
   visits: Visit[];
+  invoices: Invoice[];
+  payments: Payment[];
   patientSeq: Record<string, number>;
   counters: Record<string, number>;
 }
 
-export const emptyClinicDB = (): ClinicDB => ({ chairs: [], prices: [], patients: [], appointments: [], visits: [], patientSeq: {}, counters: {} });
+export const emptyClinicDB = (): ClinicDB => ({ chairs: [], prices: [], patients: [], appointments: [], visits: [], invoices: [], payments: [], patientSeq: {}, counters: {} });
 
 const clone = <T>(x: T): T => structuredClone(x);
 const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
 export function memoryClinicStore(getDb: () => ClinicDB, save: () => void, nextId: (key: string) => string): ClinicStore {
-  const db = () => { const d = getDb(); d.visits ??= []; d.counters ??= {}; return d; };
+  const db = () => { const d = getDb(); d.visits ??= []; d.counters ??= {}; d.invoices ??= []; d.payments ??= []; return d; };
   function patch<T extends { id: string }>(list: T[], id: string, p: object): T {
     const i = list.findIndex((x) => x.id === id);
     if (i < 0) throw new Error("NOT_FOUND");
@@ -109,6 +111,42 @@ export function memoryClinicStore(getDb: () => ClinicDB, save: () => void, nextI
       const from = Date.parse(fromIso), to = Date.parse(toIso);
       return clone(db().visits.filter((v) => v.tenantId === tenantId && v.sentAt && Date.parse(v.sentAt) >= from && Date.parse(v.sentAt) < to)
         .sort((a, b) => (b.sentAt ?? "").localeCompare(a.sentAt ?? "")));
+    },
+
+    async addInvoice(i) {
+      if (i.visitId && db().invoices.some((x) => x.visitId === i.visitId)) throw new Error("duplicate invoice for visit");
+      const k = `${i.tenantId}:receipt`;
+      const n = (db().counters[k] = (db().counters[k] || 0) + 1);
+      const r: Invoice = { ...clone(i), id: nextId("INV"), number: `R-${String(n).padStart(4, "0")}`, createdAt: new Date().toISOString() };
+      db().invoices.push(r);
+      save();
+      return clone(r);
+    },
+    async getInvoice(id) { const x = db().invoices.find((v) => v.id === id); return x ? clone(x) : null; },
+    async getInvoiceByVisit(visitId) { const x = db().invoices.find((v) => v.visitId === visitId); return x ? clone(x) : null; },
+    async getInvoiceByReceiptHash(hash) { const x = db().invoices.find((v) => v.receiptHash === hash); return x ? clone(x) : null; },
+    async updateInvoice(id, p) { return patch(db().invoices, id, p); },
+    async listInvoices(tenantId, fromIso, toIso) {
+      const from = Date.parse(fromIso), to = Date.parse(toIso);
+      return clone(db().invoices.filter((v) => v.tenantId === tenantId && Date.parse(v.createdAt) >= from && Date.parse(v.createdAt) < to).sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)));
+    },
+    async listOpenInvoices(tenantId) { return clone(db().invoices.filter((v) => v.tenantId === tenantId && v.status === "open").sort((a, b) => b.createdAt.localeCompare(a.createdAt))); },
+    async listPatientInvoices(patientId) { return clone(db().invoices.filter((v) => v.patientId === patientId).sort((a, b) => b.createdAt.localeCompare(a.createdAt))); },
+    async addPayment(p) {
+      const inv = db().invoices.find((v) => v.id === p.invoiceId);
+      if (!inv) throw new Error("NOT_FOUND");
+      if (inv.status !== "open" || inv.paidPaise + p.amountPaise > inv.totalPaise) throw new Error("OVERPAY");
+      const pay: Payment = { ...clone(p), id: nextId("PAY"), at: new Date().toISOString() };
+      db().payments.push(pay);
+      inv.paidPaise += p.amountPaise;
+      if (inv.paidPaise === inv.totalPaise) inv.status = "paid";
+      save();
+      return { payment: clone(pay), invoice: clone(inv) };
+    },
+    async listPayments(invoiceId) { return clone(db().payments.filter((x) => x.invoiceId === invoiceId).sort((a, b) => a.at.localeCompare(b.at))); },
+    async listPaymentsBetween(tenantId, fromIso, toIso) {
+      const from = Date.parse(fromIso), to = Date.parse(toIso);
+      return clone(db().payments.filter((x) => x.tenantId === tenantId && Date.parse(x.at) >= from && Date.parse(x.at) < to));
     },
 
     async bumpCounter(tenantId, name) { const k = `${tenantId}:${name}`; db().counters[k] = (db().counters[k] || 0) + 1; save(); return db().counters[k]; },

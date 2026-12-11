@@ -1,6 +1,6 @@
 // Radana Clinic tables on Supabase Postgres (Mumbai). Same behaviour as the memory store.
 import type postgres from "postgres";
-import type { ClinicStore, Chair, PriceItem, Patient, Appointment, Visit, VisitNotes } from "./types";
+import type { ClinicStore, Chair, PriceItem, Patient, Appointment, Visit, VisitNotes, Invoice, Payment } from "./types";
 
 type Sql = ReturnType<typeof postgres>;
 type Row = Record<string, unknown>;
@@ -32,6 +32,17 @@ const toVisit = (r: Row): Visit => ({
   teeth: (r.teeth as Visit["teeth"]) ?? [], items: (r.items as Visit["items"]) ?? [], plan: str(r.plan),
   nextVisit: (r.next_visit as Visit["nextVisit"]) ?? null, deskNote: str(r.desk_note), transcript: str(r.transcript),
   aiUsed: r.ai_used === true, sentAt: iso(r.sent_at), deskDoneAt: iso(r.desk_done_at),
+});
+
+const toInvoice = (r: Row): Invoice => ({
+  id: str(r.id), tenantId: str(r.clinic_id), number: str(r.number), patientId: str(r.patient_id), visitId: (r.visit_id as string) ?? null,
+  createdAt: iso(r.created_at) ?? "", createdBy: str(r.created_by), lines: (r.lines as Invoice["lines"]) ?? [],
+  subtotalPaise: Number(r.subtotal_paise), discountPaise: Number(r.discount_paise), taxPaise: Number(r.tax_paise), totalPaise: Number(r.total_paise),
+  paidPaise: Number(r.paid_paise), status: str(r.status) as Invoice["status"], voidReason: str(r.void_reason), receiptHash: str(r.receipt_hash),
+});
+const toPayment = (r: Row): Payment => ({
+  id: str(r.id), tenantId: str(r.clinic_id), invoiceId: str(r.invoice_id), at: iso(r.at) ?? "", amountPaise: Number(r.amount_paise),
+  method: str(r.method) as Payment["method"], reference: str(r.reference), takenBy: str(r.taken_by),
 });
 
 const CHAIR: Record<string, string> = { name: "name", position: "position", active: "active" };
@@ -139,6 +150,44 @@ export function postgresClinicStore(sql: Sql): ClinicStore {
     },
     async listSentVisits(tenantId, fromIso, toIso) {
       return (await sql`select * from radana.visits where clinic_id = ${tenantId} and sent_at >= ${fromIso} and sent_at < ${toIso} order by sent_at desc`).map(toVisit);
+    },
+
+    async addInvoice(i) {
+      return sql.begin(async (tx) => {
+        const [seq] = await tx`insert into radana.clinic_counters (clinic_id, name, value) values (${i.tenantId}, 'receipt', 1)
+          on conflict (clinic_id, name) do update set value = radana.clinic_counters.value + 1 returning value`;
+        const [r] = await tx`insert into radana.invoices ${tx({
+          clinic_id: i.tenantId, number: `R-${String(seq.value).padStart(4, "0")}`, patient_id: i.patientId, visit_id: i.visitId, created_by: i.createdBy,
+          lines: tx.json(i.lines as unknown as Parameters<typeof tx.json>[0]), subtotal_paise: i.subtotalPaise, discount_paise: i.discountPaise, tax_paise: i.taxPaise,
+          total_paise: i.totalPaise, paid_paise: i.paidPaise, status: i.status, void_reason: i.voidReason, receipt_hash: i.receiptHash,
+        })} returning *`;
+        return toInvoice(r);
+      });
+    },
+    async getInvoice(id) { const [r] = await sql`select * from radana.invoices where id = ${id}`; return r ? toInvoice(r) : null; },
+    async getInvoiceByVisit(visitId) { const [r] = await sql`select * from radana.invoices where visit_id = ${visitId}`; return r ? toInvoice(r) : null; },
+    async getInvoiceByReceiptHash(hash) { const [r] = await sql`select * from radana.invoices where receipt_hash = ${hash}`; return r ? toInvoice(r) : null; },
+    async updateInvoice(id, p) { return upd("invoices", id, cols(p, { status: "status", voidReason: "void_reason", receiptHash: "receipt_hash" }), toInvoice); },
+    async listInvoices(tenantId, fromIso, toIso) {
+      return (await sql`select * from radana.invoices where clinic_id = ${tenantId} and created_at >= ${fromIso} and created_at < ${toIso} order by created_at desc, id desc`).map(toInvoice);
+    },
+    async listOpenInvoices(tenantId) { return (await sql`select * from radana.invoices where clinic_id = ${tenantId} and status = 'open' order by created_at desc`).map(toInvoice); },
+    async listPatientInvoices(patientId) { return (await sql`select * from radana.invoices where patient_id = ${patientId} order by created_at desc`).map(toInvoice); },
+    async addPayment(p) {
+      return sql.begin(async (tx) => {
+        // Lock the bill, check what's due, record the payment and the new paid amount together.
+        const [inv] = await tx`select * from radana.invoices where id = ${p.invoiceId} for update`;
+        if (!inv) throw new Error("NOT_FOUND");
+        const paid = Number(inv.paid_paise), total = Number(inv.total_paise);
+        if (inv.status !== "open" || paid + p.amountPaise > total) throw new Error("OVERPAY");
+        const [pay] = await tx`insert into radana.payments ${tx({ clinic_id: p.tenantId, invoice_id: p.invoiceId, amount_paise: p.amountPaise, method: p.method, reference: p.reference, taken_by: p.takenBy })} returning *`;
+        const [r] = await tx`update radana.invoices set paid_paise = ${paid + p.amountPaise}, status = ${paid + p.amountPaise === total ? "paid" : "open"} where id = ${p.invoiceId} returning *`;
+        return { payment: toPayment(pay), invoice: toInvoice(r) };
+      });
+    },
+    async listPayments(invoiceId) { return (await sql`select * from radana.payments where invoice_id = ${invoiceId} order by at, id`).map(toPayment); },
+    async listPaymentsBetween(tenantId, fromIso, toIso) {
+      return (await sql`select * from radana.payments where clinic_id = ${tenantId} and at >= ${fromIso} and at < ${toIso} order by at`).map(toPayment);
     },
 
     async bumpCounter(tenantId, name) {

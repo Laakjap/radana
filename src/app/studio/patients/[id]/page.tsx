@@ -5,6 +5,8 @@ import { istParts, dayLabel, clock } from "@/lib/clinic/time";
 import { store } from "@/lib/store";
 import { patientVisits } from "@/lib/clinic/visits";
 import { can } from "@/lib/clinic/access";
+import { patientBalance } from "@/lib/clinic/billing";
+import { formatRupees } from "@/lib/clinic/settings";
 import { HttpError } from "@/lib/auth/errors";
 import Shell from "@/components/clinic/Shell";
 import PatientForm from "@/components/clinic/PatientForm";
@@ -20,6 +22,8 @@ export default async function PatientPage({ params }: { params: { id: string } }
   try { p = await openPatient(ctx, params.id); } catch (e) { if (e instanceof HttpError) return <StudioMessage title="Not found">That patient isn&apos;t in this clinic. <a href="/studio/patients">Back to patients</a></StudioMessage>; throw e; }
   const [visits, chairs, notes] = await Promise.all([store.clinic.listPatientAppointments(p.id), store.clinic.listChairs(ctx.tenant.id), patientVisits(ctx, p.id)]);
   const clinical = can(ctx.membership.role, "clinical");
+  const deskOk = can(ctx.membership.role, "desk");
+  const money = deskOk ? await patientBalance(ctx, p.id) : null;
   const byAppt = new Map(notes.map((n) => [n.appointmentId, n]));
   const age = ageOf(p);
   return (
@@ -35,6 +39,7 @@ export default async function PatientPage({ params }: { params: { id: string } }
           <div className="flex flex-wrap gap-2">
             {p.phone && <a className="btn-ghost" href={`tel:${p.phone}`}>Call</a>}
             {p.phone && <a className="btn-ghost" href={`https://wa.me/${p.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener">WhatsApp</a>}
+            {deskOk && <a className="btn-primary" href={`/studio/bill/new?patient=${p.id}`}>New bill</a>}
           </div>
         </div>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
@@ -57,10 +62,19 @@ export default async function PatientPage({ params }: { params: { id: string } }
             </ul>
             <p className="mt-4 text-xs text-muted">{clinical ? "Visit notes are shown to doctors and the owner only." : "Visit notes are for doctors only; you see the treatment done."}</p>
           </section>
-          <section className="card w-full p-5 lg:w-96">
+          <div className="flex w-full flex-col gap-5 lg:w-96">
+          {money && (
+            <section className="card p-5">
+              <h2 className="mb-2 text-lg font-semibold">Bills {money.duePaise > 0 && <span className="pill ml-1 bg-gold-tint text-gold-text">{formatRupees(money.duePaise)} due</span>}</h2>
+              {money.bills.length === 0 && <p className="text-sm text-body">No bills yet.</p>}
+              <ul>{money.bills.map((b) => <li key={b.id} className="flex justify-between border-t border-line-soft py-2 text-sm"><a href={`/studio/bill/${b.id}`}>{b.number} · {new Date(b.createdAt).toLocaleDateString("en-IN")}</a><span className="tabular-nums">{b.status === "void" ? "Cancelled" : b.status === "paid" ? formatRupees(b.totalPaise) : `${formatRupees(b.totalPaise - b.paidPaise)} due`}</span></li>)}</ul>
+            </section>
+          )}
+          <section className="card w-full p-5">
             <h2 className="mb-3 text-lg font-semibold">Details</h2>
             <PatientForm id={p.id} initial={{ name: p.name, phone: p.phone.replace("+91", ""), age: age == null ? "" : String(age), gender: p.gender, medicalAlerts: p.medicalAlerts }} />
           </section>
+          </div>
         </div>
       </div>
     </Shell>

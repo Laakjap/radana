@@ -55,9 +55,9 @@ export default function StudioClient(p: {
       <div className="mx-auto flex max-w-7xl flex-col gap-5 px-6 py-6">
         <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="flex flex-col gap-1 text-sm">
-            <span className="font-serif text-xl">{p.clinicName}</span>
+            <span className="text-xl font-semibold">{p.clinicName}</span>
             <span className="text-muted">
-              <span className="font-serif">{p.address}</span> · {p.liveUrl ? "live" : "not live yet"}
+              <span>{p.address}</span> · {p.liveUrl ? "live" : "not live yet"}
               {p.lastPublished && ` · last published ${new Date(p.lastPublished).toLocaleDateString("en-IN")}`}
             </span>
             {pending && <span className="font-semibold text-gold-text">Your changes are with the Radana team for a quick review before going live.</span>}

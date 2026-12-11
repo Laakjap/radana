@@ -16,7 +16,7 @@ export default function Picker({ clinics }: { clinics: { id: string; name: strin
     <div className="flex w-full flex-col gap-3">
       {clinics.map((c) => (
         <button key={c.id} onClick={() => pick(c.id)} disabled={c.suspended} className="card flex items-center justify-between p-5 text-left disabled:opacity-60">
-          <span className="font-serif text-xl">{c.name}</span>
+          <span className="text-lg font-semibold">{c.name}</span>
           <span className="text-sm text-muted">{c.suspended ? "Paused. Contact Radana." : "Open →"}</span>
         </button>
       ))}

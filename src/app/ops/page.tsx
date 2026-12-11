@@ -94,7 +94,7 @@ export default async function OpsHome({ searchParams }: { searchParams: SP }) {
                   <td className="p-4"><span className={`pill ${STATUS_PILL[t.status]}`}>{STATUS_LABEL[t.status]}</span></td>
                   <td className="p-4 uppercase">{t.plan}{t.carePlan !== "none" && <span className="ml-1.5 pill bg-gold-tint text-gold-text">{t.carePlan}</span>}</td>
                   <td className="p-4">{isLive(t) ? "Live" : t.site.offline && t.site.published ? "Offline" : t.modules.website ? "Not published" : "Off"}{t.site.pendingReview && <span className="ml-1.5 pill bg-gold-tint text-gold-text">CHANGES TO REVIEW</span>}</td>
-                  <td className="p-4 font-serif text-[13px]">{t.domain.customDomain || (t.domain.subdomain ? `${t.domain.subdomain}.${ROOT_DOMAIN}` : "—")}</td>
+                  <td className="p-4 text-[13px]">{t.domain.customDomain || (t.domain.subdomain ? `${t.domain.subdomain}.${ROOT_DOMAIN}` : "—")}</td>
                   <td className="p-4 text-muted">{new Date(t.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</td>
                 </tr>
               ))}

@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import SiteEditor from "@/components/site/SiteEditor";
 import { MiniHeader } from "@/components/marketing/Brand";
 import type { SiteContent } from "@/lib/types";
@@ -23,6 +24,26 @@ export default function StudioClient(p: {
   const [pending, setPending] = useState(p.pendingReview);
   const [msg, setMsg] = useState("");
   const [rows, setRows] = useState(p.bookings);
+  const router = useRouter();
+  const [refreshing, setRefreshing] = useState(false);
+  const [checkedAt, setCheckedAt] = useState(() => new Date());
+  useEffect(() => {
+    setRows(p.bookings);
+    setRefreshing(false);
+    setCheckedAt(new Date());
+  }, [p.bookings]);
+  function refresh() {
+    setRefreshing(true);
+    router.refresh();
+  }
+  // New requests show up on their own every minute while this tab is open.
+  useEffect(() => {
+    if (tab !== "requests") return;
+    const t = setInterval(() => {
+      if (document.visibilityState === "visible") router.refresh();
+    }, 60_000);
+    return () => clearInterval(t);
+  }, [tab, router]);
 
   async function setStatus(id: string, status: string) {
     const res = await fetch(`/api/studio/bookings/${encodeURIComponent(id)}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
@@ -81,6 +102,11 @@ export default function StudioClient(p: {
         {tab === "site" ? (
           <SiteEditor initial={p.draft} saveUrl="/api/studio/site" uploadUrl="/api/studio/media" aiUrl="/api/studio/ai-write" previewUrl={p.previewUrl} audience="clinic" onSaved={() => setPending(false)} />
         ) : (
+          <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+            <span>Checked at {checkedAt.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}. Updates every minute while this page is open.</span>
+            <button type="button" onClick={refresh} disabled={refreshing} className="btn-ghost">{refreshing ? "Refreshing…" : "Refresh"}</button>
+          </div>
           <div className="card overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead><tr className="border-b border-line-soft text-left text-xs font-bold text-muted"><th className="p-4">WHEN</th><th className="p-4">PATIENT</th><th className="p-4">NEEDS</th><th className="p-4">PREFERRED TIME</th><th className="p-4">STATUS</th></tr></thead>
@@ -89,7 +115,7 @@ export default function StudioClient(p: {
                 {rows.map((b) => (
                   <tr key={b.id} className="border-b border-paper">
                     <td className="p-4 text-muted">{new Date(b.at).toLocaleString("en-IN")}</td>
-                    <td className="p-4"><strong>{b.name}</strong><div><a href={`tel:${b.phone}`}>{b.phone}</a></div></td>
+                    <td className="p-4"><strong>{b.name}</strong><div className="flex gap-3"><a href={`tel:${b.phone}`}>{b.phone}</a><a href={`https://wa.me/${b.phone.replace(/\D/g, "")}`} target="_blank" rel="noopener">WhatsApp</a></div></td>
                     <td className="p-4">{b.need}</td>
                     <td className="p-4">{b.when || "—"}</td>
                     <td className="p-4">
@@ -101,6 +127,7 @@ export default function StudioClient(p: {
                 ))}
               </tbody>
             </table>
+          </div>
           </div>
         )}
       </div>

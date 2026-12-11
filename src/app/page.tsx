@@ -66,7 +66,7 @@ export default function Home() {
         <header className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-8">
           <Wordmark dark />
           <nav className="flex flex-wrap gap-6 text-[15px]">
-            {[["#inside", "What's inside"], ["#dantya", "AI front desk"], ["#platform", "Clinic software"], ["#websites", "Websites"], ["#pricing", "Pricing"], ["#faq", "FAQ"]].map(([h, l]) => (
+            {[["#inside", "What's inside"], ["#websites", "Websites"], ["#dantya", "AI receptionist"], ["#pricing", "Pricing"], ["#faq", "FAQ"]].map(([h, l]) => (
               <a key={h} href={h} className="text-[#E9EAEA] no-underline hover:text-gold-light">{l}</a>
             ))}
           </nav>
@@ -78,28 +78,29 @@ export default function Home() {
 
         <section className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-14 px-6 pb-24 pt-14 sm:px-8">
           <div className="flex min-w-0 flex-[1_1_500px] flex-col gap-5">
-            <span className="self-start rounded-full border border-[#3A4250] px-3.5 py-1.5 text-[13px] font-semibold text-gold-light">The AI front desk for Indian dental clinics</span>
+            <span className="self-start rounded-full border border-[#3A4250] px-3.5 py-1.5 text-[13px] font-semibold text-gold-light">For dental clinics in India</span>
             <h1 className="font-serif text-5xl font-medium leading-[1.02] tracking-tight sm:text-[68px]">
-              Every call answered.
+              A website that brings
               <br />
-              <em className="text-gold-light">Every chair full.</em>
+              <em className="text-gold-light">patients to your chair.</em>
             </h1>
             <p className="max-w-[560px] text-lg leading-relaxed text-mist">
-              Dantya, our AI assistant, picks up when your reception can&apos;t, in Kannada, Hindi or English. It books the patient into your
-              calendar and confirms on WhatsApp. The same platform runs your front desk, your doctors&apos; consults, your payments and your
-              clinic website.
+              Radana builds your clinic&apos;s website, gets it ready for Google, and sends every booking request straight to you and your team.
+              Update your doctors, photos and treatments yourself, from your phone. A real person checks every change before it goes live.
+              Coming next: Dantya, an AI receptionist that answers calls in Kannada, Hindi and English.
             </p>
             <div className="flex flex-wrap gap-3">
-              <a href="#dantya" className="rounded-full bg-gold-light px-6 py-4 font-semibold text-ink-deep no-underline">Hear it answer a call</a>
-              <Link href="/onboard" className="rounded-full border border-[#3A4250] px-6 py-4 font-semibold text-[#E9EAEA] no-underline">Start onboarding</Link>
+              <Link href="/onboard" className="rounded-full bg-gold-light px-6 py-4 font-semibold text-ink-deep no-underline">Get your clinic website</Link>
+              <a href="/sites/demo-classic" target="_blank" rel="noopener" className="rounded-full border border-[#3A4250] px-6 py-4 font-semibold text-[#E9EAEA] no-underline">See an example site</a>
             </div>
             <div className="flex flex-wrap gap-5 pt-1 text-sm text-[#8C929A]">
-              <span>Keeps your clinic number</span>
-              <span>Live in days, not months</span>
-              <span>No sales call</span>
+              <span>Free yourclinic.radana.in address</span>
+              <span>Live in days</span>
+              <span>Checked by a person</span>
             </div>
           </div>
-          <div className="min-w-0 flex-[1_1_460px]">
+          <div className="flex min-w-0 flex-[1_1_460px] flex-col gap-2">
+            <span className="self-start rounded-full bg-[#2A3140] px-3 py-1 text-xs font-semibold text-gold-light">Coming next · Dantya AI receptionist, in pilot</span>
             <DantyaDemo />
           </div>
         </section>
@@ -107,7 +108,7 @@ export default function Home() {
 
       <section className="border-b border-line bg-paper-soft">
         <div className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-3.5 px-6 py-5 text-[15px] text-body sm:px-8">
-          <span className="font-semibold text-[#181B1F]">Understands how India talks:</span>
+          <span className="font-semibold text-[#181B1F]">Dantya (in pilot) understands:</span>
           {["Kannada", "Hindi", "English", "Tamil", "Telugu", "and mixed in one sentence"].map((l) => <span key={l}>{l}</span>)}
         </div>
       </section>
@@ -117,10 +118,10 @@ export default function Home() {
         <div className="flex flex-wrap items-end justify-between gap-10">
           <div className="flex max-w-[720px] flex-col gap-3">
             <Eyebrow>WHAT RADANA IS</Eyebrow>
-            <h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-[46px]">The whole clinic, on one login and one patient record.</h2>
+            <h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-[46px]">Start with a website that books patients. Grow into the whole clinic.</h2>
             <p className="text-[17px] leading-relaxed text-body">
-              An AI front desk that answers every call. Clinic software for reception, doctors and the owner. A website that books patients.
-              Each part shares the same calendar and the same patient history, so nothing is typed twice.
+              Live today: your clinic website, booking requests, and a Studio where you edit it yourself. Coming next: clinic software for
+              reception, doctors and the owner, and an AI receptionist for missed calls. Everything shares one login, so nothing is typed twice.
             </p>
           </div>
           <div className="flex max-w-[420px] flex-wrap gap-2 text-sm font-semibold">

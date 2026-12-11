@@ -28,11 +28,27 @@ export function setUploader(u: Uploader | null) {
   uploaderOverride = u;
 }
 
+/** Vercel names the key BLOB_READ_WRITE_TOKEN, or <PREFIX>_READ_WRITE_TOKEN if a prefix was chosen when connecting the store. */
+export function blobToken(env: Record<string, string | undefined> = process.env): string | undefined {
+  const direct = env.BLOB_READ_WRITE_TOKEN?.trim();
+  if (direct) return direct;
+  for (const [k, v] of Object.entries(env)) {
+    if (k.endsWith("_READ_WRITE_TOKEN") && v?.trim().startsWith("vercel_blob_rw_")) return v.trim();
+  }
+  return undefined;
+}
+
 const blobUploader: Uploader = async (path, data, contentType) => {
-  const token = process.env.BLOB_READ_WRITE_TOKEN?.trim();
+  const token = blobToken();
   if (!token) throw new HttpError(503, "Photo uploads aren't switched on yet. Paste an image link for now.");
-  const r = await put(path, Buffer.from(data), { access: "public", contentType, addRandomSuffix: false, token });
-  return r.url;
+  try {
+    const r = await put(path, Buffer.from(data), { access: "public", contentType, addRandomSuffix: false, token });
+    return r.url;
+  } catch (e) {
+    console.error("Blob upload failed", e);
+    const msg = e instanceof Error ? e.message : "";
+    throw new HttpError(502, /private|access/i.test(msg) ? "Photo storage is set to Private. Make the Blob store Public in Vercel." : "Photo storage didn't accept the upload. Try again in a minute.");
+  }
 };
 
 export async function uploadClinicImage(tenantId: string, file: unknown, now = new Date()): Promise<string> {

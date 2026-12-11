@@ -10,7 +10,8 @@ export type TenantStatus =
   | "rejected"
   | "suspended";
 
-export type Plan = "core" | "ai";
+// website / clinic / clinic_pro: pricing v2 (src/lib/plans.ts). core and ai: earlier plans, still valid.
+export type Plan = "website" | "clinic" | "clinic_pro" | "core" | "ai";
 export type CarePlan = "none" | "basic" | "growth";
 export type TemplateId = "classic" | "modern" | "warm";
 export type BookingMode = "slots" | "whatsapp" | "call";
@@ -138,6 +139,8 @@ export interface Tenant {
   onboardingKeyHash: string; // sha256 of the prospect's private onboarding key
   domain: DomainState;
   site: SiteState;
+  // Terms of Service accepted for the clinic (version, when, by whom: onboarding email or Studio login)
+  terms: { version: string; acceptedAt: string | null; acceptedBy: string };
 }
 
 export type BookingStatus = "new" | "contacted" | "booked" | "closed";

@@ -10,6 +10,7 @@ export default function Preview({ params }: { params: { key: string } }) {
   const [v, setV] = useState<OnboardingView | null>(null);
   const [error, setError] = useState("");
   const [sending, setSending] = useState(false);
+  const [accept, setAccept] = useState(false);
 
   useEffect(() => {
     fetch(`/api/onboarding/${params.key}`).then((r) => r.json()).then(setV);
@@ -18,7 +19,7 @@ export default function Preview({ params }: { params: { key: string } }) {
   async function submit() {
     setSending(true);
     setError("");
-    const res = await fetch(`/api/onboarding/${params.key}/submit`, { method: "POST" });
+    const res = await fetch(`/api/onboarding/${params.key}/submit`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ acceptTerms: accept }) });
     const body = await res.json();
     setSending(false);
     if (!res.ok) return setError(body.error);
@@ -59,9 +60,13 @@ export default function Preview({ params }: { params: { key: string } }) {
           </div>
           <div className="flex gap-3">
             <Link href={`/onboard/${params.key}`} className="btn-ghost">Edit details</Link>
-            <button onClick={submit} disabled={sending} className="btn-primary">{sending ? "Sending…" : "Submit for review"}</button>
+            <button onClick={submit} disabled={sending || !accept} className="btn-primary">{sending ? "Sending…" : "Submit for review"}</button>
           </div>
         </div>
+        <label className="flex items-start gap-3 rounded-xl border border-line bg-white p-4 text-sm leading-relaxed">
+          <input type="checkbox" className="mt-1" checked={accept} onChange={(e) => setAccept(e.target.checked)} />
+          <span>I accept the <a href="/terms" target="_blank" rel="noopener">Terms of Service</a>, including how Radana processes the clinic&apos;s patient data on its behalf, and I have read the <a href="/privacy" target="_blank" rel="noopener">Privacy notice</a>, for {name}.</span>
+        </label>
         {error && <p className="rounded-xl bg-danger-tint p-3 text-sm text-danger-text">{error}</p>}
         <div className="overflow-hidden rounded-2xl border border-line shadow-sm">
           <div className="flex items-center gap-2 border-b border-line bg-white px-4 py-2 text-xs text-muted">

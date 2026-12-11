@@ -58,6 +58,7 @@ function toTenant(r: Row): Tenant {
     submittedAt: iso(r.submitted_at), reviewedAt: iso(r.reviewed_at), reviewNote: (r.review_note as string) ?? null,
     source: r.source as Tenant["source"], onboardingKeyHash: str(r.onboarding_key_hash),
     domain: { subdomain: str(r.subdomain), customDomain: str(r.custom_domain), customVerified: r.domain_verified === true },
+    terms: { version: str(r.terms_version), acceptedAt: iso(r.terms_accepted_at), acceptedBy: str(r.terms_accepted_by) },
     site: {
       draft: (s?.draft as SiteContent) ?? (null as unknown as SiteContent),
       published: (s?.published as SiteContent) ?? null,
@@ -81,6 +82,7 @@ function clinicCols(t: Tenant) {
     subdomain: nul(t.domain.subdomain), custom_domain: nul((t.domain.customDomain || "").trim().toLowerCase()), domain_verified: t.domain.customVerified,
     source: t.source, submitted_at: t.submittedAt, reviewed_at: t.reviewedAt, review_note: t.reviewNote,
     onboarding_key_hash: t.onboardingKeyHash,
+    terms_version: t.terms?.version ?? "", terms_accepted_at: t.terms?.acceptedAt ?? null, terms_accepted_by: t.terms?.acceptedBy ?? "",
   };
 }
 

@@ -37,7 +37,7 @@ export function newTenant(partial: Partial<Tenant> = {}) {
     area: "",
     city: "",
     mapsLink: "",
-    plan: "core",
+    plan: "website",
     dantyaInterest: false,
     carePlan: "none",
     modules: { tool: false, website: true, voice: false },
@@ -47,6 +47,7 @@ export function newTenant(partial: Partial<Tenant> = {}) {
     source: "onboarding",
     onboardingKeyHash: sha256(onboardingKey),
     domain: { subdomain: "", customDomain: "", customVerified: false },
+    terms: { version: "", acceptedAt: null, acceptedBy: "" },
     site: {
       draft: defaultSite({}),
       published: null,

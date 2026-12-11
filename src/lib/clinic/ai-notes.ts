@@ -9,7 +9,7 @@ import { HttpError } from "../auth/errors";
 import type { VisitNotes, ToothNote } from "./types";
 import { NOTE_FIELDS } from "./types";
 
-export const AI_NOTES_PER_MONTH = (plan: string) => (plan === "ai" ? 600 : 200); // Clinic 200, Clinic Pro 600
+export const AI_NOTES_PER_MONTH = (plan: string) => (plan === "ai" || plan === "clinic_pro" ? 600 : 200); // Clinic 200, Clinic Pro 600
 export const MAX_PIECE_BYTES = 1_500_000; // ~25 s of Opus audio is far smaller
 export const MAX_TRANSCRIPT = 24_000; // ~40 minutes of talk
 

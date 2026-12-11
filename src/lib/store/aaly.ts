@@ -113,6 +113,7 @@ function toTenant(c: Rec, s: Rec | null): Tenant {
     submittedAt: (c.submittedAt as string) ?? null, reviewedAt: (c.reviewedAt as string) ?? null, reviewNote: (c.reviewNote as string) ?? null,
     source: (c.source as Tenant["source"]) || "onboarding", onboardingKeyHash: str(c.onboardingKeyHash),
     domain: { subdomain: str(c.subdomain), customDomain: str(c.customDomain), customVerified: c.domainVerified === true },
+    terms: { version: str(c.termsVersion), acceptedAt: (c.termsAcceptedAt as string) || null, acceptedBy: str(c.termsAcceptedBy) },
     site: {
       draft: (s?.draft as SiteContent) ?? (null as unknown as SiteContent), published: (s?.published as SiteContent) ?? null,
       pendingReview: s?.submitted === true, submittedAt: (s?.submittedAt as string) ?? null, offline: s?.liveState === "offline",

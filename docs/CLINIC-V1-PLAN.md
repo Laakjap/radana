@@ -27,7 +27,8 @@ Pricing and margins: the "Pricing v2" section of the pilot plan doc.
 | C | Billing: bill from the doctor's handoff or at the desk, price change per bill, discount (before tax), UPI / card / cash / other, part payments and dues, receipt link for the patient, WhatsApp receipt and appointment reminder, Bills and dues page, owner-only cancel | Built (PR "Radana Clinic part C") |
 | D | Owner overview (owners land here): collected and billed, dues, seen, new patients, walk-ins, no-show rate, by doctor (seen, no-shows, billed, notes signed), where patients came from, plan use (chairs, AI notes), recent activity; today, last 7 days, this month | Built (PR "Radana Clinic part D") |
 | E | Ops "Build with AI": brief, chat-built versions, round counter (first design free, 3 rounds, extra rounds ₹2,500 with a tick), desktop/phone preview, private review link where the clinic approves or asks for changes, ad-rule check before publishing, publish and take down | Built (PR "Build with AI") |
-| F | Pricing v2 on radana.in, onboarding and Ops; plan field with Clinic / Clinic Pro; terms accepted at sign-up; clickable demo; tooth chatbot | Planned |
+| F1 | Pricing v2 on radana.in, onboarding and Ops; plans website / clinic / clinic_pro (earlier core and ai still valid); Clinic plans switch the clinic software on; chair and AI-note limits by plan; terms accepted at sign-up (required tick) or by the owner in Studio, recorded with version, time and who; Ops sees it on the clinic page | Built (PR "Pricing v2 and terms") |
+| F2 | Clickable demo on radana.in; tooth chatbot answering from a fact sheet | Next |
 
 ## Part A details
 
@@ -73,6 +74,15 @@ Pricing and margins: the "Pricing v2" section of the pilot plan doc.
 - Publishing needs the standard site live first (it carries SEO and booking settings) and refuses advertising-rule words. The live custom design replaces the template on the home page; "Take down" brings the template back.
 - New tables: custom_sites, custom_site_versions (migration 20261215000000_custom_sites.sql). Tests: tests/custom-sites.test.ts.
 - Not yet: multi-page custom sites (one long page today), the clinic uploading photos from the review page, an invoice for the ₹15,000 from Radana.
+
+## Part F1 details
+
+- Plan numbers live in one place, `src/lib/plans.ts`; the homepage, onboarding and Ops read them from there.
+- Onboarding now defaults to Clinic. The "Submit for review" button stays off until the terms box is ticked; the acceptance is stored on the clinic (version, time, onboarding email) and in the activity log.
+- Clinics Ops adds directly: the owner sees a banner in Studio until they press "I accept". Not blocking yet; Ops can see who hasn't accepted.
+- Terms version is `2026-12-10` (`src/lib/terms.ts`, matching `LEGAL_UPDATED`). When the lawyer's version is ready, change both and every owner is asked again.
+- The homepage still calls the AI receptionist "Dantya" in other sections. The name has to change (a Bengaluru clinic is called Dantya Dental) once a new name is chosen.
+- Migration 20261216000000_plans_v2_terms.sql. Tests: tests/plans-terms.test.ts.
 
 ## Open items
 

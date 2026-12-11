@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { isPlan, PLANS } from "@/lib/plans";
+import type { Plan } from "@/lib/types";
 import { store } from "@/lib/store";
 import { newTenant, audit, PUBLIC } from "@/lib/tenants";
 import { visitorHash } from "@/lib/auth/crypto";
@@ -11,7 +13,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Too many new sign-ups from here today." }, { status: 429 });
   }
   const body = await req.json().catch(() => ({}));
-  const { tenant, onboardingKey } = newTenant({ plan: body.plan === "ai" ? "ai" : "core", source: "onboarding" });
+  const { tenant, onboardingKey } = newTenant({ plan: isPlan(body.plan) && PLANS[body.plan as Plan].sold ? (body.plan as Plan) : "clinic", source: "onboarding" });
   const t = await store.createTenant(tenant);
   await audit(t.id, PUBLIC, `Started onboarding (${t.plan} plan)`);
   return NextResponse.json({ key: onboardingKey });

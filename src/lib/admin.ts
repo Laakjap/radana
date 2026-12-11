@@ -12,6 +12,7 @@ import { normalizePhone } from "./phone";
 import { refreshSite } from "./cache";
 import { publishDraft, restoreVersion, vercelAddDomain } from "./site-ops";
 import { canMoveBooking } from "./booking";
+import { isPlan, PLANS } from "./plans";
 
 export class AdminError extends Error {}
 const fail = (m: string): never => {
@@ -63,7 +64,7 @@ export async function createClinic(input: Partial<ClinicInput>) {
     email: normEmail(input.email ?? ""),
     location: clean(input.location ?? ""),
     mapsLink: clean(input.mapsLink ?? "", 300),
-    plan: input.plan === "ai" ? "ai" : "core",
+    plan: isPlan(input.plan) ? input.plan : "website",
     carePlan: (["none", "basic", "growth"] as const).includes(input.carePlan as CarePlan) ? input.carePlan! : "none",
     source: "ops",
     status: "pending_review",
@@ -143,9 +144,10 @@ export async function setSuspended(id: string, suspend: boolean) {
 export async function savePlan(id: string, plan: Plan, carePlan: CarePlan, modules: Modules) {
   const t = await load(id);
   const before = JSON.stringify([t.plan, t.carePlan, t.modules]);
-  t.plan = plan === "ai" ? "ai" : "core";
+  t.plan = isPlan(plan) ? plan : "website";
   t.carePlan = (["none", "basic", "growth"] as const).includes(carePlan) ? carePlan : "none";
-  t.modules = { website: !!modules.website, tool: !!modules.tool, voice: !!modules.voice };
+  // The Clinic plans include the clinic software.
+  t.modules = { website: !!modules.website, tool: !!modules.tool || PLANS[t.plan].clinicSoftware, voice: !!modules.voice };
   if (JSON.stringify([t.plan, t.carePlan, t.modules]) === before) return t;
   await store.saveTenant(t);
   await refreshSite(t);

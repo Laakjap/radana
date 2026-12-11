@@ -133,8 +133,10 @@ describe("where the rule lives (build check)", () => {
     const pages = walk(path.join(root, "src/app/studio")).filter((f) => f.endsWith("page.tsx"));
     for (const f of pages) {
       const src = fs.readFileSync(f, "utf8");
-      if (/store\.|ctx\.tenant|getTenant|myBookings/.test(src)) expect(src, f).toMatch(/clinicPage\(|loginPage\(/);
+      if (/store\.|ctx\.tenant|getTenant|myBookings/.test(src)) expect(src, f).toMatch(/clinicPage\(|loginPage\(|clinicAbilityPage\(/);
     }
+    // Radana Clinic pages add the role check on top of the same wall.
+    expect(fs.readFileSync(path.join(root, "src/lib/clinic/page.ts"), "utf8")).toMatch(/await clinicPage\(\)/);
   });
 
   it("BR-4: clinic logins never get AALY credentials; only the server store holds the AALY key", () => {

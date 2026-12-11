@@ -174,6 +174,8 @@ export function aalyStore(): Store {
   });
 
   return {
+    // Radana Clinic holds health records: only on Supabase (Mumbai), never on the AALY test backend.
+    clinic: new Proxy({} as Store["clinic"], { get: () => async () => { throw new Error("Radana Clinic needs the Supabase store (STORE_BACKEND=supabase)."); } }),
     async listTenants(f: TenantFilter = {}) {
       const params: Record<string, string> = {};
       if (f.status) params.status = f.status;

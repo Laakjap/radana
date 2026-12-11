@@ -17,7 +17,7 @@ export async function POST(req: Request) {
   const open = clinics.filter((c) => !c.suspended);
   const tenantId = clinics.length === 1 && open.length === 1 ? open[0].id : null;
   for (const c of clinics) await audit(c.id, loginActor(r.login), "Signed in to Studio");
-  const res = NextResponse.json({ ok: true, next: tenantId ? "/studio/site" : "/studio/choose" });
+  const res = NextResponse.json({ ok: true, next: tenantId ? "/studio/home" : "/studio/choose" });
   res.cookies.set(STUDIO_COOKIE, await sealStudio({ loginId: r.login.id, sv: r.login.sessionVersion, tenantId, iat: Date.now() }), cookieOptions(STUDIO_TTL_S));
   return res;
 }

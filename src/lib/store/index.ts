@@ -14,6 +14,7 @@ import type {
 import { memoryStore } from "./memory";
 import { aalyStore } from "./aaly";
 import { postgresStore } from "./postgres";
+import type { ClinicStore } from "../clinic/types";
 
 export interface TenantFilter {
   status?: Tenant["status"];
@@ -89,6 +90,9 @@ export interface Store {
   // Email through AALY's notifications (template keys live in aaly/templates).
   // `secretData` is rendered but never stored (links, patient details: BR-50).
   sendEmail(template: string, to: string, data: Record<string, string>, secretData?: Record<string, string>): Promise<void>;
+
+  // Radana Clinic: chairs, price list, patients, appointments (src/lib/clinic)
+  clinic: ClinicStore;
 
   // Small key/value state (e.g. when the clean-up last ran)
   getState<T = unknown>(key: string): Promise<T | null>;

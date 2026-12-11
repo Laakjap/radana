@@ -17,6 +17,11 @@ export const TEMPLATES: Record<string, T> = {
     subject: () => "Your Radana Studio password link",
     text: (_d, s) => `Use this link to choose a new Studio password. It works once and expires in 1 hour:\n\n${s.link}\n\nIf you didn't ask for this, ignore this email; your password stays the same.`,
   },
+  studio_invite: {
+    keys: ["clinic", "role"],
+    subject: (d) => `${d.clinic} added you to Radana`,
+    text: (d, s) => `${d.clinic} added you to Radana Clinic as ${d.role}. Use this link to choose your password. It works once and expires in 7 days:\n\n${s.link}\n\nThen sign in at the same address with this email.`,
+  },
   ops_onboarding_submitted: {
     keys: ["clinic"],
     subject: (d) => `${d.clinic}: onboarding submitted`,
@@ -36,7 +41,7 @@ export function checkEmailData(template: string, data: Data, secret?: Data) {
   const extra = Object.keys(data).filter((k) => !t.keys.includes(k));
   if (extra.length) throw new Error(`Email ${template} can't carry: ${extra.join(", ")}`);
   const secretKeys = Object.keys(secret ?? {});
-  if (secretKeys.some((k) => k !== "link") || (secretKeys.length && template !== "studio_reset")) {
+  if (secretKeys.some((k) => k !== "link") || (secretKeys.length && !["studio_reset", "studio_invite"].includes(template))) {
     throw new Error(`Email ${template} can't carry private data`);
   }
   return t;

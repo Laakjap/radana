@@ -18,6 +18,7 @@ export default function StudioClient(p: {
   pendingReview: boolean;
   lastPublished: string | null;
   carePlan: "none" | "basic" | "growth";
+  clinicHref?: string | null;
   bookings: B[];
 }) {
   const [tab, setTab] = useState<"site" | "requests">(p.initialTab ?? "site");
@@ -68,6 +69,7 @@ export default function StudioClient(p: {
         right={
           <span className="flex items-center gap-3">
             <span className="hidden sm:inline">Studio · {p.clinicName}</span>
+            {p.clinicHref && <a href={p.clinicHref} className="text-sm">Clinic</a>}
             {p.canSwitch && <a href="/studio/choose" className="text-sm">Switch clinic</a>}
             <form action="/api/studio/logout" method="post"><button className="text-sm">Sign out</button></form>
           </span>

@@ -194,7 +194,7 @@ export default async function ClinicDetail({ params, searchParams }: { params: {
               <fieldset className="flex flex-col gap-2 text-sm">
                 <legend className="label">Modules</legend>
                 <label className="flex items-center gap-2"><input type="checkbox" name="website" defaultChecked={t.modules.website} /> Website</label>
-                <label className="flex items-center gap-2"><input type="checkbox" name="tool" defaultChecked={t.modules.tool} /> Clinic tool (coming soon, label only)</label>
+                <label className="flex items-center gap-2"><input type="checkbox" name="tool" defaultChecked={t.modules.tool} /> Radana Clinic: reception, doctor and owner logins (3 chairs; Growth = no chair limit until plans v2)</label>
                 <label className="flex items-center gap-2"><input type="checkbox" name="voice" defaultChecked={t.modules.voice} /> Dantya voice (on/off switch; no live calling in v1)</label>
               </fieldset>
               <button className="btn-primary self-start">Save plan</button>

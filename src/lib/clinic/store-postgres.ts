@@ -117,6 +117,10 @@ export function postgresClinicStore(sql: Sql): ClinicStore {
       else if (s) where = words(s).reduce((acc, w) => sql`${acc} and name ~* ${"\\m" + w.replace(/[^a-z0-9]/g, "")}`, sql`true`);
       return (await sql`select * from radana.patients where clinic_id = ${tenantId} and ${where} order by created_at desc, id desc limit 50`).map(toPatient);
     },
+    async countNewPatients(tenantId, fromIso, toIso) {
+      const [r] = await sql`select count(*)::int as n from radana.patients where clinic_id = ${tenantId} and created_at >= ${fromIso} and created_at < ${toIso}`;
+      return Number(r.n);
+    },
     async findPatientsByPhone(tenantId, phone) {
       if (!phone) return [];
       return (await sql`select * from radana.patients where clinic_id = ${tenantId} and phone = ${phone} order by created_at`).map(toPatient);

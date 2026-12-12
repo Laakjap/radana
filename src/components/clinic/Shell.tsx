@@ -4,11 +4,12 @@ import { Wordmark } from "@/components/marketing/Brand";
 import type { ClinicContext } from "@/lib/auth/clinic-scope";
 import { can, ROLE_LABEL } from "@/lib/clinic/access";
 
-export type NavKey = "today" | "doctor" | "patients" | "money" | "website" | "settings";
+export type NavKey = "owner" | "today" | "doctor" | "patients" | "money" | "website" | "settings";
 
 export default function Shell({ ctx, active, canSwitch, children }: { ctx: ClinicContext; active: NavKey; canSwitch: boolean; children: React.ReactNode }) {
   const r = ctx.membership.role;
   const links: [NavKey, string, string][] = [];
+  if (can(r, "settings")) links.push(["owner", "Overview", "/studio/owner"]);
   if (can(r, "desk")) links.push(["today", "Today", "/studio/today"]);
   if (can(r, "clinical")) links.push(["doctor", r === "owner" ? "My patients today" : "My list today", "/studio/doctor"]);
   if (can(r, "patients")) links.push(["patients", "Patients", "/studio/patients"]);

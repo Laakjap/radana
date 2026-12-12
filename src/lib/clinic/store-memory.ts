@@ -66,6 +66,10 @@ export function memoryClinicStore(getDb: () => ClinicDB, save: () => void, nextI
       }
       return clone([...hits].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).slice(0, 50));
     },
+    async countNewPatients(tenantId, fromIso, toIso) {
+      const from = Date.parse(fromIso), to = Date.parse(toIso);
+      return db().patients.filter((p) => p.tenantId === tenantId && Date.parse(p.createdAt) >= from && Date.parse(p.createdAt) < to).length;
+    },
     async findPatientsByPhone(tenantId, phone) { return clone(db().patients.filter((p) => p.tenantId === tenantId && phone && p.phone === phone)); },
 
     async addAppointment(a) {

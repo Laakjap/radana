@@ -46,5 +46,5 @@ export async function withClinicAbility(a: Ability, cookieValue?: string) {
 export function homeFor(ctx: Pick<ClinicContext, "tenant" | "membership">) {
   const r = ctx.membership.role;
   if (!ctx.tenant.modules.tool || !usesClinic(r)) return "/studio/site";
-  return r === "doctor" ? "/studio/doctor" : "/studio/today";
+  return r === "doctor" ? "/studio/doctor" : r === "owner" ? "/studio/owner" : "/studio/today";
 }

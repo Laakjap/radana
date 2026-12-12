@@ -56,7 +56,7 @@ describe("roles", () => {
     const { ctx } = await clinicWithTool("Team Dental");
     const rec = await member(ctx, "desk@team.in", "reception", "Kavya");
     const doc = await member(ctx, "dr@team.in", "doctor", "Dr. Rao");
-    expect(homeFor(ctx)).toBe("/studio/today");
+    expect(homeFor(ctx)).toBe("/studio/owner");
     expect(homeFor(rec)).toBe("/studio/today");
     expect(homeFor(doc)).toBe("/studio/doctor");
     await expect(staff.listStaff(rec)).rejects.toThrow(/doesn't have access/);

@@ -4,7 +4,7 @@ import { Wordmark } from "@/components/marketing/Brand";
 import type { ClinicContext } from "@/lib/auth/clinic-scope";
 import { can, ROLE_LABEL } from "@/lib/clinic/access";
 
-export type NavKey = "today" | "doctor" | "patients" | "website" | "settings";
+export type NavKey = "today" | "doctor" | "patients" | "money" | "website" | "settings";
 
 export default function Shell({ ctx, active, canSwitch, children }: { ctx: ClinicContext; active: NavKey; canSwitch: boolean; children: React.ReactNode }) {
   const r = ctx.membership.role;
@@ -12,6 +12,7 @@ export default function Shell({ ctx, active, canSwitch, children }: { ctx: Clini
   if (can(r, "desk")) links.push(["today", "Today", "/studio/today"]);
   if (can(r, "clinical")) links.push(["doctor", r === "owner" ? "My patients today" : "My list today", "/studio/doctor"]);
   if (can(r, "patients")) links.push(["patients", "Patients", "/studio/patients"]);
+  if (can(r, "desk")) links.push(["money", "Bills and dues", "/studio/money"]);
   if (can(r, "website")) links.push(["website", "Website", "/studio/site"]);
   if (can(r, "settings")) links.push(["settings", "Team and settings", "/studio/settings"]);
   const name = ctx.tenant.site.published?.displayName || ctx.tenant.brandName;

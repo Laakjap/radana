@@ -93,6 +93,39 @@ export interface Visit {
   deskDoneAt: string | null; // reception finished with it (billing, next visit)
 }
 
+export interface InvoiceLine { priceItemId: string; name: string; qty: number; pricePaise: number; taxPct: number; tooth: string }
+export type PayMethod = "upi" | "card" | "cash" | "other";
+
+export interface Invoice {
+  id: string;
+  tenantId: string;
+  number: string; // "R-0001" per clinic
+  patientId: string;
+  visitId: string | null;
+  createdAt: string;
+  createdBy: string; // login email, for the record
+  lines: InvoiceLine[];
+  subtotalPaise: number;
+  discountPaise: number;
+  taxPaise: number;
+  totalPaise: number;
+  paidPaise: number;
+  status: "open" | "paid" | "void";
+  voidReason: string;
+  receiptHash: string; // sha256 of the receipt link token
+}
+
+export interface Payment {
+  id: string;
+  tenantId: string;
+  invoiceId: string;
+  at: string;
+  amountPaise: number;
+  method: PayMethod;
+  reference: string; // UPI ref / card slip no.
+  takenBy: string;
+}
+
 export interface ClinicStore {
   listChairs(tenantId: string): Promise<Chair[]>;
   addChair(c: Omit<Chair, "id">): Promise<Chair>;
@@ -124,6 +157,21 @@ export interface ClinicStore {
   listPatientVisits(patientId: string): Promise<Visit[]>;
   /** Visits sent to reception in [fromIso, toIso), newest first. */
   listSentVisits(tenantId: string, fromIso: string, toIso: string): Promise<Visit[]>;
+
+  /** Assigns the next receipt number for the clinic atomically. */
+  addInvoice(i: Omit<Invoice, "id" | "number" | "createdAt">): Promise<Invoice>;
+  getInvoice(id: string): Promise<Invoice | null>;
+  getInvoiceByVisit(visitId: string): Promise<Invoice | null>;
+  getInvoiceByReceiptHash(hash: string): Promise<Invoice | null>;
+  updateInvoice(id: string, patch: Partial<Pick<Invoice, "status" | "voidReason" | "receiptHash">>): Promise<Invoice>;
+  /** Created in [fromIso, toIso), newest first. */
+  listInvoices(tenantId: string, fromIso: string, toIso: string): Promise<Invoice[]>;
+  listOpenInvoices(tenantId: string): Promise<Invoice[]>;
+  listPatientInvoices(patientId: string): Promise<Invoice[]>;
+  /** Records a payment and adds it to the bill in one step; refuses more than is due. */
+  addPayment(p: Omit<Payment, "id" | "at">): Promise<{ payment: Payment; invoice: Invoice }>;
+  listPayments(invoiceId: string): Promise<Payment[]>;
+  listPaymentsBetween(tenantId: string, fromIso: string, toIso: string): Promise<Payment[]>;
 
   /** Adds one to a per-clinic counter (e.g. AI notes this month) and returns the new value. */
   bumpCounter(tenantId: string, name: string): Promise<number>;

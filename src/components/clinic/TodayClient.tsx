@@ -8,6 +8,7 @@ export type Appt = {
   id: string; time: string; minutes: number; chairId: string | null; doctorLoginId: string | null; reason: string;
   status: "booked" | "checked_in" | "in_chair" | "done" | "no_show" | "cancelled"; source: string; checkedInAt: string | null;
   patient: { id: string; code: string; name: string; phone: string; medicalAlerts: string } | null;
+  remindUrl?: string | null;
 };
 export type Handoff = {
   id: string; sentAt: string; doctor: string; doctorLoginId: string | null; deskNote: string; total: string;
@@ -128,12 +129,12 @@ export default function TodayClient(p: {
                   {h.nextVisit && <span className="text-body">Next: {h.nextVisit.reason || "visit"} in {h.nextVisit.inDays} days, {h.nextVisit.minutes} min{h.nextVisit.withSameDoctor ? `, ${h.doctor}` : ""}</span>}
                   {h.deskNote && <span className="rounded-lg bg-paper-soft px-2 py-1 text-body">Note: {h.deskNote}</span>}
                   <div className="flex flex-wrap gap-2">
-                    {h.nextVisit && h.patient && <button className="btn-primary px-3 py-2" onClick={() => setBooking({ patient: h.patient!, prefill: { date: h.nextDate ?? p.date, minutes: String(h.nextVisit!.minutes), doctorLoginId: h.nextVisit!.withSameDoctor ? h.doctorLoginId ?? "" : "", reason: h.nextVisit!.reason } })}>Book next visit</button>}
-                    <button className="btn-ghost px-3 py-2" disabled={busy} onClick={() => act(`/api/studio/clinic/visits/${h.id}/desk-done`, "POST", {})}>Done</button>
+                    {h.nextVisit && h.patient && <button className="btn-ghost px-3 py-2" onClick={() => setBooking({ patient: h.patient!, prefill: { date: h.nextDate ?? p.date, minutes: String(h.nextVisit!.minutes), doctorLoginId: h.nextVisit!.withSameDoctor ? h.doctorLoginId ?? "" : "", reason: h.nextVisit!.reason } })}>Book next visit</button>}
+                    <a className="btn-primary px-3 py-2" href={`/studio/bill/new?visit=${h.id}`}>Take payment</a>
+                    <button className="text-xs text-muted underline" disabled={busy} onClick={() => confirm("Finish without a bill? It leaves this list.") && act(`/api/studio/clinic/visits/${h.id}/desk-done`, "POST", {})}>No bill</button>
                   </div>
                 </div>
               ))}
-              <p className="text-xs text-muted">Payments and receipts arrive with billing. Until then, take payment as you do today and press Done.</p>
             </section>
           )}
           <section className="card flex flex-col gap-2 p-4">
@@ -229,7 +230,8 @@ function ApptPanel({ a, chairs, doctors, busy, err, onClose, act }: { a: Appt; c
         </div>
         <div className="flex flex-wrap gap-2">
           {a.patient?.phone && <a className="btn-ghost" href={`tel:${a.patient.phone}`}>Call</a>}
-          {a.patient?.phone && <a className="btn-ghost" href={wa(a.patient.phone)} target="_blank" rel="noopener">WhatsApp</a>}
+          {a.patient?.phone && <a className="btn-ghost" href={a.remindUrl ?? wa(a.patient.phone)} target="_blank" rel="noopener">{a.remindUrl ? "Remind on WhatsApp" : "WhatsApp"}</a>}
+          {a.patient && <a className="btn-ghost" href={`/studio/bill/new?patient=${a.patient.id}`}>New bill</a>}
           {a.patient && <a className="btn-ghost" href={`/studio/patients/${a.patient.id}`}>Patient record</a>}
           {["booked", "checked_in", "no_show", "cancelled"].includes(a.status) && <button className="btn-ghost" onClick={() => setMoving(!moving)}>Move</button>}
         </div>

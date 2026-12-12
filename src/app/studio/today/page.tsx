@@ -3,6 +3,7 @@ import { dayView, openRequests, requestSourceLabel } from "@/lib/clinic/desk";
 import { addDays, dayLabel, istDate } from "@/lib/clinic/time";
 import { handoffs } from "@/lib/clinic/visits";
 import { formatRupees } from "@/lib/clinic/settings";
+import { reminderMessage, whatsappLink } from "@/lib/clinic/billing";
 import Shell from "@/components/clinic/Shell";
 import TodayClient from "@/components/clinic/TodayClient";
 import StudioMessage from "@/components/studio/Message";
@@ -20,7 +21,7 @@ export default async function Today({ searchParams }: { searchParams: { date?: s
       <TodayClient
         date={day.date} today={today} label={dayLabel(day.date)} prev={addDays(day.date, -1)} next={addDays(day.date, 1)}
         chairs={day.chairs.map((c) => ({ id: c.id, name: c.name }))} doctors={day.doctors}
-        appts={day.appointments.map((a) => ({ id: a.id, time: a.time, minutes: a.minutes, chairId: a.chairId, doctorLoginId: a.doctorLoginId, reason: a.reason, status: a.status, source: a.source, checkedInAt: a.checkedInAt, patient: a.patient }))}
+        appts={day.appointments.map((a) => ({ id: a.id, time: a.time, minutes: a.minutes, chairId: a.chairId, doctorLoginId: a.doctorLoginId, reason: a.reason, status: a.status, source: a.source, checkedInAt: a.checkedInAt, patient: a.patient, remindUrl: a.status === "booked" && a.patient?.phone ? whatsappLink(a.patient.phone, reminderMessage(ctx.tenant, a.patient.name, a)) : null }))}
         handoffs={sent.map((h) => ({
           id: h.id, sentAt: h.sentAt, doctor: h.doctor, doctorLoginId: h.doctorLoginId, deskNote: h.deskNote, total: formatRupees(h.totalPaise),
           items: h.items.map((i) => ({ name: i.name, qty: i.qty, tooth: i.tooth, rupees: formatRupees(Math.round(i.pricePaise * i.qty * (1 + i.taxPct / 100))) })),

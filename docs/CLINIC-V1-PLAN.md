@@ -24,7 +24,7 @@ Pricing and margins: the "Pricing v2" section of the pilot plan doc.
 | --- | --- | --- |
 | A | Roles; owner adds people (own login each, setup link by email and WhatsApp); chairs with plan cap; price list with common treatments; patients (P-codes, search by name, mobile or code, medical alerts); Today calendar by chair; booking, walk-ins, check-in, in chair, done, no-show, cancel, move; clash check per chair and per doctor; website and AI-call requests onto the calendar; doctor's day list; patient record with visit history | Built (PR "Radana Clinic part A") |
 | B | Doctor screen: in-chair view, AI notes (record with consent, Sarvam speech-to-text, Claude drafts notes by tooth, doctor signs), treatment done from the price list, plan ahead, next visit, "Send to reception"; reception's "From doctors" panel with "Book next visit"; notes on the patient record for doctors and owner only | Built (PR "Radana Clinic part B") |
-| C | Billing: bill from the doctor's handoff, discounts, UPI / card / cash / split, part payments and dues, receipt page, WhatsApp receipt and reminder, book next visit | Planned |
+| C | Billing: bill from the doctor's handoff or at the desk, price change per bill, discount (before tax), UPI / card / cash / other, part payments and dues, receipt link for the patient, WhatsApp receipt and appointment reminder, Bills and dues page, owner-only cancel | Built (PR "Radana Clinic part C") |
 | D | Owner dashboard: collected, dues, seen, no-shows, by doctor, where patients came from, plan usage (chairs, AI notes, WhatsApp) | Planned |
 | E | Ops "Build with AI": chat-built custom websites, versions v1–v3 with a change counter, clinic review link, ad-rule check, publish | Planned |
 | F | Pricing v2 on radana.in, onboarding and Ops; plan field with Clinic / Clinic Pro; terms accepted at sign-up; clickable demo; tooth chatbot | Planned |
@@ -46,6 +46,16 @@ Pricing and margins: the "Pricing v2" section of the pilot plan doc.
 - New table: visits (migration 20261213000000_clinic_visits.sql). Tests: tests/clinic-visits.test.ts.
 - Decision to confirm: drafting notes sends text (no name or phone) to Anthropic in the USA. Keeping it all in India would mean using Sarvam's own language model instead; swap-in point is `src/lib/clinic/ai-notes.ts`.
 - Not yet: amendments to signed notes (an addendum), prescriptions as a printable sheet, dental chart picture.
+
+## Part C details
+
+- "Take payment" on a doctor's handoff opens the bill with the visit's items; reception can change a price for that bill, add items and a discount. "New bill" works from any appointment or patient record.
+- Receipts are numbered R-0001 per clinic. A bill is paid in parts by UPI, card, cash or other; the database refuses payments above what's due, and payments can't be edited.
+- The receipt link (`radana.in/r/…`) is a random token, stored only as a hash; "Send receipt on WhatsApp" makes a fresh link (the old one stops working) and opens WhatsApp with the message, the link and the next visit.
+- WhatsApp messages are sent by the desk from the clinic's own WhatsApp (wa.me links), so there is no Meta charge yet. The WhatsApp Business API (automatic reminders the day before) is a later step; the plan's 800 messages a month assume it.
+- Only the owner cancels a bill, and only before any payment. Refunds are not in v1.
+- Not yet: the clinic's GSTIN and a formal GST tax invoice (most dental treatment is exempt), printing a receipt on paper (the receipt page prints from the browser), UPI QR code.
+- New tables: invoices, payments (migration 20261214000000_clinic_billing.sql). Tests: tests/clinic-billing.test.ts.
 
 ## Open items
 

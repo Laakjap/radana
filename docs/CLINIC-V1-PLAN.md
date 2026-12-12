@@ -28,7 +28,7 @@ Pricing and margins: the "Pricing v2" section of the pilot plan doc.
 | D | Owner overview (owners land here): collected and billed, dues, seen, new patients, walk-ins, no-show rate, by doctor (seen, no-shows, billed, notes signed), where patients came from, plan use (chairs, AI notes), recent activity; today, last 7 days, this month | Built (PR "Radana Clinic part D") |
 | E | Ops "Build with AI": brief, chat-built versions, round counter (first design free, 3 rounds, extra rounds ₹2,500 with a tick), desktop/phone preview, private review link where the clinic approves or asks for changes, ad-rule check before publishing, publish and take down | Built (PR "Build with AI") |
 | F1 | Pricing v2 on radana.in, onboarding and Ops; plans website / clinic / clinic_pro (earlier core and ai still valid); Clinic plans switch the clinic software on; chair and AI-note limits by plan; terms accepted at sign-up (required tick) or by the owner in Studio, recorded with version, time and who; Ops sees it on the clinic page | Built (PR "Pricing v2 and terms") |
-| F2 | Clickable demo on radana.in; tooth chatbot answering from a fact sheet | Next |
+| F2 | "See how it works" clickable demo (6 steps, sample clinic); tooth chatbot answering from a fact sheet, with fixed answers when the AI is off; leads saved for Ops (Ops → Leads) | Built (PR "Demo and tooth chatbot") |
 
 ## Part A details
 
@@ -83,6 +83,13 @@ Pricing and margins: the "Pricing v2" section of the pilot plan doc.
 - Terms version is `2026-12-10` (`src/lib/terms.ts`, matching `LEGAL_UPDATED`). When the lawyer's version is ready, change both and every owner is asked again.
 - The homepage still calls the AI receptionist "Dantya" in other sections. The name has to change (a Bengaluru clinic is called Dantya Dental) once a new name is chosen.
 - Migration 20261216000000_plans_v2_terms.sql. Tests: tests/plans-terms.test.ts.
+
+## Part F2 details
+
+- The demo is static sample data: nothing is saved and no login is needed. The last step goes to onboarding on the Clinic plan.
+- The chatbot answers only from `src/lib/fact-sheet.ts` (prices come from plans.ts). Claude Haiku, 30 messages per visitor a day, last 12 turns kept. Without ANTHROPIC_API_KEY it answers the four quick questions from fixed text.
+- Leads (clinic name, mobile, note, with consent) are saved in the database and listed in Ops → Leads. The email to Ops carries the clinic name only, since emails never carry phone numbers.
+- Tests: tests/chat.test.ts.
 
 ## Open items
 

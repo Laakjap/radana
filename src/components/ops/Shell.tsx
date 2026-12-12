@@ -4,6 +4,7 @@ const NAV = [
   ["/ops", "Clinics"],
   ["/ops/websites", "Websites"],
   ["/ops/build", "Build with AI"],
+  ["/ops/leads", "Leads"],
   ["/ops/care", "Care checklists"],
   ["/ops/patients", "Find a patient"],
   ["/ops/activity", "Activity"],

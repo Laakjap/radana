@@ -5,12 +5,13 @@ import { audit, loginActor } from "../tenants";
 import type { ClinicContext } from "../auth/clinic-scope";
 import { requireAbility, requireTool } from "./access";
 import type { PriceItem } from "./types";
+import { PLANS } from "../plans";
 
 const bad = (m: string): never => { throw new HttpError(422, m); };
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, n);
 
 /** Chairs allowed by the plan. Clinic: 3. Clinic Pro: no limit. (Plans v2: docs/CLINIC-V1-PLAN.md) */
-export const chairLimit = (t: ClinicContext["tenant"]) => (t.plan === "ai" ? Infinity : 3);
+export const chairLimit = (t: ClinicContext["tenant"]) => { const c = PLANS[t.plan]?.chairs ?? 3; return c > 0 ? c : 3; };
 
 export async function listChairs(ctx: ClinicContext) {
   requireTool(ctx);

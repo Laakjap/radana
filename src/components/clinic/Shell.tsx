@@ -3,6 +3,8 @@
 import { Wordmark } from "@/components/marketing/Brand";
 import type { ClinicContext } from "@/lib/auth/clinic-scope";
 import { can, ROLE_LABEL } from "@/lib/clinic/access";
+import { needsTerms } from "@/lib/terms";
+import TermsBanner from "./TermsBanner";
 
 export type NavKey = "owner" | "today" | "doctor" | "patients" | "money" | "website" | "settings";
 
@@ -37,7 +39,7 @@ export default function Shell({ ctx, active, canSwitch, children }: { ctx: Clini
           <form action="/api/studio/logout" method="post"><button className="text-mist underline">Sign out</button></form>
         </div>
       </aside>
-      <main className="min-w-0 flex-1 px-4 py-5 md:px-8 md:py-7">{children}</main>
+      <main className="min-w-0 flex-1 px-4 py-5 md:px-8 md:py-7">{r === "owner" && needsTerms(ctx.tenant) && <TermsBanner />}{children}</main>
     </div>
   );
 }

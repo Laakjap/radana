@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { planLabel, PLANS, inr } from "@/lib/plans";
+import type { Plan } from "@/lib/types";
 import { notFound } from "next/navigation";
 import { store } from "@/lib/store";
 import OpsShell, { STATUS_PILL, STATUS_LABEL } from "@/components/ops/Shell";
@@ -64,7 +66,8 @@ export default async function ClinicDetail({ params, searchParams }: { params: {
             <h1 className="mt-1 font-serif text-3xl">{publicName(t)}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
               <span className={`pill ${STATUS_PILL[t.status]}`}>{STATUS_LABEL[t.status]}</span>
-              <span className="uppercase">{t.plan} plan</span>
+              <span>{planLabel(t.plan)} plan</span>
+              <span className={t.terms?.acceptedAt ? "" : "text-gold-text"}>{t.terms?.acceptedAt ? `Terms v${t.terms.version} accepted ${new Date(t.terms.acceptedAt).toLocaleDateString("en-IN")} by ${t.terms.acceptedBy}` : "Terms not accepted yet"}</span>
               {t.carePlan !== "none" && <span className="pill bg-gold-tint text-gold-text">{CARE_LABEL[t.carePlan].toUpperCase()}</span>}
               {t.dantyaInterest && <span className="pill bg-navy-tint text-navy-deep">DANTYA INTEREST</span>}
               <span className="font-medium">{t.domain.subdomain ? `${t.domain.subdomain}.${ROOT_DOMAIN}` : "no subdomain"}</span>
@@ -189,7 +192,7 @@ export default async function ClinicDetail({ params, searchParams }: { params: {
               <Hidden id={t.id} />
               <h2 className="font-serif text-xl">Plan and modules</h2>
               <p className="text-xs text-muted">Labels only in v1: nothing is billed from here.</p>
-              <div><label className="label" htmlFor="plan">Plan</label><select id="plan" name="plan" defaultValue={t.plan} className="field"><option value="core">Core · ₹1,999/mo</option><option value="ai">AI · ₹3,999/mo</option></select></div>
+              <div><label className="label" htmlFor="plan">Plan</label><select id="plan" name="plan" defaultValue={t.plan} className="field">{(Object.keys(PLANS) as Plan[]).filter((p) => PLANS[p].sold || p === t.plan).map((p) => <option key={p} value={p}>{planLabel(p)}{PLANS[p].priceInr ? ` · ${inr(PLANS[p].priceInr!)}/mo` : ""}</option>)}</select></div>
               <div><label className="label" htmlFor="care">Care plan</label><select id="care" name="carePlan" defaultValue={t.carePlan} className="field"><option value="none">None</option><option value="basic">Basic: hosting, SSL, edits on request</option><option value="growth">Growth: Basic + monthly SEO check and report</option></select></div>
               <fieldset className="flex flex-col gap-2 text-sm">
                 <legend className="label">Modules</legend>

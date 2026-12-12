@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PLANS, inr, AI_RECEPTIONIST, CUSTOM_WEBSITE_INR, SETUP_FEE_INR } from "@/lib/plans";
 import DantyaDemo from "@/components/marketing/DantyaDemo";
 import { Wordmark } from "@/components/marketing/Brand";
 
@@ -43,6 +44,12 @@ const COMPARE = [
   ["Booking requests from the site", "-", "With add-ons", "Varies", "Built in, emailed to you at once"],
   ["Search-ready pages for dentists", "-", "Generic", "Varies", "Dentist markup, sitemap, local pages"],
   ["Monthly SEO check and report", "No", "No", "Extra cost", "On the Growth care plan"],
+];
+
+const PRICE_CARDS: { plan: "website" | "clinic" | "clinic_pro"; points: string[] }[] = [
+  { plan: "website", points: ["Your clinic website on yourname.radana.in", "Booking requests to your phone and Studio", "Google set-up and Write with AI", "Edit it yourself any time"] },
+  { plan: "clinic", points: ["Everything in Website", "Reception, doctor and owner logins", "Calendar by chair, patients, walk-ins", "Doctor notes with AI (200 a month)", "Bills, part payments, WhatsApp receipts", "Up to 3 chairs"] },
+  { plan: "clinic_pro", points: ["Everything in Clinic", "No limit on chairs", "600 AI notes a month", "Your own domain and a monthly SEO report", "Priority support"] },
 ];
 
 const FAQS = [
@@ -298,30 +305,36 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Pricing */}
+      {/* Pricing (v2, 12 Dec 2026; numbers from src/lib/plans.ts) */}
       <section id="pricing" className="mx-auto flex max-w-[1240px] flex-col gap-7 px-6 py-24 sm:px-8">
-        <h2 className="font-serif text-4xl tracking-tight sm:text-[46px]">Simple, monthly pricing</h2>
-        <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(270px,1fr))]">
-          <div className="card flex flex-col gap-3.5 p-7">
-            <h3 className="font-serif text-2xl font-medium">Core</h3>
-            <div><span className="text-[44px] font-semibold tracking-tight">₹1,999</span><span className="text-muted"> /month</span></div>
-            <p className="text-[15px] leading-relaxed text-body">Calendar, patients, consults, treatment plans, payments, WhatsApp, website booking.</p>
-            <Link href="/onboard?plan=core" className="btn-ghost mt-auto">Start with Core</Link>
-          </div>
-          <div className="card flex flex-col gap-3.5 p-7">
-            <h3 className="font-serif text-2xl font-medium">AI</h3>
-            <div><span className="text-[44px] font-semibold tracking-tight">₹3,999</span><span className="text-muted"> /month</span></div>
-            <p className="text-[15px] leading-relaxed text-body">Everything in Core, plus AI visit notes and automatic recall reminders.</p>
-            <Link href="/onboard?plan=ai" className="btn-primary mt-auto">Start with AI</Link>
-          </div>
+        <div className="flex flex-col gap-2">
+          <h2 className="font-serif text-4xl tracking-tight sm:text-[46px]">Simple, monthly pricing</h2>
+          <p className="max-w-2xl text-[17px] leading-relaxed text-body">One price per clinic, not per login. Your website, front desk, doctors and owner view in one place.</p>
+        </div>
+        <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(250px,1fr))]">
+          {PRICE_CARDS.map((c) => (
+            <div key={c.plan} className={`card flex flex-col gap-3.5 p-7 ${c.plan === "clinic" ? "border-2 border-navy" : ""}`}>
+              <div className="flex items-center justify-between gap-2"><h3 className="font-serif text-2xl font-medium">{PLANS[c.plan].label}</h3>{c.plan === "clinic" && <span className="pill bg-navy-tint text-navy-deep">MOST CLINICS</span>}</div>
+              <div><span className="text-[44px] font-semibold tracking-tight">{inr(PLANS[c.plan].priceInr!)}</span><span className="text-muted"> /month</span></div>
+              <ul className="flex flex-col gap-1.5 text-[15px] leading-relaxed text-body">{c.points.map((x) => <li key={x}>· {x}</li>)}</ul>
+              <Link href={`/onboard?plan=${c.plan}`} className={`${c.plan === "clinic" ? "btn-primary" : "btn-ghost"} mt-auto`}>Start with {PLANS[c.plan].label}</Link>
+            </div>
+          ))}
           <div className="flex flex-col gap-3.5 rounded-2xl bg-ink-deep p-7 text-[#E9EAEA]">
-            <div className="flex items-center justify-between"><h3 className="font-serif text-2xl font-medium">Dantya</h3><span className="pill bg-gold-light text-ink-deep">ADD-ON</span></div>
-            <div><span className="text-[44px] font-semibold tracking-tight">Pilot</span></div>
-            <p className="text-[15px] leading-relaxed text-mist">The AI front desk for missed and after-hours calls. Now running with pilot clinics; pricing follows the pilot.</p>
-            <a href="mailto:hello@radana.in?subject=Dantya%20pilot" className="mt-auto rounded-xl bg-gold-light px-4 py-2.5 text-center text-sm font-semibold text-ink-deep no-underline">Join the pilot</a>
+            <div className="flex items-center justify-between"><h3 className="font-serif text-2xl font-medium">AI receptionist</h3><span className="pill bg-gold-light text-ink-deep">PILOT</span></div>
+            <div><span className="text-[44px] font-semibold tracking-tight">+{inr(AI_RECEPTIONIST.priceInr)}</span><span className="text-mist"> /month</span></div>
+            <p className="text-[15px] leading-relaxed text-mist">Answers missed and after-hours calls in Kannada, Hindi and English, and books visits. {AI_RECEPTIONIST.minutes} minutes a month, then ₹{AI_RECEPTIONIST.extraPerMinute} a minute. Running with pilot clinics now.</p>
+            <a href="mailto:hello@radana.in?subject=AI%20receptionist%20pilot" className="mt-auto rounded-xl bg-gold-light px-4 py-2.5 text-center text-sm font-semibold text-ink-deep no-underline">Join the pilot</a>
           </div>
         </div>
-        <p className="text-sm text-muted">Annual billing: pay for ten months, get twelve. Website setup and the website care plan are quoted per clinic.</p>
+        <div className="card flex flex-wrap items-center justify-between gap-4 p-6">
+          <div className="flex flex-col gap-1">
+            <h3 className="font-serif text-xl">Want a website designed just for you?</h3>
+            <p className="text-[15px] text-body">A custom design instead of our templates: {inr(CUSTOM_WEBSITE_INR)} once, with three rounds of changes. Works with any plan.</p>
+          </div>
+          <a href="mailto:hello@radana.in?subject=Custom%20website" className="btn-ghost">Ask for a custom website</a>
+        </div>
+        <p className="text-sm text-muted">Prices are per clinic and exclude 18% GST. One-time setup {inr(SETUP_FEE_INR)}, waived for our first 10 clinics. Pay yearly and get two months free.</p>
       </section>
 
       {/* FAQ */}

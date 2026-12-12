@@ -12,7 +12,7 @@ export default function Onboard({ params }: { params: { key: string } }) {
   const router = useRouter();
   const [mode, setMode] = useState<"chat" | "form">("chat");
   const [fields, setFields] = useState<ClinicFields>({});
-  const [plan, setPlan] = useState<"core" | "ai">("core");
+  const [plan, setPlan] = useState<string>("clinic");
   const [template, setTemplate] = useState<"classic" | "modern" | "warm">("classic");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [pending, setPending] = useState<keyof ClinicFields | null>(null);
@@ -131,13 +131,14 @@ export default function Onboard({ params }: { params: { key: string } }) {
         <aside className="flex flex-col gap-5">
           <div className="card p-5">
             <h2 className="mb-3 font-serif text-lg">Plan</h2>
-            <div className="grid grid-cols-2 gap-2">
-              {([["core", "Core", "₹1,999/mo"], ["ai", "AI", "₹3,999/mo"]] as const).map(([v, n, p]) => (
+            <div className="grid grid-cols-1 gap-2">
+              {([["website", "Website", "₹1,199/mo · clinic website and bookings"], ["clinic", "Clinic", "₹3,499/mo · website + clinic software, 3 chairs"], ["clinic_pro", "Clinic Pro", "₹7,999/mo · no chair limit"]] as const).map(([v, n, p]) => (
                 <button key={v} onClick={() => setPlan(v)} aria-pressed={plan === v} className={`rounded-xl border p-3 text-left ${plan === v ? "border-navy bg-navy-tint" : "border-line bg-white"}`}>
                   <div className="font-semibold">{n}</div><div className="text-xs text-muted">{p}</div>
                 </button>
               ))}
             </div>
+            <p className="mt-2 text-xs text-muted">Prices before GST. You can change plan later.</p>
           </div>
           <div className="card p-5">
             <h2 className="mb-3 font-serif text-lg">Website look</h2>

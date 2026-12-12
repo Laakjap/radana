@@ -4,7 +4,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 
 function Start() {
   const router = useRouter();
-  const plan = useSearchParams().get("plan") === "ai" ? "ai" : "core";
+  const asked = useSearchParams().get("plan");
+  const plan = asked === "website" || asked === "clinic_pro" ? asked : "clinic";
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;

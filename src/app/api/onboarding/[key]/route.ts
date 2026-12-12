@@ -5,8 +5,9 @@ import { seedSiteFromOnboarding } from "@/lib/tenants";
 import { freeSubdomain } from "@/lib/subdomains";
 import { tenantFromOnboardingKey } from "@/lib/onboarding";
 import { normEmail } from "@/lib/auth/studio";
-import type { TemplateId } from "@/lib/types";
+import type { Plan, TemplateId } from "@/lib/types";
 import { TEMPLATES } from "@/lib/site-defaults";
+import { isPlan, PLANS } from "@/lib/plans";
 
 const EDITABLE = ["registeredName", "brandName", "contactNumber", "email", "logoUrl", "location", "mapsLink"] as const;
 const notFound = () => NextResponse.json({ error: "This sign-up link isn't valid any more." }, { status: 404 });
@@ -26,7 +27,7 @@ export async function PATCH(req: Request, { params }: { params: { key: string } 
   for (const k of EDITABLE) if (typeof body[k] === "string") t[k] = body[k].replace(/<[^>]*>/g, "").trim().slice(0, 300);
   t.email = normEmail(t.email);
   if (t.logoUrl && !/^https:\/\//i.test(t.logoUrl)) t.logoUrl = ""; // https images only
-  if (body.plan === "core" || body.plan === "ai") t.plan = body.plan;
+  if (isPlan(body.plan) && PLANS[body.plan as Plan].sold) t.plan = body.plan as Plan;
   if (typeof body.dantyaInterest === "boolean") t.dantyaInterest = body.dantyaInterest;
   if (["classic", "modern", "warm"].includes(body.template) && body.template !== t.site.draft.template) {
     t.site.draft.template = body.template as TemplateId;

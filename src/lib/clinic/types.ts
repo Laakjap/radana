@@ -56,6 +56,43 @@ export interface Appointment {
   createdAt: string;
 }
 
+export interface VisitNotes {
+  complaint: string;
+  findings: string;
+  xray: string;
+  diagnosis: string;
+  doneToday: string;
+  medicines: string;
+  advice: string;
+}
+export const NOTE_FIELDS: (keyof VisitNotes)[] = ["complaint", "findings", "xray", "diagnosis", "doneToday", "medicines", "advice"];
+
+export interface ToothNote { tooth: string; note: string } // FDI numbering, "36"
+export interface VisitItem { priceItemId: string; name: string; pricePaise: number; taxPct: number; qty: number; tooth: string }
+export interface NextVisit { inDays: number; minutes: number; withSameDoctor: boolean; reason: string }
+
+export interface Visit {
+  id: string;
+  tenantId: string;
+  appointmentId: string;
+  patientId: string;
+  doctorLoginId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  status: "draft" | "signed";
+  signedAt: string | null;
+  notes: VisitNotes;
+  teeth: ToothNote[];
+  items: VisitItem[]; // treatment done today, from the price list; billed by reception
+  plan: string; // treatment planned ahead
+  nextVisit: NextVisit | null;
+  deskNote: string; // the doctor's note for reception (no clinical detail)
+  transcript: string; // AI notes only; cleared when signed
+  aiUsed: boolean;
+  sentAt: string | null; // sent to reception
+  deskDoneAt: string | null; // reception finished with it (billing, next visit)
+}
+
 export interface ClinicStore {
   listChairs(tenantId: string): Promise<Chair[]>;
   addChair(c: Omit<Chair, "id">): Promise<Chair>;
@@ -79,4 +116,16 @@ export interface ClinicStore {
   /** Appointments starting in [fromIso, toIso), ordered by start. */
   listAppointments(tenantId: string, fromIso: string, toIso: string): Promise<Appointment[]>;
   listPatientAppointments(patientId: string): Promise<Appointment[]>;
+
+  addVisit(v: Omit<Visit, "id" | "createdAt" | "updatedAt">): Promise<Visit>;
+  getVisit(id: string): Promise<Visit | null>;
+  getVisitByAppointment(appointmentId: string): Promise<Visit | null>;
+  updateVisit(id: string, patch: Partial<Omit<Visit, "id" | "tenantId" | "appointmentId" | "patientId" | "createdAt" | "updatedAt">>): Promise<Visit>;
+  listPatientVisits(patientId: string): Promise<Visit[]>;
+  /** Visits sent to reception in [fromIso, toIso), newest first. */
+  listSentVisits(tenantId: string, fromIso: string, toIso: string): Promise<Visit[]>;
+
+  /** Adds one to a per-clinic counter (e.g. AI notes this month) and returns the new value. */
+  bumpCounter(tenantId: string, name: string): Promise<number>;
+  getCounter(tenantId: string, name: string): Promise<number>;
 }

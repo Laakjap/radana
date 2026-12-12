@@ -115,6 +115,21 @@ Adds "Write with AI" / "Improve with AI" buttons to the headline, About, doctor 
 
 Only the clinic's public website details are sent (name, area, doctors' names and qualifications, services, hours, and the text being improved). Never patient data. Each clinic can use it 40 times a day.
 
+## AI notes for doctors (Sarvam + Anthropic)
+The doctor's visit screen can record the consultation (only after the patient agrees) and draft the visit notes. It needs both keys; until then the screen says AI notes aren't switched on and doctors type notes as normal.
+
+1. Go to **dashboard.sarvam.ai**, sign in, add credits, and create an API key named `radana-prod`.
+2. Vercel → radana → Settings → Environment Variables → add `SARVAM_API_KEY`, **Secret**, **Production** only.
+3. `ANTHROPIC_API_KEY` from the section above must also be set. Redeploy.
+
+| Name | What it is | Where you get it | Secret? |
+|---|---|---|---|
+| `SARVAM_API_KEY` | Turns consult audio into English text (Sarvam, India) | dashboard.sarvam.ai → API keys | **Secret** |
+| `SARVAM_STT_MODEL` | Optional. Speech model (default `saaras:v4`) | Type it | No |
+| `ANTHROPIC_NOTES_MODEL` | Optional. Model that writes the notes (default: `ANTHROPIC_MODEL`, else `claude-haiku-5-5`) | Type it | No |
+
+What is sent: the audio, in pieces of 25 seconds, to Sarvam (India), which returns text; the audio is not stored by Radana. The text, the visit reason and the patient's medical alerts go to Anthropic (USA) to draft the notes; the patient's name and phone are never sent. The transcript is deleted when the doctor signs. Limits: 200 AI-drafted visits a month on Clinic, 600 on Clinic Pro.
+
 ## Check after deploying
 1. **radana.in** loads, and the footer links open Privacy and Terms.
 2. **radana.in/ops**: sign in works.

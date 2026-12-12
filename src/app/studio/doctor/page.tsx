@@ -2,7 +2,6 @@ import { clinicAbilityPage } from "@/lib/clinic/page";
 import { dayView, STATUS_LABEL } from "@/lib/clinic/desk";
 import { clock, dayLabel } from "@/lib/clinic/time";
 import Shell from "@/components/clinic/Shell";
-import StatusButtons from "@/components/clinic/StatusButtons";
 import AutoRefresh from "@/components/clinic/AutoRefresh";
 import StudioMessage from "@/components/studio/Message";
 
@@ -10,7 +9,7 @@ export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false }, title: "My list · Radana Clinic" };
 
 // The doctor's day: their own patients (plus anyone booked with "any doctor").
-// Visit notes with AI and "send to reception" come in part B (docs/CLINIC-V1-PLAN.md).
+// "Call to chair" opens the visit screen (notes, AI notes, send to reception).
 export default async function DoctorToday() {
   const { ctx, error, canSwitch } = await clinicAbilityPage("clinical");
   if (!ctx) return <StudioMessage title="Not available">{error}</StudioMessage>;
@@ -38,8 +37,9 @@ export default async function DoctorToday() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {a.patient && <a className="btn-ghost" href={`/studio/patients/${a.patient.id}`}>Record</a>}
-                {(a.status === "checked_in" || a.status === "booked") && <StatusButtons id={a.id} actions={[["in_chair", "Call to chair", "primary"]]} />}
-                {a.status === "in_chair" && <StatusButtons id={a.id} actions={[["done", "Finish visit", "primary"]]} />}
+                {(a.status === "checked_in" || a.status === "booked") && <a className="btn-primary" href={`/studio/visit/${a.id}`}>Call to chair</a>}
+                {a.status === "in_chair" && <a className="btn-primary" href={`/studio/visit/${a.id}`}>Open visit</a>}
+                {a.status === "done" && <a className="btn-ghost" href={`/studio/visit/${a.id}`}>Notes</a>}
               </div>
             </div>
           ))}

@@ -9,6 +9,13 @@ export type Appt = {
   status: "booked" | "checked_in" | "in_chair" | "done" | "no_show" | "cancelled"; source: string; checkedInAt: string | null;
   patient: { id: string; code: string; name: string; phone: string; medicalAlerts: string } | null;
 };
+export type Handoff = {
+  id: string; sentAt: string; doctor: string; doctorLoginId: string | null; deskNote: string; total: string;
+  items: { name: string; qty: number; tooth: string; rupees: string }[];
+  nextVisit: { inDays: number; minutes: number; withSameDoctor: boolean; reason: string } | null;
+  nextDate: string | null;
+  patient: { id: string; code: string; name: string; phone: string } | null;
+};
 export type Req = { id: string; name: string; phone: string; need: string; when: string; source: string; at: string };
 type Chair = { id: string; name: string };
 type Doctor = { loginId: string; name: string };
@@ -30,11 +37,11 @@ const wa = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`;
 
 export default function TodayClient(p: {
   date: string; today: string; label: string; prev: string; next: string;
-  chairs: Chair[]; doctors: Doctor[]; appts: Appt[]; requests: Req[];
+  chairs: Chair[]; doctors: Doctor[]; appts: Appt[]; requests: Req[]; handoffs: Handoff[];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<Appt | null>(null);
-  const [booking, setBooking] = useState<null | { walkIn?: boolean; request?: Req; time?: string; chairId?: string }>(null);
+  const [booking, setBooking] = useState<null | BookStart>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -110,6 +117,25 @@ export default function TodayClient(p: {
         </section>
 
         <div className="flex w-full flex-col gap-4 xl:w-80 xl:shrink-0">
+          {p.handoffs.length > 0 && (
+            <section className="card flex flex-col gap-3 border-2 border-gold-light p-4">
+              <h2 className="text-base font-semibold">From doctors <span className="pill ml-1 bg-gold-tint text-gold-text">{p.handoffs.length}</span></h2>
+              {p.handoffs.map((h) => (
+                <div key={h.id} className="flex flex-col gap-1.5 border-t border-line-soft pt-2 text-sm">
+                  <div className="flex justify-between gap-2"><strong>{h.patient?.name} <span className="font-normal text-muted">{h.patient?.code}</span></strong><span className="text-xs text-muted">{h.doctor}</span></div>
+                  {h.items.length > 0 && <ul className="text-body">{h.items.map((i, k) => <li key={k} className="flex justify-between gap-2"><span>{i.name}{i.tooth ? ` · ${i.tooth}` : ""}{i.qty > 1 ? ` × ${i.qty}` : ""}</span><span className="tabular-nums">{i.rupees}</span></li>)}</ul>}
+                  {h.items.length > 0 && <div className="flex justify-between font-semibold"><span>Total</span><span className="tabular-nums">{h.total}</span></div>}
+                  {h.nextVisit && <span className="text-body">Next: {h.nextVisit.reason || "visit"} in {h.nextVisit.inDays} days, {h.nextVisit.minutes} min{h.nextVisit.withSameDoctor ? `, ${h.doctor}` : ""}</span>}
+                  {h.deskNote && <span className="rounded-lg bg-paper-soft px-2 py-1 text-body">Note: {h.deskNote}</span>}
+                  <div className="flex flex-wrap gap-2">
+                    {h.nextVisit && h.patient && <button className="btn-primary px-3 py-2" onClick={() => setBooking({ patient: h.patient!, prefill: { date: h.nextDate ?? p.date, minutes: String(h.nextVisit!.minutes), doctorLoginId: h.nextVisit!.withSameDoctor ? h.doctorLoginId ?? "" : "", reason: h.nextVisit!.reason } })}>Book next visit</button>}
+                    <button className="btn-ghost px-3 py-2" disabled={busy} onClick={() => act(`/api/studio/clinic/visits/${h.id}/desk-done`, "POST", {})}>Done</button>
+                  </div>
+                </div>
+              ))}
+              <p className="text-xs text-muted">Payments and receipts arrive with billing. Until then, take payment as you do today and press Done.</p>
+            </section>
+          )}
           <section className="card flex flex-col gap-2 p-4">
             <h2 className="text-base font-semibold">Waiting room</h2>
             {waiting.length === 0 && <p className="text-sm text-muted">Nobody waiting.</p>}
@@ -220,15 +246,21 @@ function ApptPanel({ a, chairs, doctors, busy, err, onClose, act }: { a: Appt; c
 }
 
 type Found = { id: string; code: string; name: string; phone: string; age: number | null; gender: string };
+type BookStart = {
+  walkIn?: boolean; request?: Req; time?: string; chairId?: string;
+  patient?: { id: string; code: string; name: string; phone: string };
+  prefill?: { date: string; minutes: string; doctorLoginId: string; reason: string };
+};
 
-function BookDialog({ date, chairs, doctors, start, onClose, onDone }: { date: string; chairs: Chair[]; doctors: Doctor[]; start: { walkIn?: boolean; request?: Req; time?: string; chairId?: string }; onClose: () => void; onDone: () => void }) {
+function BookDialog({ date, chairs, doctors, start, onClose, onDone }: { date: string; chairs: Chair[]; doctors: Doctor[]; start: BookStart; onClose: () => void; onDone: () => void }) {
   const r = start.request;
   const [q, setQ] = useState(r?.phone.replace("+91", "") ?? "");
   const [found, setFound] = useState<Found[]>([]);
-  const [picked, setPicked] = useState<Found | null>(null);
+  const [picked, setPicked] = useState<Found | null>(start.patient ? { ...start.patient, age: null, gender: "" } : null);
   const [isNew, setIsNew] = useState(false);
   const [np, setNp] = useState({ name: r?.name ?? "", phone: r?.phone.replace("+91", "") ?? "", age: "", gender: "", medicalAlerts: "" });
-  const [v, setV] = useState({ date, time: start.time ?? "10:00", minutes: "30", chairId: start.chairId ?? "", doctorLoginId: "", reason: r?.need ?? "" });
+  const pf = start.prefill;
+  const [v, setV] = useState({ date: pf?.date ?? date, time: start.time ?? "10:00", minutes: pf?.minutes ?? "30", chairId: start.chairId ?? "", doctorLoginId: pf?.doctorLoginId ?? "", reason: pf?.reason ?? r?.need ?? "" });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 

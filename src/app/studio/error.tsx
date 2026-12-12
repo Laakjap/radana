@@ -13,7 +13,7 @@ export default function StudioError({ error, reset }: { error: Error & { digest?
     <main className="flex min-h-screen items-center justify-center bg-paper px-6">
       <div className="card flex max-w-md flex-col gap-4 p-6 text-center">
         <h1 className="font-serif text-2xl">This page didn&apos;t load</h1>
-        <p className="text-body">Radana couldn&apos;t reach its database in time. Nothing you saved is lost. Try again in a minute; if it keeps happening, tell Radana{error.digest ? ` (code ${error.digest})` : ""}.</p>
+        <p className="text-body">Something went wrong while loading this page. Nothing you saved is lost. Try again in a minute; if it keeps happening, tell Radana{error.digest ? ` (code ${error.digest})` : ""}.</p>
         <div className="flex justify-center gap-2">
           <button className="btn-primary" disabled={pending} onClick={retry}>{pending ? "Trying…" : "Try again"}</button>
           <a className="btn-ghost" href="/studio">Back to sign in</a>

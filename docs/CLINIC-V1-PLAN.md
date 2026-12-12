@@ -109,3 +109,5 @@ What changed (PR "hardening"):
 - Test: the System check's table list must match every `create table` in the migrations, so a new table can't be forgotten.
 
 Rule from now on: after every deploy and every SQL change, open Ops → Settings → Run check. All ticks before clinics use it.
+- Follow-up (PR "clinic page check"): the System check also opens every live clinic's Studio pages for real, read-only, as its owner (overview, Today, requests, From doctors, patients, bills, team, chairs, prices) and names any page that fails, with its error. The error card no longer blames the database for every failure.
+- Diagnosis on 12 Dec 14:52: Supabase CPU 3%, disk 15%, 7/60 connections, nothing stuck, no locks; Ops System check all green (database 10 ms). So the 13:24 outage was temporary and database-wide (login also timed out); the cause wasn't visible after it cleared. The query timeout (20 s) is verified to cancel the query on the server too.

@@ -32,3 +32,26 @@ describe("system check", () => {
     expect(c.find((x) => x.name === "SARVAM_API_KEY")).toMatchObject({ ok: false, required: false });
   });
 });
+
+describe("clinic page check", () => {
+  it("runs every Studio loader for each live clinic and names the failing one", async () => {
+    const { clinicPageChecks } = await import("@/lib/clinic-check");
+    const { approvedClinic } = await import("./helpers");
+    const admin = await import("@/lib/admin");
+    const c = await approvedClinic("Check Dental");
+    await admin.savePlan(c.tenant.id, "clinic", "none", { website: true, tool: true, voice: false });
+    const site = await approvedClinic("Site Only Dental");
+    let r = await clinicPageChecks();
+    const mine = r.find((x) => x.name === "Clinic: Check Dental")!;
+    expect(mine).toMatchObject({ ok: true, required: true });
+    expect(mine.detail).toMatch(/All Studio pages load/);
+    expect(r.find((x) => x.name === "Clinic: Site Only Dental")).toMatchObject({ ok: true, required: false });
+    // A broken loader is named, with its error, and fails the check.
+    const { store } = await import("@/lib/store");
+    const orig = store.clinic.searchPatients;
+    store.clinic.searchPatients = async () => { throw new Error("boom"); };
+    try { r = await clinicPageChecks(); } finally { store.clinic.searchPatients = orig; }
+    expect(r.find((x) => x.name === "Clinic: Check Dental")).toMatchObject({ ok: false, detail: "Patients: boom" });
+    void site;
+  });
+});

@@ -30,5 +30,10 @@ export async function runChecks(): Promise<{ checks: Check[]; ok: boolean; ms: n
     try { checks.push(...(await db._health())); } catch (e) { checks.push({ name: "Database", ok: false, required: true, detail: `Can't reach it: ${(e as Error).message.slice(0, 200)}` }); }
   } else checks.push({ name: "Database", ok: true, required: true, detail: "In-memory store (development)" });
   checks.push(...keyChecks());
+  // Every live clinic's Studio pages, run for real (read-only).
+  try {
+    const { clinicPageChecks } = await import("./clinic-check");
+    checks.push(...(await clinicPageChecks()));
+  } catch (e) { checks.push({ name: "Clinic pages", ok: false, required: true, detail: `Check couldn't run: ${(e as Error).message.slice(0, 200)}` }); }
   return { checks, ok: checks.every((c) => c.ok || !c.required), ms: Date.now() - t0 };
 }

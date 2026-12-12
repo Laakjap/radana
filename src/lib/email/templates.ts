@@ -22,6 +22,11 @@ export const TEMPLATES: Record<string, T> = {
     subject: (d) => `${d.clinic} added you to Radana`,
     text: (d, s) => `${d.clinic} added you to Radana Clinic as ${d.role}. Use this link to choose your password. It works once and expires in 7 days:\n\n${s.link}\n\nThen sign in at the same address with this email.`,
   },
+  ops_lead: {
+    keys: ["clinic"],
+    subject: (d) => `New lead from the radana.in chat: ${d.clinic}`,
+    text: (d) => `${d.clinic} left a number in the radana.in chat. See Ops → Leads to call them.`,
+  },
   ops_onboarding_submitted: {
     keys: ["clinic"],
     subject: (d) => `${d.clinic}: onboarding submitted`,

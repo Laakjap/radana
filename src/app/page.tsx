@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { PLANS, inr, AI_RECEPTIONIST, CUSTOM_WEBSITE_INR, SETUP_FEE_INR } from "@/lib/plans";
 import DantyaDemo from "@/components/marketing/DantyaDemo";
+import DemoTour from "@/components/marketing/DemoTour";
+import ToothChat from "@/components/marketing/ToothChat";
 import { Wordmark } from "@/components/marketing/Brand";
 
 // PRD F1: 4 modules live in v1, 5 coming soon.
@@ -43,7 +45,7 @@ const COMPARE = [
   ["Checked by a person before going live", "-", "No", "Sometimes", "Every change"],
   ["Booking requests from the site", "-", "With add-ons", "Varies", "Built in, emailed to you at once"],
   ["Search-ready pages for dentists", "-", "Generic", "Varies", "Dentist markup, sitemap, local pages"],
-  ["Monthly SEO check and report", "No", "No", "Extra cost", "On the Growth care plan"],
+  ["Monthly SEO check and report", "No", "No", "Extra cost", "On Clinic Pro"],
 ];
 
 const PRICE_CARDS: { plan: "website" | "clinic" | "clinic_pro"; points: string[] }[] = [
@@ -73,7 +75,7 @@ export default function Home() {
         <header className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-8">
           <Wordmark dark />
           <nav className="flex flex-wrap gap-6 text-[15px]">
-            {[["#inside", "What's inside"], ["#websites", "Websites"], ["#dantya", "AI receptionist"], ["#pricing", "Pricing"], ["#faq", "FAQ"]].map(([h, l]) => (
+            {[["#inside", "What's inside"], ["#demo", "See how it works"], ["#websites", "Websites"], ["#pricing", "Pricing"], ["#faq", "FAQ"]].map(([h, l]) => (
               <a key={h} href={h} className="text-[#E9EAEA] no-underline hover:text-gold-light">{l}</a>
             ))}
           </nav>
@@ -305,6 +307,18 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Clickable demo */}
+      <section id="demo" className="border-y border-line bg-white">
+        <div className="mx-auto flex max-w-[1240px] flex-col gap-7 px-6 py-20 sm:px-8">
+          <div className="flex flex-col gap-2">
+            <span className="text-xs font-bold tracking-[0.1em] text-gold-text">SEE HOW IT WORKS</span>
+            <h2 className="font-serif text-4xl tracking-tight sm:text-[46px]">One patient, start to finish</h2>
+            <p className="max-w-2xl text-[17px] leading-relaxed text-body">Click through a visit at a sample clinic: from the booking to the owner&apos;s numbers.</p>
+          </div>
+          <DemoTour />
+        </div>
+      </section>
+
       {/* Pricing (v2, 12 Dec 2026; numbers from src/lib/plans.ts) */}
       <section id="pricing" className="mx-auto flex max-w-[1240px] flex-col gap-7 px-6 py-24 sm:px-8">
         <div className="flex flex-col gap-2">
@@ -368,6 +382,7 @@ export default function Home() {
           </span>
         </footer>
       </section>
+      <ToothChat />
     </main>
   );
 }

@@ -5,7 +5,7 @@ import { store } from "@/lib/store";
  * Sent by the app at the moment of the action, so each submit sends exactly one email.
  * Ops emails carry the clinic name and the action only, never patient details.
  */
-export async function notifyOps(template: "ops_onboarding_submitted" | "ops_site_submitted", data: { clinic: string }) {
+export async function notifyOps(template: "ops_onboarding_submitted" | "ops_site_submitted" | "ops_lead", data: Record<string, string>) {
   const to = process.env.OPS_EMAIL;
   if (!to) return;
   try {

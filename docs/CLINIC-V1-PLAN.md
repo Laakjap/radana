@@ -26,7 +26,7 @@ Pricing and margins: the "Pricing v2" section of the pilot plan doc.
 | B | Doctor screen: in-chair view, AI notes (record with consent, Sarvam speech-to-text, Claude drafts notes by tooth, doctor signs), treatment done from the price list, plan ahead, next visit, "Send to reception"; reception's "From doctors" panel with "Book next visit"; notes on the patient record for doctors and owner only | Built (PR "Radana Clinic part B") |
 | C | Billing: bill from the doctor's handoff or at the desk, price change per bill, discount (before tax), UPI / card / cash / other, part payments and dues, receipt link for the patient, WhatsApp receipt and appointment reminder, Bills and dues page, owner-only cancel | Built (PR "Radana Clinic part C") |
 | D | Owner overview (owners land here): collected and billed, dues, seen, new patients, walk-ins, no-show rate, by doctor (seen, no-shows, billed, notes signed), where patients came from, plan use (chairs, AI notes), recent activity; today, last 7 days, this month | Built (PR "Radana Clinic part D") |
-| E | Ops "Build with AI": chat-built custom websites, versions v1–v3 with a change counter, clinic review link, ad-rule check, publish | Planned |
+| E | Ops "Build with AI": brief, chat-built versions, round counter (first design free, 3 rounds, extra rounds ₹2,500 with a tick), desktop/phone preview, private review link where the clinic approves or asks for changes, ad-rule check before publishing, publish and take down | Built (PR "Build with AI") |
 | F | Pricing v2 on radana.in, onboarding and Ops; plan field with Clinic / Clinic Pro; terms accepted at sign-up; clickable demo; tooth chatbot | Planned |
 
 ## Part A details
@@ -64,6 +64,15 @@ Pricing and margins: the "Pricing v2" section of the pilot plan doc.
 - Recent activity reads the activity log, which never holds patient names (patient codes only); sign-ins are hidden from this list.
 - WhatsApp use isn't counted yet: messages go from the clinic's own WhatsApp until the Business API is added.
 - Tests: tests/clinic-owner.test.ts. No new tables.
+
+## Part E details
+
+- Ops → Build with AI → pick a clinic → write the brief → Build. Each answer from Claude (default `claude-sonnet-5-5`, `ANTHROPIC_BUILD_MODEL` to change) is a new version.
+- The HTML is cleaned before it's stored: no scripts, frames, forms, inputs, event handlers, javascript: links, @import or outside images; CSS stays scoped under `.rc`. The clinic's real booking form is placed where the design marks `data-radana-booking`.
+- Only the clinic's public website facts go to the AI (name, address, hours, doctors, treatments, FAQs, consented stories, photo addresses), never patient data.
+- Publishing needs the standard site live first (it carries SEO and booking settings) and refuses advertising-rule words. The live custom design replaces the template on the home page; "Take down" brings the template back.
+- New tables: custom_sites, custom_site_versions (migration 20261215000000_custom_sites.sql). Tests: tests/custom-sites.test.ts.
+- Not yet: multi-page custom sites (one long page today), the clinic uploading photos from the review page, an invoice for the ₹15,000 from Radana.
 
 ## Open items
 

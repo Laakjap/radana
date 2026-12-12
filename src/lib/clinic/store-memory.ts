@@ -1,6 +1,6 @@
 // In-memory Radana Clinic store: same rules as the Postgres tables (patient codes
 // per clinic, phone format), so tests behave like production.
-import type { ClinicStore, Chair, PriceItem, Patient, Appointment, Visit, Invoice, Payment } from "./types";
+import type { ClinicStore, Chair, PriceItem, Patient, Appointment, Visit, Invoice, Payment, CustomSite, CustomVersion } from "./types";
 
 export interface ClinicDB {
   chairs: Chair[];
@@ -10,17 +10,19 @@ export interface ClinicDB {
   visits: Visit[];
   invoices: Invoice[];
   payments: Payment[];
+  customSites: CustomSite[];
+  customVersions: CustomVersion[];
   patientSeq: Record<string, number>;
   counters: Record<string, number>;
 }
 
-export const emptyClinicDB = (): ClinicDB => ({ chairs: [], prices: [], patients: [], appointments: [], visits: [], invoices: [], payments: [], patientSeq: {}, counters: {} });
+export const emptyClinicDB = (): ClinicDB => ({ chairs: [], prices: [], patients: [], appointments: [], visits: [], invoices: [], payments: [], customSites: [], customVersions: [], patientSeq: {}, counters: {} });
 
 const clone = <T>(x: T): T => structuredClone(x);
 const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
 
 export function memoryClinicStore(getDb: () => ClinicDB, save: () => void, nextId: (key: string) => string): ClinicStore {
-  const db = () => { const d = getDb(); d.visits ??= []; d.counters ??= {}; d.invoices ??= []; d.payments ??= []; return d; };
+  const db = () => { const d = getDb(); d.visits ??= []; d.counters ??= {}; d.invoices ??= []; d.payments ??= []; d.customSites ??= []; d.customVersions ??= []; return d; };
   function patch<T extends { id: string }>(list: T[], id: string, p: object): T {
     const i = list.findIndex((x) => x.id === id);
     if (i < 0) throw new Error("NOT_FOUND");
@@ -152,6 +154,27 @@ export function memoryClinicStore(getDb: () => ClinicDB, save: () => void, nextI
       const from = Date.parse(fromIso), to = Date.parse(toIso);
       return clone(db().payments.filter((x) => x.tenantId === tenantId && Date.parse(x.at) >= from && Date.parse(x.at) < to));
     },
+
+    async getCustomSite(tenantId) { const c = db().customSites.find((x) => x.tenantId === tenantId); return c ? clone(c) : null; },
+    async getCustomSiteByReviewHash(hash) { const c = db().customSites.find((x) => hash && x.reviewHash === hash); return c ? clone(c) : null; },
+    async createCustomSite(c) {
+      if (db().customSites.some((x) => x.tenantId === c.tenantId)) throw new Error("duplicate custom site");
+      const t = new Date().toISOString();
+      const r: CustomSite = { id: nextId("CST"), tenantId: c.tenantId, brief: c.brief, createdAt: t, updatedAt: t, status: "building", roundsIncluded: 3, roundsUsed: 0, extraRounds: 0, reviewHash: null, messages: [], publishedVersion: null, publishedHtml: null, publishedAt: null };
+      db().customSites.push(r);
+      save();
+      return clone(r);
+    },
+    async updateCustomSite(id, p) { return patch(db().customSites, id, { ...clone(p), updatedAt: new Date().toISOString() }); },
+    async addCustomVersion(v) {
+      if (db().customVersions.some((x) => x.projectId === v.projectId && x.n === v.n)) throw new Error("duplicate version");
+      const r: CustomVersion = { ...v, id: nextId("CSV"), createdAt: new Date().toISOString() };
+      db().customVersions.push(r);
+      save();
+      return clone(r);
+    },
+    async listCustomVersions(projectId) { return clone(db().customVersions.filter((x) => x.projectId === projectId).sort((a, b) => a.n - b.n)); },
+    async listCustomSites() { return clone([...db().customSites].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))); },
 
     async bumpCounter(tenantId, name) { const k = `${tenantId}:${name}`; db().counters[k] = (db().counters[k] || 0) + 1; save(); return db().counters[k]; },
     async getCounter(tenantId, name) { return db().counters[`${tenantId}:${name}`] || 0; },

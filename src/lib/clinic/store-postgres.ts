@@ -1,6 +1,6 @@
 // Radana Clinic tables on Supabase Postgres (Mumbai). Same behaviour as the memory store.
 import type postgres from "postgres";
-import type { ClinicStore, Chair, PriceItem, Patient, Appointment, Visit, VisitNotes, Invoice, Payment } from "./types";
+import type { ClinicStore, Chair, PriceItem, Patient, Appointment, Visit, VisitNotes, Invoice, Payment, CustomSite, CustomVersion } from "./types";
 
 type Sql = ReturnType<typeof postgres>;
 type Row = Record<string, unknown>;
@@ -44,6 +44,18 @@ const toPayment = (r: Row): Payment => ({
   id: str(r.id), tenantId: str(r.clinic_id), invoiceId: str(r.invoice_id), at: iso(r.at) ?? "", amountPaise: Number(r.amount_paise),
   method: str(r.method) as Payment["method"], reference: str(r.reference), takenBy: str(r.taken_by),
 });
+
+const toCustom = (r: Row): CustomSite => ({
+  id: str(r.id), tenantId: str(r.clinic_id), createdAt: iso(r.created_at) ?? "", updatedAt: iso(r.updated_at) ?? "", brief: str(r.brief),
+  status: str(r.status) as CustomSite["status"], roundsIncluded: Number(r.rounds_included), roundsUsed: Number(r.rounds_used), extraRounds: Number(r.extra_rounds),
+  reviewHash: (r.review_hash as string) ?? null, messages: (r.messages as CustomSite["messages"]) ?? [], publishedVersion: r.published_version == null ? null : Number(r.published_version),
+  publishedHtml: (r.published_html as string) ?? null, publishedAt: iso(r.published_at),
+});
+const toCustomVersion = (r: Row): CustomVersion => ({ id: str(r.id), projectId: str(r.project_id), n: Number(r.n), html: str(r.html), note: str(r.note), createdAt: iso(r.created_at) ?? "" });
+const CUSTOM: Record<string, string> = {
+  brief: "brief", status: "status", roundsIncluded: "rounds_included", roundsUsed: "rounds_used", extraRounds: "extra_rounds", reviewHash: "review_hash",
+  messages: "messages", publishedVersion: "published_version", publishedHtml: "published_html", publishedAt: "published_at",
+};
 
 const CHAIR: Record<string, string> = { name: "name", position: "position", active: "active" };
 const PRICE: Record<string, string> = { name: "name", category: "category", pricePaise: "price_paise", taxPct: "tax_pct", active: "active" };
@@ -193,6 +205,21 @@ export function postgresClinicStore(sql: Sql): ClinicStore {
     async listPaymentsBetween(tenantId, fromIso, toIso) {
       return (await sql`select * from radana.payments where clinic_id = ${tenantId} and at >= ${fromIso} and at < ${toIso} order by at`).map(toPayment);
     },
+
+    async getCustomSite(tenantId) { const [r] = await sql`select * from radana.custom_sites where clinic_id = ${tenantId}`; return r ? toCustom(r) : null; },
+    async getCustomSiteByReviewHash(hash) { if (!hash) return null; const [r] = await sql`select * from radana.custom_sites where review_hash = ${hash}`; return r ? toCustom(r) : null; },
+    async createCustomSite(c) { const [r] = await sql`insert into radana.custom_sites ${sql({ clinic_id: c.tenantId, brief: c.brief })} returning *`; return toCustom(r); },
+    async updateCustomSite(id, p) {
+      const c = cols(p as Record<string, unknown>, CUSTOM);
+      if (c.messages !== undefined) c.messages = sql.json(c.messages as Parameters<typeof sql.json>[0]);
+      return upd("custom_sites", id, c, toCustom);
+    },
+    async addCustomVersion(v) {
+      const [r] = await sql`insert into radana.custom_site_versions ${sql({ project_id: v.projectId, n: v.n, html: v.html, note: v.note })} returning *`;
+      return toCustomVersion(r);
+    },
+    async listCustomVersions(projectId) { return (await sql`select * from radana.custom_site_versions where project_id = ${projectId} order by n`).map(toCustomVersion); },
+    async listCustomSites() { return (await sql`select * from radana.custom_sites order by updated_at desc`).map(toCustom); },
 
     async bumpCounter(tenantId, name) {
       const [r] = await sql`insert into radana.clinic_counters (clinic_id, name, value) values (${tenantId}, ${name}, 1)

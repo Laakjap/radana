@@ -13,6 +13,7 @@ export interface ResolvedSite {
   isPreview: boolean;
   isDemo: boolean;
   canonicalBase: string;
+  customHtml?: string | null; // a live custom design (Build with AI), shown instead of the template
 }
 
 export async function findTenantByKey(key: string) {
@@ -41,7 +42,8 @@ function cachedLive(k: string) {
     async () => {
       const t = await findTenantByKey(k);
       if (!t || !isLive(t)) return null;
-      return { tenant: t, content: withVoiceRule(t.site.published!, t.modules.voice), canonicalBase: canonicalBase(t) };
+      const { liveCustomHtml } = await import("./custom-sites");
+      return { tenant: t, content: withVoiceRule(t.site.published!, t.modules.voice), canonicalBase: canonicalBase(t), customHtml: await liveCustomHtml(t.id) };
     },
     ["live-site", k],
     { tags: [siteTag(k), HOSTS_TAG], revalidate: 3600 },
@@ -66,7 +68,7 @@ export async function resolveSite(key: string, previewToken?: string): Promise<R
   }
   const live = await cachedLive(k);
   if (!live) return null;
-  return { tenant: live.tenant, content: live.content, siteKey: k, isPreview: false, isDemo: false, canonicalBase: live.canonicalBase };
+  return { tenant: live.tenant, content: live.content, siteKey: k, isPreview: false, isDemo: false, canonicalBase: live.canonicalBase, customHtml: live.customHtml ?? null };
 }
 
 // schema.org Dentist markup so Google understands the clinic.

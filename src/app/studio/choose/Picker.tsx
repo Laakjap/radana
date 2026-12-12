@@ -9,7 +9,7 @@ export default function Picker({ clinics }: { clinics: { id: string; name: strin
     setErr("");
     const res = await fetch("/api/studio/select", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ tenantId: id }) });
     if (!res.ok) return setErr((await res.json().catch(() => ({}))).error || "Couldn't open that clinic.");
-    router.push("/studio/site");
+    router.push("/studio/home");
     router.refresh();
   }
   return (

@@ -12,6 +12,7 @@ import type {
 import { DuplicateError } from "./errors";
 import { normHost } from "../hosts";
 import { sendSmtp } from "../email/smtp";
+import { postgresClinicStore } from "../clinic/store-postgres";
 
 type Sql = ReturnType<typeof postgres>;
 type Row = Record<string, unknown>;
@@ -145,6 +146,7 @@ export function postgresStore(url = process.env.DATABASE_URL || ""): Store & { p
   }
 
   const store: Store = {
+    clinic: postgresClinicStore(sql),
     async listTenants(f: TenantFilter = {}) {
       const ws = f.search ? words(f.search) : [];
       const rows = await sql`${TENANT_SELECT()} where true

@@ -10,6 +10,7 @@ import type {
   Tenant, BookingRequest, AuditEntry, Login, Membership, StudioLink, SiteVersion, CareCheck, SubdomainHold,
 } from "../types";
 import { normHost } from "../hosts";
+import { emptyClinicDB, memoryClinicStore, type ClinicDB } from "../clinic/store-memory";
 
 interface DB {
   seq: Record<string, number>;
@@ -26,6 +27,7 @@ interface DB {
   rate: Record<string, number>;
   state: Record<string, unknown>;
   outbox: { template: string; to: string; data: Record<string, string>; at: string }[];
+  clinic: ClinicDB;
 }
 
 const DEFAULT_RESERVED = [
@@ -35,7 +37,7 @@ const DEFAULT_RESERVED = [
 
 const empty = (): DB => ({
   seq: {}, tenants: [], versions: [], bookings: [], audit: [], logins: [], memberships: [], links: [],
-  care: [], holds: [], reserved: [...DEFAULT_RESERVED], rate: {}, state: {}, outbox: [],
+  care: [], holds: [], reserved: [...DEFAULT_RESERVED], rate: {}, state: {}, outbox: [], clinic: emptyClinicDB(),
 });
 
 export { DuplicateError };
@@ -68,6 +70,7 @@ export function memoryStore(opts: { persist?: boolean } = {}): Store {
   }
 
   const store: Store = {
+    clinic: memoryClinicStore(() => (db.clinic ??= emptyClinicDB()), save, nextId),
     async listTenants(f: TenantFilter = {}) {
       let list = db.tenants;
       if (f.status) list = list.filter((t) => t.status === f.status);

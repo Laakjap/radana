@@ -181,7 +181,8 @@ export interface Login {
   lastSignInAt: string | null;
 }
 
-export type MembershipRole = "owner" | "staff";
+// owner: everything; reception: front desk; doctor: own patients and notes; staff: website editing only.
+export type MembershipRole = "owner" | "staff" | "reception" | "doctor";
 
 export interface Membership {
   id: string;

@@ -1,0 +1,85 @@
+// In-memory Radana Clinic store: same rules as the Postgres tables (patient codes
+// per clinic, phone format), so tests behave like production.
+import type { ClinicStore, Chair, PriceItem, Patient, Appointment } from "./types";
+
+export interface ClinicDB {
+  chairs: Chair[];
+  prices: PriceItem[];
+  patients: Patient[];
+  appointments: Appointment[];
+  patientSeq: Record<string, number>;
+}
+
+export const emptyClinicDB = (): ClinicDB => ({ chairs: [], prices: [], patients: [], appointments: [], patientSeq: {} });
+
+const clone = <T>(x: T): T => structuredClone(x);
+const words = (s: string) => s.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+
+export function memoryClinicStore(getDb: () => ClinicDB, save: () => void, nextId: (key: string) => string): ClinicStore {
+  const db = () => getDb();
+  function patch<T extends { id: string }>(list: T[], id: string, p: object): T {
+    const i = list.findIndex((x) => x.id === id);
+    if (i < 0) throw new Error("NOT_FOUND");
+    list[i] = { ...list[i], ...(Object.fromEntries(Object.entries(p).filter(([, v]) => v !== undefined)) as Partial<T>) };
+    save();
+    return clone(list[i]);
+  }
+  return {
+    async listChairs(tenantId) { return clone(db().chairs.filter((c) => c.tenantId === tenantId).sort((a, b) => a.position - b.position)); },
+    async addChair(c) { const r = { ...c, id: nextId("CHR") }; db().chairs.push(r); save(); return clone(r); },
+    async updateChair(id, p) { return patch(db().chairs, id, p); },
+
+    async listPriceItems(tenantId) {
+      return clone(db().prices.filter((p) => p.tenantId === tenantId).sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name)));
+    },
+    async addPriceItem(p) { const r = { ...p, id: nextId("PRC") }; db().prices.push(r); save(); return clone(r); },
+    async updatePriceItem(id, p) { return patch(db().prices, id, p); },
+
+    async addPatient(p) {
+      if (p.phone && !/^\+91[6-9]\d{9}$/.test(p.phone)) throw new Error("bad phone");
+      const n = (db().patientSeq[p.tenantId] = (db().patientSeq[p.tenantId] || 0) + 1);
+      const r: Patient = { ...p, id: nextId("PAT"), code: `P-${String(n).padStart(4, "0")}`, createdAt: new Date().toISOString() };
+      db().patients.push(r);
+      save();
+      return clone(r);
+    },
+    async getPatient(id) { const p = db().patients.find((x) => x.id === id); return p ? clone(p) : null; },
+    async updatePatient(id, p) { return patch(db().patients, id, p); },
+    async searchPatients(tenantId, q) {
+      const mine = db().patients.filter((p) => p.tenantId === tenantId);
+      const s = q.trim();
+      let hits = mine;
+      if (s) {
+        const digits = s.replace(/\D/g, "");
+        const code = s.toUpperCase();
+        const qw = words(s);
+        hits = mine.filter((p) => {
+          if (/^P-?\d+$/i.test(s)) return p.code === `P-${code.replace(/\D/g, "").padStart(4, "0")}`;
+          if (digits.length >= 4 && digits.length === s.replace(/[\s+-]/g, "").length) return p.phone.replace(/\D/g, "").includes(digits);
+          const w = words(p.name);
+          return qw.every((x) => w.some((y) => y.startsWith(x)));
+        });
+      }
+      return clone([...hits].sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id)).slice(0, 50));
+    },
+    async findPatientsByPhone(tenantId, phone) { return clone(db().patients.filter((p) => p.tenantId === tenantId && phone && p.phone === phone)); },
+
+    async addAppointment(a) {
+      const r: Appointment = { ...a, id: nextId("APT"), createdAt: new Date().toISOString() };
+      db().appointments.push(r);
+      save();
+      return clone(r);
+    },
+    async getAppointment(id) { const a = db().appointments.find((x) => x.id === id); return a ? clone(a) : null; },
+    async updateAppointment(id, p) { return patch(db().appointments, id, p); },
+    async listAppointments(tenantId, fromIso, toIso) {
+      const from = Date.parse(fromIso), to = Date.parse(toIso);
+      return clone(db().appointments
+        .filter((a) => a.tenantId === tenantId && Date.parse(a.start) >= from && Date.parse(a.start) < to)
+        .sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.id.localeCompare(b.id)));
+    },
+    async listPatientAppointments(patientId) {
+      return clone(db().appointments.filter((a) => a.patientId === patientId).sort((a, b) => Date.parse(b.start) - Date.parse(a.start)));
+    },
+  };
+}

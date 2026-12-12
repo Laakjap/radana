@@ -1,4 +1,5 @@
 import { store } from "@/lib/store";
+import SystemCheck from "@/components/ops/SystemCheck";
 import OpsShell from "@/components/ops/Shell";
 import { requireOps } from "@/lib/auth/ops";
 import { cleanupHealth } from "@/lib/retention";
@@ -15,6 +16,7 @@ export default async function Settings({ searchParams }: { searchParams: { error
       <div className="flex max-w-3xl flex-col gap-6">
         <h1 className="font-serif text-3xl">Settings</h1>
         {searchParams.error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm text-danger-text">{searchParams.error}</p>}
+        <SystemCheck />
         <section className="card flex flex-col gap-3 p-6">
           <h2 className="font-serif text-xl">Switched on</h2>
           <p className="text-sm text-body">What this deployment can use. Anything off needs a setting in Vercel (see docs/VERCEL-ENV.md), then a redeploy.</p>

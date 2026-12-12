@@ -96,3 +96,16 @@ Pricing and margins: the "Pricing v2" section of the pilot plan doc.
 - Merge the earlier homepage pricing commit or replace it in part F (it never reached main).
 - Legal review of privacy and terms must cover patient records and AI notes before the pilot clinic uses part B.
 - ABDM is out of scope for v1.
+
+## Hardening (after the 12 Dec production timeouts)
+
+What happened: from 13:24 IST on 12 Dec, Supabase queries hit "statement timeout" and Vercel pages hung for 5 minutes before failing. Nothing was stuck by 13:49. Likely cause: the Supabase free plan running out of CPU / disk-IO budget.
+
+What changed (PR "hardening"):
+- Database calls give up fast: 10 s to connect, 15 s waiting for a free connection, 20 s per query. Studio and Ops pages stop at 30 s, not 300 s.
+- Studio and Ops show a clear "This page didn't load" card with Try again (refetches from the server) instead of a blank page or "Application error".
+- Ops → Settings → System check: database speed, all 24 tables and the terms columns, login roles, reading every table, stuck queries (>30 s), data store, every key.
+- `/api/health` (public, no details: ok + ms, 503 when something required fails) for an uptime monitor.
+- Test: the System check's table list must match every `create table` in the migrations, so a new table can't be forgotten.
+
+Rule from now on: after every deploy and every SQL change, open Ops → Settings → Run check. All ticks before clinics use it.

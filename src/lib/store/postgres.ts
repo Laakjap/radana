@@ -13,6 +13,7 @@ import { DuplicateError } from "./errors";
 import { normHost } from "../hosts";
 import { sendSmtp } from "../email/smtp";
 import { postgresClinicStore } from "../clinic/store-postgres";
+import { EXPECTED_TABLES, EXPECTED_COLUMNS, type Check } from "../health-schema";
 
 type Sql = ReturnType<typeof postgres>;
 type Row = Record<string, unknown>;
@@ -121,12 +122,16 @@ const LOGIN_COLS: Record<string, string> = {
 };
 const CARE_COLS: Record<string, string> = { items: "items", notes: "notes", status: "status", completedAt: "completed_at" };
 
-export function postgresStore(url = process.env.DATABASE_URL || ""): Store & { pruneRateLimits(beforeIso: string): Promise<number>; _end(): Promise<void>; _inspect(): Promise<{ dump: string; outbox: Row[] }> } {
+export function postgresStore(url = process.env.DATABASE_URL || ""): Store & { pruneRateLimits(beforeIso: string): Promise<number>; _end(): Promise<void>; _inspect(): Promise<{ dump: string; outbox: Row[] }>; _health(): Promise<Check[]> } {
   if (!url) throw new Error("DATABASE_URL is not set");
   const sql: Sql = postgres(url, {
     prepare: false, // Supabase's pooler (transaction mode) doesn't keep prepared statements
     max: Number(process.env.DATABASE_POOL_MAX || 5),
     idle_timeout: 20,
+    // Fail fast instead of hanging until Vercel's 5-minute limit: a page then shows a clear error in seconds.
+    connect_timeout: 10, // seconds to open a connection
+    queue_timeout: 15, // seconds a query may wait for a free connection
+    query_timeout: 20, // seconds a query may run before it's cancelled
     // Every query names the "radana" schema itself: Supabase's pooler may not pass on search_path.
     onnotice: () => {},
   });
@@ -349,6 +354,36 @@ export function postgresStore(url = process.env.DATABASE_URL || ""): Store & { p
     },
     /** tests only */
     async _end() { await sql.end({ timeout: 5 }); },
+
+    // System check (Ops → Settings): speed, tables, columns, the roles constraint, and anything stuck.
+    async _health() {
+      const out: Check[] = [];
+      const t = Date.now();
+      await sql`select 1`;
+      const ms = Date.now() - t;
+      out.push({ name: "Database speed", ok: ms < 1500, required: true, detail: `${ms} ms for a simple query${ms >= 1500 ? " · too slow: check Supabase's CPU and disk IO" : ""}` });
+      const have = new Set((await sql`select table_name from information_schema.tables where table_schema = 'radana'`).map((r) => String(r.table_name)));
+      const missing = EXPECTED_TABLES.filter((x) => !have.has(x));
+      out.push({ name: "Tables", ok: !missing.length, required: true, detail: missing.length ? `Missing: ${missing.join(", ")} · run the SQL files in supabase/migrations` : `All ${EXPECTED_TABLES.length} present` });
+      const cols = new Set((await sql`select table_name || '.' || column_name as c from information_schema.columns where table_schema = 'radana'`).map((r) => String(r.c)));
+      const mc = EXPECTED_COLUMNS.map(([a, b]) => `${a}.${b}`).filter((c) => !cols.has(c));
+      out.push({ name: "Columns", ok: !mc.length, required: true, detail: mc.length ? `Missing: ${mc.join(", ")}` : "All present" });
+      const [role] = await sql`select pg_get_constraintdef(oid) as d from pg_constraint where conname = 'memberships_role_check'`;
+      const rolesOk = !!role && /reception/.test(String(role.d)) && /doctor/.test(String(role.d));
+      out.push({ name: "Login roles", ok: rolesOk, required: true, detail: rolesOk ? "Owner, reception, doctor, website-only" : "Reception and doctor roles not allowed yet · run 20261212000000_clinic_v1.sql" });
+      const slowest: { name: string; ms: number }[] = [];
+      for (const tbl of EXPECTED_TABLES.filter((x) => have.has(x))) {
+        const s0 = Date.now();
+        await sql`select 1 from ${sql("radana." + tbl)} limit 1`;
+        slowest.push({ name: tbl, ms: Date.now() - s0 });
+      }
+      const worst = slowest.sort((a, b) => b.ms - a.ms)[0];
+      out.push({ name: "Reading every table", ok: !worst || worst.ms < 1500, required: true, detail: worst ? `Slowest: ${worst.name} ${worst.ms} ms` : "No tables" });
+      const stuck = await sql`select count(*)::int as n from pg_stat_activity where datname = current_database() and state <> 'idle' and pid <> pg_backend_pid() and now() - coalesce(xact_start, query_start) > interval '30 seconds'`;
+      const n = Number(stuck[0].n);
+      out.push({ name: "Stuck queries", ok: n === 0, required: true, detail: n ? `${n} running longer than 30 s · see Supabase → SQL Editor → View running queries` : "None" });
+      return out;
+    },
     /** tests only: everything stored, to prove secrets and patient details are not */
     async _inspect() {
       const tables = await sql`select tablename from pg_tables where schemaname = 'radana'`;

@@ -132,6 +132,11 @@ export function postgresStore(url = process.env.DATABASE_URL || ""): Store & { p
     connect_timeout: 10, // seconds to open a connection
     queue_timeout: 15, // seconds a query may wait for a free connection
     query_timeout: 20, // seconds a query may run before it's cancelled
+    // One query at a time per connection. postgres.js otherwise sends several queries down one
+    // connection at once ("pipelining"); Supabase's pooler in transaction mode can lose the
+    // replies, and the query then hangs. This hung the owner overview, which asks for ten
+    // things at once (14 Dec). The pool (max) still runs up to five queries side by side.
+    max_pipeline: 1,
     // Every query names the "radana" schema itself: Supabase's pooler may not pass on search_path.
     onnotice: () => {},
   });
@@ -379,9 +384,13 @@ export function postgresStore(url = process.env.DATABASE_URL || ""): Store & { p
       }
       const worst = slowest.sort((a, b) => b.ms - a.ms)[0];
       out.push({ name: "Reading every table", ok: !worst || worst.ms < 1500, required: true, detail: worst ? `Slowest: ${worst.name} ${worst.ms} ms` : "No tables" });
-      const stuck = await sql`select count(*)::int as n from pg_stat_activity where datname = current_database() and state <> 'idle' and pid <> pg_backend_pid() and now() - coalesce(xact_start, query_start) > interval '30 seconds'`;
-      const n = Number(stuck[0].n);
-      out.push({ name: "Stuck queries", ok: n === 0, required: true, detail: n ? `${n} running longer than 30 s · see Supabase → SQL Editor → View running queries` : "None" });
+      // Parameters travel separately (no prepare), so query text holds $1, never patient data.
+      const stuck = await sql`select usename as who, state, coalesce(wait_event_type || '/' || wait_event, '') as wait,
+        extract(epoch from now() - coalesce(xact_start, query_start))::int as secs, left(regexp_replace(query, '\\s+', ' ', 'g'), 70) as q
+        from pg_stat_activity where datname = current_database() and state <> 'idle' and pid <> pg_backend_pid()
+        and backend_type = 'client backend' and now() - coalesce(xact_start, query_start) > interval '30 seconds'
+        order by secs desc limit 3`;
+      out.push({ name: "Stuck queries", ok: stuck.length === 0, required: true, detail: stuck.length ? stuck.map((r) => `${r.secs}s ${r.state}${r.wait ? ` (${r.wait})` : ""}: ${r.q}`).join(" · ") : "None" });
       return out;
     },
     /** tests only: everything stored, to prove secrets and patient details are not */

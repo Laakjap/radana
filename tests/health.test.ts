@@ -55,3 +55,11 @@ describe("clinic page check", () => {
     void site;
   });
 });
+
+describe("pooler safety", () => {
+  it("never pipelines queries on one connection (Supabase transaction pooler loses replies)", () => {
+    const src = fs.readFileSync(path.join(process.cwd(), "src/lib/store/postgres.ts"), "utf8");
+    expect(src).toMatch(/max_pipeline: 1,/);
+    expect(src).toMatch(/prepare: false/);
+  });
+});

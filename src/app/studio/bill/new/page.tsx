@@ -21,7 +21,8 @@ export default async function NewBillPage({ searchParams }: { searchParams: { vi
   if (!p || p.tenantId !== ctx.tenant.id) return <StudioMessage title="Not found">Choose a patient first. <a href="/studio/patients">Patients</a></StudioMessage>;
   const prices = (await store.clinic.listPriceItems(ctx.tenant.id)).filter((x) => x.active);
   return (
-    <Shell ctx={ctx} active="money" canSwitch={canSwitch}>
+    <Shell ctx={ctx} active="money" guide="bill" canSwitch={canSwitch}>
+      <a href={`/studio/patients/${p.id}`} className="mb-3 inline-block text-sm no-underline">← Back to {p.name}</a>
       <NewBill
         patient={{ id: p.id, name: p.name, code: p.code }} visitId={visit?.id ?? null}
         prices={prices.map((x) => ({ id: x.id, name: x.name, category: x.category, paise: x.pricePaise, taxPct: x.taxPct }))}

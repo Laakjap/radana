@@ -26,7 +26,7 @@ export default async function VisitPage({ params }: { params: { appointmentId: s
   const t = istParts(a.start);
   const age = ageOf(p);
   return (
-    <Shell ctx={ctx} active="doctor" canSwitch={canSwitch}>
+    <Shell ctx={ctx} active="doctor" guide="visit" canSwitch={canSwitch}>
       <div className="flex flex-col gap-5">
         <a href="/studio/doctor" className="text-sm">← My list</a>
         <div className="card flex flex-wrap items-start justify-between gap-3 p-5">

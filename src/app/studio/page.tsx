@@ -18,6 +18,16 @@ export default async function StudioHome() {
         <p className="leading-relaxed text-body">Your clinic&apos;s front desk, patients and website, in one place. Sign in with the email Radana set up for you.</p>
         <SignIn />
         <p className="text-sm text-muted">New here? Use the setup link we sent you on WhatsApp after your clinic was approved.</p>
+        <div className="mt-2 w-full rounded-2xl border border-line bg-white p-5 text-left text-sm">
+          <strong className="block pb-2 text-ink">One sign-in for everyone at the clinic</strong>
+          <ul className="flex flex-col gap-1.5 text-body">
+            <li><strong className="text-ink">Owner</strong> opens on Overview: money, patients and the team.</li>
+            <li><strong className="text-ink">Reception</strong> opens on Today: the calendar, walk-ins and bills.</li>
+            <li><strong className="text-ink">Doctor</strong> opens on My list today: patients and visit notes.</li>
+          </ul>
+          <p className="pt-3 text-muted">Each person uses their own email. The owner adds reception and doctors in Team and settings.</p>
+        </div>
+        <a href="/demo" className="text-sm font-semibold">Just looking? Try the demo clinic →</a>
       </div>
     </main>
   );

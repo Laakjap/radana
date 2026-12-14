@@ -27,7 +27,7 @@ export default async function PatientPage({ params }: { params: { id: string } }
   const byAppt = new Map(notes.map((n) => [n.appointmentId, n]));
   const age = ageOf(p);
   return (
-    <Shell ctx={ctx} active="patients" canSwitch={canSwitch}>
+    <Shell ctx={ctx} active="patients" guide="patient" canSwitch={canSwitch}>
       <div className="flex flex-col gap-5">
         <a href="/studio/patients" className="text-sm">← Patients</a>
         <div className="card flex flex-wrap items-center justify-between gap-3 p-5">

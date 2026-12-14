@@ -17,7 +17,7 @@ export default async function BillPage({ params, searchParams }: { params: { id:
   const { invoice: b, payments, patient: p } = view;
   const due = b.totalPaise - b.paidPaise;
   return (
-    <Shell ctx={ctx} active="money" canSwitch={canSwitch}>
+    <Shell ctx={ctx} active="money" guide="bill" canSwitch={canSwitch}>
       <div className="flex flex-col gap-5">
         <a href="/studio/money" className="text-sm">← Bills and dues</a>
         {searchParams.new && <p className="max-w-3xl rounded-xl bg-[#E4EEE6] p-3 text-sm text-[#24563A]">Bill {b.number} made. Take payment below, then send the receipt.</p>}

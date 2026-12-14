@@ -24,9 +24,13 @@ const PEOPLE: Record<DemoRole, { email: string; name: string }> = {
   doctor: { email: "demo-doctor@demo.radana.in", name: "Dr. Arjun Shetty" },
 };
 
+/** Typical Bengaluru prices, so every item on the demo price list has one. */
 const PRICES: Record<string, number> = {
-  Consultation: 300, "Scaling and polishing": 1200, "Composite filling": 1500, "IOPA X-ray": 200,
-  "RCT (molar), per session": 3500, "Extraction, simple": 1200, "Zirconia crown": 9500, "Teeth whitening": 6000,
+  Consultation: 300, "Review visit": 200, "IOPA X-ray": 200, OPG: 600, CBCT: 3500,
+  "Scaling and polishing": 1200, "Deep cleaning (per quadrant)": 1500, "Composite filling": 1500, "GIC filling": 900,
+  "RCT · anterior": 4000, "RCT · premolar": 5000, "RCT · molar": 6500, "PFM crown": 5500, "Zirconia crown": 9500,
+  "Simple extraction": 1200, "Surgical extraction": 3500, "Wisdom tooth removal": 5000, Implant: 30000,
+  "Complete denture": 18000, "Metal braces": 35000, "Clear aligners": 120000, "Teeth whitening": 6000,
 };
 
 const PATIENTS = [
@@ -80,12 +84,11 @@ export async function ensureDemo(now = new Date()) {
     const names = ["Chair 1", "Chair 2", "Hygiene"];
     for (let i = 0; i < names.length; i++) await store.clinic.addChair({ tenantId: t.id, name: names.at(i)!, active: true, position: i + 1 });
   }
-  if (!(await store.clinic.listPriceItems(t.id)).length) {
-    await addStarterList(owner);
-    for (const p of await store.clinic.listPriceItems(t.id)) {
-      const price = PRICES[p.name];
-      if (price) await store.clinic.updatePriceItem(p.id, { pricePaise: price * 100 });
-    }
+  if (!(await store.clinic.listPriceItems(t.id)).length) await addStarterList(owner);
+  // Fill any item still at ₹0 (also fixes demo clinics made before every item had a price).
+  for (const p of await store.clinic.listPriceItems(t.id)) {
+    const price = PRICES[p.name];
+    if (price && !p.pricePaise) await store.clinic.updatePriceItem(p.id, { pricePaise: price * 100 });
   }
 
   const today = istParts(now.toISOString()).date;

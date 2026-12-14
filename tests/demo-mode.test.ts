@@ -18,7 +18,7 @@ describe("demo mode", () => {
     expect(await isDemoTenant(tenant.id)).toBe(true);
     for (const [role, l] of Object.entries(logins)) expect((await store.getMembership(l.id, tenant.id))?.role).toBe(role);
     expect((await store.clinic.listChairs(tenant.id)).length).toBe(3);
-    expect((await store.clinic.listPriceItems(tenant.id)).filter((p) => p.pricePaise > 0).length).toBeGreaterThan(4);
+    expect((await store.clinic.listPriceItems(tenant.id)).every((p) => p.pricePaise > 0)).toBe(true);
     const desk = await withClinic(await cookieFor(logins.reception.id, tenant.id));
     const day = await dayView(desk, "2026-12-15", now);
     const appts = JSON.stringify(day);

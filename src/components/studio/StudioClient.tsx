@@ -19,6 +19,8 @@ export default function StudioClient(p: {
   lastPublished: string | null;
   carePlan: "none" | "basic" | "growth";
   clinicHref?: string | null;
+  /** Inside the clinic sidebar (Pro and Advanced): no top bar of its own. */
+  embedded?: boolean;
   bookings: B[];
 }) {
   const [tab, setTab] = useState<"site" | "requests">(p.initialTab ?? "site");
@@ -63,19 +65,19 @@ export default function StudioClient(p: {
     setPending(true);
   }
 
-  return (
-    <main className="min-h-screen bg-paper">
-      <MiniHeader
-        right={
-          <span className="flex items-center gap-3">
-            <span className="hidden sm:inline">Studio · {p.clinicName}</span>
-            {p.clinicHref && <a href={p.clinicHref} className="text-sm">Clinic</a>}
-            {p.canSwitch && <a href="/studio/choose" className="text-sm">Switch clinic</a>}
-            <form action="/api/studio/logout" method="post"><button className="text-sm">Sign out</button></form>
-          </span>
-        }
-      />
-      <div className="mx-auto flex max-w-7xl flex-col gap-5 px-6 py-6">
+  const upgrade = !p.clinicHref && !p.embedded && (
+    <div className="card flex flex-wrap items-center justify-between gap-3 border-navy bg-navy-tint p-5">
+      <div className="flex flex-col gap-1 text-sm">
+        <strong className="text-base text-ink">Want walk-ins, a chair calendar, bills and doctor notes too?</strong>
+        <span className="text-body">That is Radana Pro: reception, doctor and owner logins for your clinic, {"₹"}5,999 a month. Your website stays as it is.</span>
+      </div>
+      <a href="mailto:hello@radana.in?subject=Move%20my%20clinic%20to%20Radana%20Pro" className="btn-primary no-underline">Ask Radana to switch it on</a>
+    </div>
+  );
+
+  const body = (
+      <div className={`mx-auto flex flex-col gap-5 ${p.embedded ? "w-full" : "max-w-7xl px-6 py-6"}`}>
+        {upgrade}
         <div className="card flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="flex flex-col gap-1 text-sm">
             <span className="text-xl font-semibold">{p.clinicName}</span>
@@ -133,6 +135,22 @@ export default function StudioClient(p: {
           </div>
         )}
       </div>
+  );
+
+  if (p.embedded) return body;
+  return (
+    <main className="min-h-screen bg-paper">
+      <MiniHeader
+        right={
+          <span className="flex items-center gap-3">
+            <span className="hidden sm:inline">Studio · {p.clinicName}</span>
+            {p.clinicHref && <a href={p.clinicHref} className="text-sm">Clinic</a>}
+            {p.canSwitch && <a href="/studio/choose" className="text-sm">Switch clinic</a>}
+            <form action="/api/studio/logout" method="post"><button className="text-sm">Sign out</button></form>
+          </span>
+        }
+      />
+      {body}
     </main>
   );
 }

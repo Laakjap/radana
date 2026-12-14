@@ -133,3 +133,4 @@ Rule from now on: after every deploy and every SQL change, open Ops → Settings
 - Colours (tailwind tokens, so Studio, Ops and the website change together): navy #0F2A5C (sidebars, text), brand blue #1F5FCC (buttons, links), teal #0E9384 / deep #0B6F65 (accents, labels), gold #F2B33D (sparkle, "coming soon"), light grounds #F3F7FC and white. Dots run teal #12C2B0 to blue #1F6BE0.
 - Homepage is light throughout: white and pale blue sections, no dark bands except the AI call demo card.
 - Clinic websites keep their own template colours (Classic, Modern, Warm).
+- Studio navigation (14 Dec): on Pro and Advanced the website editor opens inside the clinic sidebar (Overview, Today, Patients, Bills, Website, Team), so owners never lose the clinic screens. On Basic, the website editor shows a card explaining that walk-ins, the chair calendar, bills and doctor notes come with Pro, with a link to ask Radana.

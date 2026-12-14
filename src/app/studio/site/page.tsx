@@ -6,6 +6,7 @@ import { ROOT_DOMAIN } from "@/lib/site-defaults";
 import { isLive } from "@/lib/resolve";
 import { redirect } from "next/navigation";
 import { can, homeFor } from "@/lib/clinic/access";
+import Shell from "@/components/clinic/Shell";
 
 export const dynamic = "force-dynamic";
 export const metadata = { robots: { index: false, follow: false }, title: "Radana Studio" };
@@ -17,7 +18,7 @@ export default async function StudioSite({ searchParams }: { searchParams: { tab
   const t = ctx.tenant;
   const [bookings, clinics] = await Promise.all([myBookings(ctx), myClinics(ctx.login.id)]);
   const live = isLive(t);
-  return (
+  const client = (
     <StudioClient
       initialTab={searchParams.tab === "requests" ? "requests" : "site"}
       clinicName={t.site.draft.displayName || t.brandName}
@@ -30,7 +31,11 @@ export default async function StudioSite({ searchParams }: { searchParams: { tab
       lastPublished={t.site.publishedAt}
       carePlan={t.carePlan}
       clinicHref={t.modules.tool ? "/studio/home" : null}
+      embedded={t.modules.tool}
       bookings={bookings.map((b) => ({ id: b.id, at: b.receivedAt, name: b.name, phone: b.phone, need: b.need, when: b.preferredTime, status: b.status }))}
     />
   );
+  // Pro and Advanced: the website editor sits inside the clinic sidebar, next to Today, Patients and bills.
+  if (!t.modules.tool) return client;
+  return <Shell ctx={ctx} active="website" canSwitch={clinics.length > 1}><div className="flex flex-col gap-5">{client}</div></Shell>;
 }

@@ -73,3 +73,21 @@ export async function ownerSummary(ctx: ClinicContext, periodIn: unknown, now = 
     activity: log.filter((e) => !/^Signed (in|out)/.test(e.action)).slice(0, 15).map((e) => ({ at: e.at, who: e.actorLabel, what: e.action })),
   };
 }
+
+/** What the owner still has to do before the clinic runs smoothly. Empty when all done. */
+export async function setupChecklist(ctx: ClinicContext) {
+  requireAbility(ctx, "settings");
+  const id = ctx.tenant.id;
+  const [chairs, prices, members] = await Promise.all([store.clinic.listChairs(id), store.clinic.listPriceItems(id), store.listMembershipsForTenant(id)]);
+  const logins = await Promise.all(members.map((m) => store.getLogin(m.loginId)));
+  const unnamed = logins.filter((l) => l && !l.name?.trim()).length;
+  const priced = prices.filter((p) => p.active && p.pricePaise > 0).length;
+  const steps = [
+    { key: "chairs", done: chairs.some((c) => c.active), label: "Add your chairs", hint: "The calendar has one column per chair.", href: "/studio/settings#chairs" },
+    { key: "prices", done: priced > 0, label: "Set your prices", hint: prices.length ? `${prices.length - priced} treatments still at ₹0.` : "Doctors and reception pick treatments from this list.", href: "/studio/settings#prices" },
+    { key: "team", done: members.length > 1, label: "Add your reception and doctors", hint: "Everyone gets their own login.", href: "/studio/settings#team" },
+    { key: "names", done: unnamed === 0, label: "Add everyone's name", hint: `${unnamed} login${unnamed === 1 ? " shows" : "s show"} an email instead of a name.`, href: "/studio/settings#team" },
+    { key: "site", done: !!ctx.tenant.site.published, label: "Publish your website", hint: "Booking requests from the site land on Today.", href: "/studio/site" },
+  ];
+  return steps.filter((s) => !s.done);
+}

@@ -25,6 +25,7 @@ export default async function NewBillPage({ searchParams }: { searchParams: { vi
       <NewBill
         patient={{ id: p.id, name: p.name, code: p.code }} visitId={visit?.id ?? null}
         prices={prices.map((x) => ({ id: x.id, name: x.name, category: x.category, paise: x.pricePaise, taxPct: x.taxPct }))}
+        canEditPrices={ctx.membership.role === "owner"}
         initial={(visit?.items ?? []).map((i) => ({ priceItemId: i.priceItemId, name: i.name, qty: i.qty, price: String(i.pricePaise / 100), taxPct: i.taxPct, tooth: i.tooth }))}
       />
     </Shell>

@@ -49,7 +49,7 @@ export default function SettingsClient({ people, chairs, chairLimit, prices }: {
         </div>
       )}
 
-      <section className="card flex flex-col gap-4 p-5">
+      <section id="team" className="card flex scroll-mt-6 flex-col gap-4 p-5">
         <h2 className="text-lg font-semibold">Team</h2>
         <p className="text-sm text-body">Everyone gets their own login. Never share a password: each person&apos;s actions are recorded under their name.</p>
         <div className="overflow-x-auto">
@@ -68,6 +68,7 @@ export default function SettingsClient({ people, chairs, chairLimit, prices }: {
                   <td className="py-2.5 text-xs">{p.ready ? (p.lastSignInAt ? `Last in ${new Date(p.lastSignInAt).toLocaleDateString("en-IN")}` : "Password set") : <span className="font-semibold text-gold-text">Hasn&apos;t set a password</span>}</td>
                   <td className="py-2.5 text-right">
                     {!p.ready && <button className="mr-3 text-xs underline" disabled={busy} onClick={() => run(`/api/studio/clinic/staff/${p.loginId}`, "PATCH", { resend: true }, (d) => setNote({ text: `New setup link emailed to ${p.email}. Earlier links stopped working.`, link: String(d.link) }))}>New link</button>}
+                    <button className="mr-3 text-xs underline" disabled={busy} onClick={() => { const n = prompt("Name", p.name || ""); if (n && n.trim()) run(`/api/studio/clinic/staff/${p.loginId}`, "PATCH", { name: n.trim() }); }}>{p.name ? "Rename" : "Add name"}</button>
                     {!p.you && <button className="text-xs text-danger-text underline" disabled={busy} onClick={() => confirm(`Remove ${p.name || p.email}? They lose access at once.`) && run(`/api/studio/clinic/staff/${p.loginId}`, "DELETE")}>Remove</button>}
                   </td>
                 </tr>
@@ -84,7 +85,7 @@ export default function SettingsClient({ people, chairs, chairLimit, prices }: {
         </form>
       </section>
 
-      <section className="card flex flex-col gap-4 p-5">
+      <section id="chairs" className="card flex scroll-mt-6 flex-col gap-4 p-5">
         <h2 className="text-lg font-semibold">Chairs <span className="text-sm font-normal text-muted">{activeChairs}{chairLimit ? ` of ${chairLimit}` : ""} in use</span></h2>
         <ul className="flex flex-col">
           {chairs.map((c) => (
@@ -105,7 +106,7 @@ export default function SettingsClient({ people, chairs, chairLimit, prices }: {
         </form>
       </section>
 
-      <section className="card flex flex-col gap-4 p-5">
+      <section id="prices" className="card flex scroll-mt-6 flex-col gap-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-semibold">Price list</h2>
           <button className="btn-ghost" disabled={busy} onClick={() => run("/api/studio/clinic/prices/starter", "POST", {}, (d) => setNote({ text: d.added ? `Added ${d.added} common treatments at ₹0. Set your prices below.` : "You already have all the common treatments." }))}>Add common treatments</button>

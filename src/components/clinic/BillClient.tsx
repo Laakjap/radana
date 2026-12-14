@@ -9,7 +9,7 @@ type Line = { priceItemId: string; name: string; qty: number; price: string; tax
 const rupees = (p: number) => `₹${(p / 100).toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 const toPaise = (s: string) => { const n = Number(String(s).replace(/[₹,\s]/g, "")); return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) : NaN; };
 
-export function NewBill({ patient, visitId, prices, initial }: { patient: { id: string; name: string; code: string }; visitId: string | null; prices: Price[]; initial: Line[] }) {
+export function NewBill({ patient, visitId, prices, initial, canEditPrices = false }: { patient: { id: string; name: string; code: string }; visitId: string | null; prices: Price[]; initial: Line[]; canEditPrices?: boolean }) {
   const router = useRouter();
   const [lines, setLines] = useState<Line[]>(initial);
   const [discount, setDiscount] = useState("");
@@ -29,7 +29,7 @@ export function NewBill({ patient, visitId, prices, initial }: { patient: { id: 
     setBusy(true); setErr("");
     const r = await call("/api/studio/clinic/bills", "POST", {
       patientId: patient.id, visitId, discount,
-      lines: lines.map((l) => ({ priceItemId: l.priceItemId, qty: l.qty, price: l.price, tooth: l.tooth })),
+      lines: lines.map((l) => ({ priceItemId: l.priceItemId, name: l.priceItemId ? undefined : l.name, qty: l.qty, price: l.price, tooth: l.tooth })),
     });
     setBusy(false);
     if (!r.ok) return setErr(r.error);
@@ -46,7 +46,7 @@ export function NewBill({ patient, visitId, prices, initial }: { patient: { id: 
           <tbody>
             {lines.map((l, i) => (
               <tr key={i} className="border-t border-line-soft">
-                <td className="py-2">{l.name}{l.taxPct ? <span className="text-xs text-muted"> · {l.taxPct}% GST</span> : null}</td>
+                <td className="py-2">{l.priceItemId ? <>{l.name}{l.taxPct ? <span className="text-xs text-muted"> · {l.taxPct}% GST</span> : null}</> : <input aria-label="Item name" placeholder="What was done" className="field py-1.5" maxLength={60} value={l.name} onChange={(e) => upd(i, { name: e.target.value })} />}</td>
                 <td className="py-2"><input aria-label={`Tooth for ${l.name}`} className="field w-16 py-1.5" value={l.tooth} onChange={(e) => upd(i, { tooth: e.target.value.replace(/\D/g, "").slice(0, 2) })} /></td>
                 <td className="py-2"><input aria-label={`Quantity of ${l.name}`} className="field w-16 py-1.5" inputMode="numeric" value={l.qty} onChange={(e) => upd(i, { qty: Math.max(1, Math.min(32, Number(e.target.value.replace(/\D/g, "")) || 1)) })} /></td>
                 <td className="py-2 text-right"><input aria-label={`Price of ${l.name}`} className="field w-28 py-1.5 text-right" inputMode="decimal" value={l.price} onChange={(e) => upd(i, { price: e.target.value })} /></td>
@@ -59,11 +59,22 @@ export function NewBill({ patient, visitId, prices, initial }: { patient: { id: 
       <div className="flex gap-2">
         <label className="sr-only" htmlFor="add">Add item</label>
         <select id="add" className="field max-w-md" value={pick} onChange={(e) => setPick(e.target.value)}>
-          <option value="">Add an item from the price list…</option>
+          <option value="">{prices.length ? "Add an item from the price list…" : "Add an item…"}</option>
           {prices.map((p) => <option key={p.id} value={p.id}>{p.name} · {rupees(p.paise)}</option>)}
+          <option value="__other">Something else (type its name and price)</option>
         </select>
-        <button className="btn-ghost" disabled={!pick} onClick={() => { const p = prices.find((x) => x.id === pick)!; setLines([...lines, { priceItemId: p.id, name: p.name, qty: 1, price: String(p.paise / 100), taxPct: p.taxPct, tooth: "" }]); setPick(""); }}>Add</button>
+        <button className="btn-ghost" disabled={!pick} onClick={() => {
+          if (pick === "__other") setLines([...lines, { priceItemId: "", name: "", qty: 1, price: "", taxPct: 0, tooth: "" }]);
+          else { const p = prices.find((x) => x.id === pick)!; setLines([...lines, { priceItemId: p.id, name: p.name, qty: 1, price: String(p.paise / 100), taxPct: p.taxPct, tooth: "" }]); }
+          setPick("");
+        }}>Add</button>
       </div>
+      {!prices.length && (
+        <p className="rounded-xl bg-gold-tint p-3 text-sm text-gold-text">
+          The clinic&apos;s price list is empty, so every item has to be typed.{" "}
+          {canEditPrices ? <a href="/studio/settings#prices" className="font-semibold">Set up the price list</a> : "Ask the owner to set up the price list in Team and settings."}
+        </p>
+      )}
       <div className="ml-auto flex w-full max-w-xs flex-col gap-1.5 text-sm">
         <div className="flex justify-between"><span>Subtotal</span><span className="tabular-nums">{rupees(t.sub)}</span></div>
         <label className="flex items-center justify-between gap-2"><span>Discount (₹)</span><input className="field w-28 py-1.5 text-right" inputMode="decimal" value={discount} onChange={(e) => setDiscount(e.target.value)} /></label>

@@ -112,3 +112,10 @@ Rule from now on: after every deploy and every SQL change, open Ops → Settings
 - Follow-up (PR "clinic page check"): the System check also opens every live clinic's Studio pages for real, read-only, as its owner (overview, Today, requests, From doctors, patients, bills, team, chairs, prices) and names any page that fails, with its error. The error card no longer blames the database for every failure.
 - Diagnosis on 12 Dec 14:52: Supabase CPU 3%, disk 15%, 7/60 connections, nothing stuck, no locks; Ops System check all green (database 10 ms). So the 13:24 outage was temporary and database-wide (login also timed out); the cause wasn't visible after it cleared. The query timeout (20 s) is verified to cancel the query on the server too.
 - Root cause found 14 Dec (PR "pooler pipeline"): the System check showed dantavaida's owner overview timing out at 20 s while every other page and table read was fast, with 3 queries stuck on the database. The overview asks the database for ten things at once; postgres.js sends them down one connection together ("pipelining"), and Supabase's transaction pooler can lose the replies, so the queries hang. Local Postgres has no pooler, so tests never saw it. The owner's sign-in lands on the overview, which is why Studio looked dead on 12 Dec. Fix: `max_pipeline: 1` (one query at a time per connection; up to five connections still run side by side), guarded by a test. Stuck queries in the System check now show how long, their state and the start of the query.
+
+## Test-run polish (14 Dec, from the first real click-through at dantavaida)
+
+- Owner overview shows "Finish setting up" until done: chairs, prices above ₹0, reception/doctors added, everyone named, website published. Each item links to the right place.
+- Bills take one-off items not on the price list (typed name and price, no GST), so an empty or incomplete price list never blocks billing. Visit and bill pages say when the price list is empty and link the owner to it.
+- The owner can rename anyone in Team and settings (logins added from Ops had no name, so the overview showed email handles).
+- Tests: tests/clinic-polish.test.ts.

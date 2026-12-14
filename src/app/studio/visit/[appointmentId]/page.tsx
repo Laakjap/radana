@@ -44,6 +44,7 @@ export default async function VisitPage({ params }: { params: { appointmentId: s
           visitId={v.id} signed={v.status === "signed"} aiOn={ai.on} aiLeft={Math.max(0, ai.limit - ai.used)} aiLimit={ai.limit} transcriptChars={v.transcript.length}
           notes={v.notes} teeth={v.teeth} plan={v.plan} nextVisit={v.nextVisit} deskNote={v.deskNote}
           items={v.items.map((i) => ({ priceItemId: i.priceItemId, name: i.name, rupees: formatRupees(Math.round(i.pricePaise * i.qty * (1 + i.taxPct / 100))), qty: i.qty, tooth: i.tooth }))}
+          isOwner={ctx.membership.role === "owner"}
           prices={prices.filter((x) => x.active).map((x) => ({ id: x.id, name: x.name, category: x.category, rupees: formatRupees(x.pricePaise) }))}
         />
       </div>

@@ -1,5 +1,5 @@
 import { clinicAbilityPage } from "@/lib/clinic/page";
-import { ownerSummary, PERIOD_LABEL, type Period } from "@/lib/clinic/owner";
+import { ownerSummary, setupChecklist, PERIOD_LABEL, type Period } from "@/lib/clinic/owner";
 import { formatRupees } from "@/lib/clinic/settings";
 import Shell from "@/components/clinic/Shell";
 import AutoRefresh from "@/components/clinic/AutoRefresh";
@@ -11,7 +11,7 @@ export const metadata = { robots: { index: false, follow: false }, title: "Overv
 export default async function OwnerOverview({ searchParams }: { searchParams: { p?: string } }) {
   const { ctx, error, canSwitch } = await clinicAbilityPage("settings");
   if (!ctx) return <StudioMessage title="Not available">{error}</StudioMessage>;
-  const s = await ownerSummary(ctx, searchParams.p);
+  const [s, todo] = await Promise.all([ownerSummary(ctx, searchParams.p), setupChecklist(ctx)]);
   const maxSource = Math.max(1, ...s.sources.map((x) => x.n));
   const kpis = [
     { label: "Collected", value: formatRupees(s.collectedPaise), sub: `Billed ${formatRupees(s.billedPaise)}`, tone: "text-body" },
@@ -32,6 +32,21 @@ export default async function OwnerOverview({ searchParams }: { searchParams: { 
             ))}
           </nav>
         </div>
+        {todo.length > 0 && (
+          <section className="card flex flex-col gap-3 border-gold p-5" aria-label="Finish setting up">
+            <div>
+              <h2 className="text-lg font-semibold">Finish setting up · {todo.length} left</h2>
+              <p className="text-sm text-body">Do these once and the front desk, doctors and bills all work smoothly.</p>
+            </div>
+            <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+              {todo.map((t) => (
+                <li key={t.key}><a href={t.href} className="flex h-full flex-col rounded-xl border border-line bg-white p-3 no-underline hover:border-ink">
+                  <strong className="text-sm text-ink">{t.label} →</strong><span className="text-xs text-body">{t.hint}</span>
+                </a></li>
+              ))}
+            </ul>
+          </section>
+        )}
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {kpis.map((k) => (
             <div key={k.label} className="card flex flex-col gap-1 p-4">

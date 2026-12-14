@@ -12,6 +12,7 @@ import { requireAbility, requireTool, treats, ROLE_LABEL } from "./access";
 
 const ROLES: MembershipRole[] = ["owner", "reception", "doctor", "staff"];
 const bad = (m: string): never => { throw new HttpError(422, m); };
+const clean = (v: unknown, n: number) => String(v ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, n);
 
 export async function listStaff(ctx: ClinicContext) {
   requireAbility(ctx, "settings");
@@ -92,6 +93,15 @@ export async function changeRole(ctx: ClinicContext, loginId: string, roleIn: un
   await store.addMembership({ loginId, tenantId: ctx.tenant.id, role });
   const l = await store.getLogin(loginId);
   await audit(ctx.tenant.id, loginActor(ctx.login), `Changed ${l?.email ?? "a login"} to ${ROLE_LABEL[role].toLowerCase()}`);
+}
+
+export async function renameStaff(ctx: ClinicContext, loginId: string, nameIn: unknown) {
+  requireAbility(ctx, "settings");
+  const name = clean(nameIn, 80);
+  if (!name) bad("Enter a name.");
+  if (!(await store.getMembership(loginId, ctx.tenant.id))) throw new HttpError(404, "Not found.");
+  const l = await store.updateLogin(loginId, { name });
+  await audit(ctx.tenant.id, loginActor(ctx.login), `Renamed ${l?.email ?? "a login"} to ${name}`);
 }
 
 export async function removeStaff(ctx: ClinicContext, loginId: string) {

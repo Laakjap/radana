@@ -153,7 +153,8 @@ export async function draftFromTranscript(ctx: ClinicContext, id: string, now = 
   mayWrite(ctx, v);
   if (!v.transcript.trim()) bad("Nothing recorded yet. Record the consult first, or type the notes.");
   const { used, limit } = await aiNotesStatus(ctx, now);
-  if (!v.aiUsed && used >= limit) throw new HttpError(429, `This month's ${limit} AI notes are used up. Type the notes, or ask Radana about Clinic Pro.`);
+  if (!v.aiUsed && limit === 0) throw new HttpError(403, "AI notes come with the Advanced plan. Type the notes, or ask Radana to move you to Advanced.");
+  if (!v.aiUsed && used >= limit) throw new HttpError(429, `This month's ${limit} AI notes are used up. Type the notes, or ask Radana for more.`);
   const [a, p, list] = await Promise.all([store.clinic.getAppointment(v.appointmentId), store.clinic.getPatient(v.patientId), store.clinic.listPriceItems(ctx.tenant.id)]);
   const d = await draftNotes(v.transcript, { reason: a?.reason ?? "", alerts: p?.medicalAlerts ?? "" });
   const notes = { ...v.notes };

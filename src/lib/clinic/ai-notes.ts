@@ -9,7 +9,8 @@ import { HttpError } from "../auth/errors";
 import type { VisitNotes, ToothNote } from "./types";
 import { NOTE_FIELDS } from "./types";
 
-export const AI_NOTES_PER_MONTH = (plan: string) => (plan === "ai" || plan === "clinic_pro" ? 600 : 200); // Clinic 200, Clinic Pro 600
+// Pricing v3: AI notes come with Advanced (clinic_pro, 150). Pro (clinic) has none. Earlier plans keep theirs.
+export const AI_NOTES_PER_MONTH = (plan: string) => (plan === "clinic_pro" ? 150 : plan === "ai" ? 600 : plan === "core" ? 200 : 0);
 export const MAX_PIECE_BYTES = 1_500_000; // ~25 s of Opus audio is far smaller
 export const MAX_TRANSCRIPT = 24_000; // ~40 minutes of talk
 

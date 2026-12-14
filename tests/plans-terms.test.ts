@@ -17,11 +17,12 @@ import { setPasswordWithLink } from "@/lib/auth/studio";
 freshStore();
 const json = (body: unknown) => new Request("http://localhost/x", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 
-describe("plans v2", () => {
-  it("sells Website, Clinic and Clinic Pro at the agreed prices, with chair and AI-note limits", () => {
+describe("plans v3", () => {
+  it("sells Basic, Pro and Advanced at the agreed prices, with chair and AI-note limits", () => {
     expect(SOLD_PLANS).toEqual(["website", "clinic", "clinic_pro"]);
-    expect([PLANS.website.priceInr, PLANS.clinic.priceInr, PLANS.clinic_pro.priceInr]).toEqual([1199, 3499, 7999]);
-    expect([AI_NOTES_PER_MONTH("clinic"), AI_NOTES_PER_MONTH("clinic_pro")]).toEqual([200, 600]);
+    expect([PLANS.website.priceInr, PLANS.clinic.priceInr, PLANS.clinic_pro.priceInr]).toEqual([2999, 5999, 9999]);
+    expect([PLANS.website.label, PLANS.clinic.label, PLANS.clinic_pro.label]).toEqual(["Basic", "Pro", "Advanced"]);
+    expect([AI_NOTES_PER_MONTH("clinic"), AI_NOTES_PER_MONTH("clinic_pro"), AI_NOTES_PER_MONTH("core")]).toEqual([0, 150, 200]);
   });
   it("Clinic plans switch the clinic software on; chairs follow the plan", async () => {
     const { tenant } = await approvedClinic("Plan Dental");

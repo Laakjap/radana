@@ -9,7 +9,7 @@ type Turn = { role: "user" | "assistant"; text: string };
 // Used when the AI can't be reached, so the quick questions still get an answer.
 const CANNED: Record<string, string> = {
   "What is Radana?": "Radana is software for dental clinics in India: your clinic website, front desk, doctors' notes, billing and an owner view, in one place.",
-  "How much does it cost?": `Website ${inr(PLANS.website.priceInr!)}, Clinic ${inr(PLANS.clinic.priceInr!)} (website + reception, doctor and owner logins, 3 chairs), Clinic Pro ${inr(PLANS.clinic_pro.priceInr!)} a month, before GST. AI receptionist +${inr(AI_RECEPTIONIST.priceInr)} (pilot); custom website ${inr(CUSTOM_WEBSITE_INR)} once.`,
+  "How much does it cost?": `Basic ${inr(PLANS.website.priceInr!)} (website and bookings), Pro ${inr(PLANS.clinic.priceInr!)} (plus reception, doctor and owner logins, 3 chairs, e-bills), Advanced ${inr(PLANS.clinic_pro.priceInr!)} a month (plus AI notes and an AI receptionist with ${AI_RECEPTIONIST.minutes} minutes), before GST. Custom website ${inr(CUSTOM_WEBSITE_INR)} once.`,
   "What can my reception do?": "Book by chair, check patients in, take walk-ins, see website requests, bill (UPI, card, cash, part payments) and send receipts and reminders on WhatsApp.",
   "How do I start?": "Sign up at radana.in/onboard in about 5 minutes. We check every clinic, usually within a working day, then send your logins.",
 };

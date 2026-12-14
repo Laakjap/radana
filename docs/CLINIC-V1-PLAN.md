@@ -119,3 +119,10 @@ Rule from now on: after every deploy and every SQL change, open Ops → Settings
 - Bills take one-off items not on the price list (typed name and price, no GST), so an empty or incomplete price list never blocks billing. Visit and bill pages say when the price list is empty and link the owner to it.
 - The owner can rename anyone in Team and settings (logins added from Ops had no name, so the overview showed email handles).
 - Tests: tests/clinic-polish.test.ts.
+
+## Pricing v3 and homepage v3 (14 Dec 2026)
+
+- Plans (per clinic per month, before GST; database keys unchanged): **Basic** (`website`) ₹2,999: website, bookings, Google set-up, WhatsApp booking assistant (coming soon). **Pro** (`clinic`) ₹5,999: Basic + clinic software, 3 chairs, e-bills, review requests and monthly SEO report (coming soon); no AI notes. **Advanced** (`clinic_pro`) ₹9,999: Pro + no chair limit + 150 AI notes a month + AI receptionist 200 minutes, then ₹12 a minute (coming soon). Earlier plans keep their AI notes (core 200, ai 600).
+- Why the caps: unlimited 24/7 AI calls at a busy clinic (~1,800 min) cost more than ₹13,000 a month. Margins with a 20% cost buffer: Basic 82%, Pro 81%, Advanced 64%, blended about 75%.
+- Homepage rebuilt around the clinic system: light clinical look (teal), Plus Jakarta Sans headings, a real Today screen as the hero picture, four jobs, clickable demo, AI, privacy, websites, pricing, FAQ. Every unbuilt feature says "Coming soon". "Book a demo" opens WhatsApp when NEXT_PUBLIC_DEMO_WHATSAPP is set.
+- The AI receptionist's old name (Dantya) is no longer used on the site.

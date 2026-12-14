@@ -79,7 +79,7 @@ export default async function ClinicDetail({ params, searchParams }: { params: {
 
         <nav className="flex flex-wrap gap-2" aria-label="Clinic sections">
           {TABS.map(([k, l]) => (
-            <Link key={k} href={`/ops/clinics/${t.id}?tab=${k}`} className={`rounded-full border px-4 py-2 text-sm font-semibold no-underline ${tab === k ? "border-navy bg-navy text-white" : "border-line bg-white text-[#181B1F]"}`}>
+            <Link key={k} href={`/ops/clinics/${t.id}?tab=${k}`} className={`rounded-full border px-4 py-2 text-sm font-semibold no-underline ${tab === k ? "border-navy bg-navy text-white" : "border-line bg-white text-[#0F2A5C]"}`}>
               {l}{k === "website" && t.site.pendingReview ? " •" : ""}
             </Link>
           ))}

@@ -91,7 +91,7 @@ export default async function OpsHome({ searchParams }: { searchParams: SP }) {
               {list.length === 0 && <tr><td colSpan={6} className="p-6 text-muted">No clinics match.</td></tr>}
               {list.map((t) => (
                 <tr key={t.id} className="border-b border-paper last:border-0 hover:bg-paper-soft">
-                  <td className="p-4"><Link href={`/ops/clinics/${t.id}`} className="font-semibold text-[#181B1F]">{publicName(t)}</Link><div className="text-xs text-muted">{[t.area, t.city].filter(Boolean).join(", ") || t.location || "—"}</div></td>
+                  <td className="p-4"><Link href={`/ops/clinics/${t.id}`} className="font-semibold text-[#0F2A5C]">{publicName(t)}</Link><div className="text-xs text-muted">{[t.area, t.city].filter(Boolean).join(", ") || t.location || "—"}</div></td>
                   <td className="p-4"><span className={`pill ${STATUS_PILL[t.status]}`}>{STATUS_LABEL[t.status]}</span></td>
                   <td className="p-4">{planLabel(t.plan)}{t.carePlan !== "none" && <span className="ml-1.5 pill bg-gold-tint text-gold-text">{t.carePlan}</span>}</td>
                   <td className="p-4">{isLive(t) ? "Live" : t.site.offline && t.site.published ? "Offline" : t.modules.website ? "Not published" : "Off"}{t.site.pendingReview && <span className="ml-1.5 pill bg-gold-tint text-gold-text">CHANGES TO REVIEW</span>}</td>

@@ -6,19 +6,20 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        ink: { DEFAULT: "#141821", deep: "#101319", soft: "#232935", line: "#2B3240" },
-        paper: { DEFAULT: "#EFECE5", soft: "#F6F4EF" },
-        line: { DEFAULT: "#DCD8CE", soft: "#E9E6DD" },
-        navy: { DEFAULT: "#33507A", deep: "#22385A", tint: "#E3E8F0" },
-        gold: { DEFAULT: "#A97A2A", light: "#D9B871", tint: "#F1E7D2", text: "#6E4B16" },
+        // Brand v2 (14 Dec 2026), from the 32-dot R logo: navy, blue, teal, a gold sparkle, light blue-white grounds.
+        ink: { DEFAULT: "#0F2A5C", deep: "#0B2049", soft: "#1A3A73", line: "#26487F" },
+        paper: { DEFAULT: "#F3F7FC", soft: "#F8FAFD" },
+        line: { DEFAULT: "#D8E1EE", soft: "#E8EEF6" },
+        navy: { DEFAULT: "#1F5FCC", deep: "#174BA6", tint: "#E5EEFC" },
+        gold: { DEFAULT: "#C98A1B", light: "#F2B33D", tint: "#FDF2DC", text: "#7A4E0C" },
         plum: { DEFAULT: "#7E4360", tint: "#EEE1E7", text: "#6A3651" },
         danger: { DEFAULT: "#AE3A2B", tint: "#F3E2DE", text: "#8C2E22" },
         // Pricing v3 homepage (14 Dec 2026): clinical teal and a clean near-white.
-        teal: { DEFAULT: "#1F7A70", deep: "#155A52", tint: "#DCEDE9", light: "#8FD1C6" },
-        clinic: "#F7F8F6",
-        body: "#4B5259",
-        muted: "#6A7076",
-        mist: "#C3C7CD",
+        teal: { DEFAULT: "#0E9384", deep: "#0B6F65", tint: "#DFF6F2", light: "#5FD8C9" },
+        clinic: "#FFFFFF",
+        body: "#475569",
+        muted: "#64748B",
+        mist: "#C5D3E6",
       },
       fontFamily: {
         // Headings. The class is still called font-serif; the face is Plus Jakarta Sans

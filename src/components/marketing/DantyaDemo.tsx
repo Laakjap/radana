@@ -37,7 +37,7 @@ export default function DantyaDemo() {
   const [lang, setLang] = useState<keyof typeof SCRIPTS>("kn");
   return (
     <div className="flex flex-col gap-3.5">
-      <div className="flex flex-col gap-3.5 rounded-3xl border border-ink-line bg-[#1A1F28] p-5 sm:p-6">
+      <div className="flex flex-col gap-3.5 rounded-3xl border border-ink-line bg-[#0F2A5C] p-5 sm:p-6">
         <div className="flex items-center justify-between text-[13px] text-mist">
           <span className="flex items-center gap-2">
             <span className="h-2 w-2 animate-pulse rounded-full bg-[#E07A5F]" />
@@ -83,7 +83,7 @@ export default function DantyaDemo() {
           ["WhatsApp sent", "Confirmation + map"],
           ["Summary saved", "For reception at 9 am"],
         ].map(([h, d]) => (
-          <div key={h} className="rounded-2xl border border-ink-line bg-[#1A1F28] p-3 text-mist">
+          <div key={h} className="rounded-2xl border border-ink-line bg-[#0F2A5C] p-3 text-mist">
             <strong className="block text-sm text-[#E9EAEA]">{h}</strong>
             {d}
           </div>

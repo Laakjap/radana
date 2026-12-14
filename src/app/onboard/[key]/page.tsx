@@ -132,7 +132,7 @@ export default function Onboard({ params }: { params: { key: string } }) {
           <div className="card p-5">
             <h2 className="mb-3 font-serif text-lg">Plan</h2>
             <div className="grid grid-cols-1 gap-2">
-              {([["website", "Website", "₹1,199/mo · clinic website and bookings"], ["clinic", "Clinic", "₹3,499/mo · website + clinic software, 3 chairs"], ["clinic_pro", "Clinic Pro", "₹7,999/mo · no chair limit"]] as const).map(([v, n, p]) => (
+              {([["website", "Basic", "₹2,999/mo · website and bookings"], ["clinic", "Pro", "₹5,999/mo · website + clinic software, 3 chairs"], ["clinic_pro", "Advanced", "₹9,999/mo · Pro + AI notes and AI receptionist"]] as const).map(([v, n, p]) => (
                 <button key={v} onClick={() => setPlan(v)} aria-pressed={plan === v} className={`rounded-xl border p-3 text-left ${plan === v ? "border-navy bg-navy-tint" : "border-line bg-white"}`}>
                   <div className="font-semibold">{n}</div><div className="text-xs text-muted">{p}</div>
                 </button>

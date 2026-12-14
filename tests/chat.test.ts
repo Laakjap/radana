@@ -9,8 +9,9 @@ afterEach(() => { setChatWriter(null); delete process.env.OPS_EMAIL; });
 
 describe("tooth chatbot", () => {
   it("the fact sheet carries today's prices and labels the pilot honestly", () => {
-    for (const p of ["₹1,199", "₹3,499", "₹7,999", "₹15,000"]) expect(FACT_SHEET).toContain(p);
+    for (const p of ["₹2,999", "₹5,999", "₹9,999", "₹15,000", "Basic", "Pro", "Advanced"]) expect(FACT_SHEET).toContain(p);
     expect(FACT_SHEET).toMatch(/IN PILOT[\s\S]*AI receptionist/);
+    expect(FACT_SHEET).toMatch(/WhatsApp booking assistant[^\n]*Coming soon/);
     expect(CHAT_SYSTEM).toMatch(/No dental or medical advice/);
   });
 

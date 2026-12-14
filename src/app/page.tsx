@@ -3,358 +3,242 @@ import { PLANS, inr, AI_RECEPTIONIST, CUSTOM_WEBSITE_INR, SETUP_FEE_INR } from "
 import DantyaDemo from "@/components/marketing/DantyaDemo";
 import DemoTour from "@/components/marketing/DemoTour";
 import ToothChat from "@/components/marketing/ToothChat";
+import ProductShot from "@/components/marketing/ProductShot";
 import { Wordmark } from "@/components/marketing/Brand";
 
-// PRD F1: 4 modules live in v1, 5 coming soon.
-const INSIDE = [
-  ["01", "Clinic website", "LIVE", "live", "Three templates, a free radana.in address or your own domain, with Google-ready pages and a booking form."],
-  ["02", "Studio", "LIVE", "live", "Edit your own site: doctors, services, photos, patient stories and FAQs. Radana checks every change before it goes live."],
-  ["03", "Booking requests", "LIVE", "live", "Patients request a visit from your site; you get an email at once and track each request from new to booked."],
-  ["04", "SEO and care plans", "LIVE", "live", "Search-ready pages and a sitemap, plus optional care plans where we keep the site updated and check SEO monthly."],
-  ["05", "Reception desk", "COMING SOON", "soon", "Check-in queue, chair calendar, walk-ins, reschedules and no-shows."],
-  ["06", "Doctor view", "COMING SOON", "soon", "Waiting list, consult notes, investigations and treatment plans."],
-  ["07", "Patient payments", "COMING SOON", "soon", "Bills from agreed treatment, partial payments by UPI, card or cash, and receipts."],
-  ["08", "Owner dashboard", "COMING SOON", "soon", "Revenue, doctors and no-shows, your treatment catalogue, and patient import from Excel or CSV."],
-  ["09", "Dantya AI front desk", "COMING SOON", "soon", "Answers missed and after-hours calls and hands urgent ones to your staff. Now in a pilot with a few clinics."],
+// Homepage v3 (14 Dec 2026): leads with the clinic system, not the website. Prices come from src/lib/plans.ts.
+// Every claim here must be true today; anything not built yet says "Coming soon".
+
+/** "Book a demo" opens WhatsApp when NEXT_PUBLIC_DEMO_WHATSAPP (digits, with country code) is set, else email. */
+function demoHref() {
+  const n = (process.env.NEXT_PUBLIC_DEMO_WHATSAPP || "").replace(/\D/g, "");
+  return n ? `https://wa.me/${n}?text=${encodeURIComponent("Hi Radana, I'd like a 15-minute demo for my clinic.")}` : "mailto:hello@radana.in?subject=Radana%20demo";
+}
+
+const JOBS = [
+  {
+    tag: "Get found", title: "A website patients trust",
+    points: [["Your site on yourclinic.radana.in or your own domain", ""], ["Google-ready: dentist details, sitemap, page titles", ""], ["Edit doctors, photos and treatments yourself; we check every change", ""]],
+  },
+  {
+    tag: "Get booked", title: "Every booking on one calendar",
+    points: [["Booking requests from your website, straight to Today", ""], ["Walk-ins and phone bookings in seconds", ""], ["Patients book by WhatsApp message", "Coming soon"]],
+  },
+  {
+    tag: "Run the day", title: "Reception, doctors and owner",
+    points: [["Calendar by chair, check-in to done, no-shows", ""], ["Doctor’s visit notes, tooth-wise, signed and sent to the desk", ""], ["Owner sees money, dues and each doctor’s day", ""]],
+  },
+  {
+    tag: "Get paid", title: "Bills, dues and e-receipts",
+    points: [["Bills from the doctor’s treatments, discounts, part payments", ""], ["UPI, card or cash; dues tracked per patient", ""], ["Receipt link sent on the clinic’s WhatsApp", ""]],
+  },
 ] as const;
 
-const TAG: Record<string, string> = {
-  live: "bg-navy-tint text-navy-deep",
-  soon: "bg-line-soft text-[#3F454B]",
-  pat: "bg-gold-tint text-gold-text",
-  rec: "bg-navy-tint text-navy-deep",
-  own: "bg-plum-tint text-plum-text",
-  all: "bg-line-soft text-[#3F454B]",
-};
-
-const FEATURES = [
-  ["Chair calendar", "Every chair, every doctor, with where each booking came from."],
-  ["Check-in queue", "Walk-ins added in seconds; doctors call in the next patient."],
-  ["Treatment plans", "Built from your own catalog, with what the patient agreed to."],
-  ["Partial payments", "UPI, card or cash, balances tracked, receipts on WhatsApp."],
-  ["AI visit notes", "Drafts the consult notes as you talk. You approve every word."],
-  ["Reminders and recalls", "WhatsApp nudges for the next session and six-month check-ups."],
-  ["Bring your old records", "Import patients from Excel or a CSV in one step."],
-  ["Owner dashboard", "Revenue, doctors, no-shows and every message sent."],
+const TRUST = [
+  ["Stored in India", "Patient records stay on servers in Mumbai."],
+  ["Each role sees only its part", "Reception never sees clinical notes. Doctors see their own patients."],
+  ["Every opening logged", "Each time someone opens a patient record, it is logged by patient code."],
+  ["Your data, your clinic", "Export everything at any time. Radana works on your behalf."],
 ];
 
-// Columns: WhatsApp + paper register / DIY website builder / Typical website agency / Radana. No competitor names.
-const COMPARE = [
-  ["Clinic website", "No", "You build it", "Yes, one-off project", "Yes, ready in days"],
-  ["Edits after launch", "-", "You do them", "Paid per change", "Yourself in Studio, or on a care plan"],
-  ["Checked by a person before going live", "-", "No", "Sometimes", "Every change"],
-  ["Booking requests from the site", "-", "With add-ons", "Varies", "Built in, emailed to you at once"],
-  ["Search-ready pages for dentists", "-", "Generic", "Varies", "Dentist markup, sitemap, local pages"],
-  ["Monthly SEO check and report", "No", "No", "Extra cost", "On Clinic Pro"],
-];
-
-const PRICE_CARDS: { plan: "website" | "clinic" | "clinic_pro"; points: string[] }[] = [
-  { plan: "website", points: ["Your clinic website on yourname.radana.in", "Booking requests to your phone and Studio", "Google set-up and Write with AI", "Edit it yourself any time"] },
-  { plan: "clinic", points: ["Everything in Website", "Reception, doctor and owner logins", "Calendar by chair, patients, walk-ins", "Doctor notes with AI (200 a month)", "Bills, part payments, WhatsApp receipts", "Up to 3 chairs"] },
-  { plan: "clinic_pro", points: ["Everything in Clinic", "No limit on chairs", "600 AI notes a month", "Your own domain and a monthly SEO report", "Priority support"] },
+const PRICE_CARDS: { plan: "website" | "clinic" | "clinic_pro"; tagline: string; points: string[]; soon?: string[] }[] = [
+  { plan: "website", tagline: "Get found and booked", points: ["Clinic website on yourclinic.radana.in", "Booking requests to your phone and Studio", "Google set-up: dentist details, sitemap", "Edit it yourself; every change checked"], soon: ["WhatsApp booking assistant"] },
+  { plan: "clinic", tagline: "Run the whole clinic", points: ["Everything in Basic", "Reception, doctor and owner logins", "Calendar by chair, patients, walk-ins", "Bills, part payments, WhatsApp e-receipts", "Up to 3 chairs"], soon: ["Review requests and a monthly SEO report"] },
+  { plan: "clinic_pro", tagline: "Add AI", points: ["Everything in Pro, no chair limit", `AI visit notes, ${PLANS.clinic_pro.aiNotes} a month, in Indian languages`], soon: [`AI receptionist, after hours or 24/7: ${AI_RECEPTIONIST.minutes} minutes a month, then ₹${AI_RECEPTIONIST.extraPerMinute} a minute`] },
 ];
 
 const FAQS = [
-  ["Do I need a new phone number?", "No. Calls forward to Dantya only when your team does not pick up or the clinic is closed."],
-  ["Will patients know they are talking to AI?", "Yes. Every call starts by saying it is an AI assistant and that the call is recorded."],
-  ["What if it is an emergency?", "Urgent calls such as swelling, bleeding or injury are transferred to your staff number straight away, with a summary."],
-  ["Can I bring my existing patient records?", "Yes. Upload an Excel or CSV file and match the columns. We help with the first import."],
-  ["Who looks after my website and Google listing?", "You can edit it yourself in Studio, or add a care plan and we keep it updated, fix SEO issues and send you a monthly report."],
+  ["How long does it take to start?", "Sign up in about five minutes. We check your clinic, usually within a working day, and send the logins. Most clinics add their chairs, prices and team and see their first patient the same day."],
+  ["Can I bring my existing patient records?", "Yes. Send us your Excel or CSV file and we help with the first import."],
+  ["Do I need new computers or a new phone number?", "No. Radana runs in the browser on any computer, tablet or phone. Your clinic keeps its number."],
+  ["Who can see patient notes?", "Only doctors and the owner. Reception sees treatments, bills and the next visit, never the clinical notes. Every record opening is logged."],
+  ["Will patients know they are talking to AI?", "Yes. The AI receptionist says it is an AI assistant at the start of every call, and urgent cases such as swelling, bleeding or injury go straight to your staff."],
+  ["Who looks after my website and Google listing?", "You can edit it yourself in Studio and we check every change. On Pro we also send review requests and a monthly SEO report (coming soon)."],
   ["Who owns the patient data?", "Your clinic does. Radana processes it on your behalf and you can export everything at any time."],
 ];
 
 function Eyebrow({ children, light = false }: { children: React.ReactNode; light?: boolean }) {
-  return <span className={`text-[13px] font-bold tracking-[0.1em] ${light ? "text-gold-light" : "text-plum"}`}>{children}</span>;
+  return <span className={`text-[13px] font-bold uppercase tracking-[0.12em] ${light ? "text-teal-light" : "text-teal"}`}>{children}</span>;
+}
+
+function Soon() {
+  return <span className="ml-1.5 whitespace-nowrap rounded-full bg-gold-tint px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-gold-text">Coming soon</span>;
 }
 
 export default function Home() {
+  const demo = demoHref();
   return (
-    <main className="bg-paper text-[#181B1F]">
-      {/* Hero */}
-      <div className="bg-ink-deep text-[#E9EAEA]">
-        <header className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-6 py-5 sm:px-8">
-          <Wordmark dark />
-          <nav className="flex flex-wrap gap-6 text-[15px]">
-            {[["#inside", "What's inside"], ["#demo", "See how it works"], ["#websites", "Websites"], ["#pricing", "Pricing"], ["#faq", "FAQ"]].map(([h, l]) => (
-              <a key={h} href={h} className="text-[#E9EAEA] no-underline hover:text-gold-light">{l}</a>
+    <main className="bg-clinic text-[#13202A]">
+      {/* Header */}
+      <header className="sticky top-0 z-30 border-b border-line-soft bg-clinic/95 backdrop-blur">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-6 py-4 sm:px-8">
+          <Wordmark tag={false} />
+          <nav className="hidden gap-7 text-[15px] font-medium md:flex">
+            {[["#product", "Product"], ["#demo", "How it works"], ["#ai", "AI"], ["#pricing", "Pricing"], ["#faq", "FAQ"]].map(([h, l]) => (
+              <a key={h} href={h} className="text-[#13202A] no-underline hover:text-teal">{l}</a>
             ))}
           </nav>
           <div className="flex gap-2.5">
-            <Link href="/studio" className="rounded-full border border-[#3A4250] px-4 py-2.5 text-sm font-semibold text-[#E9EAEA] no-underline">Clinic sign in</Link>
-            <Link href="/onboard" className="rounded-full bg-gold-light px-4.5 px-5 py-2.5 text-sm font-semibold text-ink-deep no-underline">Start onboarding</Link>
+            <Link href="/studio" className="rounded-full border border-line px-4 py-2.5 text-sm font-semibold text-[#13202A] no-underline">Sign in</Link>
+            <a href={demo} className="rounded-full bg-teal px-5 py-2.5 text-sm font-semibold text-white no-underline hover:bg-teal-deep">Book a demo</a>
           </div>
-        </header>
+        </div>
+      </header>
 
-        <section className="mx-auto flex max-w-[1240px] flex-wrap items-center gap-14 px-6 pb-24 pt-14 sm:px-8">
-          <div className="flex min-w-0 flex-[1_1_500px] flex-col gap-5">
-            <span className="self-start rounded-full border border-[#3A4250] px-3.5 py-1.5 text-[13px] font-semibold text-gold-light">For dental clinics in India</span>
-            <h1 className="font-serif text-5xl font-medium leading-[1.02] tracking-tight sm:text-[68px]">
-              A website that brings
-              <br />
-              <span className="text-gold-light">patients to your chair.</span>
-            </h1>
-            <p className="max-w-[560px] text-lg leading-relaxed text-mist">
-              Radana builds your clinic&apos;s website, gets it ready for Google, and sends every booking request straight to you and your team.
-              Update your doctors, photos and treatments yourself, from your phone. A real person checks every change before it goes live.
-              Coming next: Dantya, an AI receptionist that answers calls in Kannada, Hindi and English.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/onboard" className="rounded-full bg-gold-light px-6 py-4 font-semibold text-ink-deep no-underline">Get your clinic website</Link>
-              <a href="/sites/demo-classic" target="_blank" rel="noopener" className="rounded-full border border-[#3A4250] px-6 py-4 font-semibold text-[#E9EAEA] no-underline">See an example site</a>
-            </div>
-            <div className="flex flex-wrap gap-5 pt-1 text-sm text-[#8C929A]">
-              <span>Free yourclinic.radana.in address</span>
-              <span>Live in days</span>
-              <span>Checked by a person</span>
-            </div>
+      {/* Hero */}
+      <section className="mx-auto grid max-w-[1240px] items-center gap-12 px-6 pb-20 pt-14 sm:px-8 lg:grid-cols-[1fr_1.1fr]">
+        <div className="flex min-w-0 flex-col gap-6">
+          <span className="self-start rounded-full bg-teal-tint px-3.5 py-1.5 text-[13px] font-semibold text-teal-deep">Dental clinic software, made in India</span>
+          <h1 className="font-serif text-[44px] leading-[1.04] sm:text-[64px]">Run your whole dental clinic on one system.</h1>
+          <p className="max-w-[540px] text-lg leading-relaxed text-body">
+            Your website and bookings, a chair calendar for reception, visit notes for doctors, and bills and dues for the owner. One login each, one price per clinic.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <a href={demo} className="rounded-full bg-teal px-6 py-4 font-semibold text-white no-underline hover:bg-teal-deep">Book a 15-minute demo</a>
+            <Link href="/onboard" className="rounded-full border border-line bg-white px-6 py-4 font-semibold text-[#13202A] no-underline">Start setup</Link>
           </div>
-          <div className="flex min-w-0 flex-[1_1_460px] flex-col gap-2">
-            <span className="self-start rounded-full bg-[#2A3140] px-3 py-1 text-xs font-semibold text-gold-light">Coming next · Dantya AI receptionist, in pilot</span>
-            <DantyaDemo />
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-body">
+            <span>✓ Data stored in India</span><span>✓ Set up in a day</span><span>✓ No per-login fees</span>
           </div>
-        </section>
-      </div>
+        </div>
+        <ProductShot />
+      </section>
 
-      <section className="border-b border-line bg-paper-soft">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-3.5 px-6 py-5 text-[15px] text-body sm:px-8">
-          <span className="font-semibold text-[#181B1F]">Dantya (in pilot) understands:</span>
-          {["Kannada", "Hindi", "English", "Tamil", "Telugu", "and mixed in one sentence"].map((l) => <span key={l}>{l}</span>)}
+      <section className="border-y border-line-soft bg-white">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-6 py-5 text-[15px] text-body sm:px-8">
+          <span className="font-semibold text-[#13202A]">Built for</span>
+          {["Solo dentists", "2 to 5 chair clinics", "New clinics", "Implant and specialty centres"].map((x) => <span key={x}>{x}</span>)}
         </div>
       </section>
 
-      {/* What Radana is */}
-      <section id="inside" className="mx-auto flex max-w-[1240px] flex-col gap-9 px-6 pb-6 pt-24 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-10">
-          <div className="flex max-w-[720px] flex-col gap-3">
-            <Eyebrow>WHAT RADANA IS</Eyebrow>
-            <h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-[46px]">Start with a website that books patients. Grow into the whole clinic.</h2>
-            <p className="text-[17px] leading-relaxed text-body">
-              Live today: your clinic website, booking requests, and a Studio where you edit it yourself. Coming next: clinic software for
-              reception, doctors and the owner, and an AI receptionist for missed calls. Everything shares one login, so nothing is typed twice.
-            </p>
-          </div>
-          <div className="flex max-w-[420px] flex-wrap gap-2 text-sm font-semibold">
-            {["Solo dentists", "2 to 5 chair clinics", "New clinics", "Implant and specialty centres"].map((x) => (
-              <span key={x} className="rounded-full border border-line bg-white px-3.5 py-2">{x}</span>
-            ))}
-          </div>
-        </div>
-        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(270px,1fr))]">
-          {INSIDE.map(([n, t, who, tag, d]) => (
-            <div key={n} className="card flex flex-col gap-2.5 p-5">
-              <div className="flex items-center justify-between gap-2.5">
-                <span className="text-[15px] font-semibold text-gold">{n}</span>
-                <span className={`pill ${TAG[tag]}`}>{who}</span>
-              </div>
-              <h3 className="font-serif text-[21px] font-medium">{t}</h3>
-              <p className="text-sm leading-relaxed text-body">{d}</p>
-            </div>
-          ))}
-        </div>
-        <div className="flex flex-wrap justify-between gap-4 rounded-2xl bg-ink px-6 py-5 text-[15px] text-mist">
-          <span><strong className="text-[#E9EAEA]">Behind the scenes:</strong> every clinic is reviewed by a person before it goes live, and a real person answers your support calls.</span>
-          <span className="font-semibold text-gold-light">Your data stays yours. Export it any time.</span>
-        </div>
-      </section>
-
-      {/* Problem */}
-      <section className="mx-auto flex max-w-[1240px] flex-col gap-8 px-6 pb-10 pt-24 sm:px-8">
+      {/* Four jobs */}
+      <section id="product" className="mx-auto flex max-w-[1240px] scroll-mt-20 flex-col gap-10 px-6 py-24 sm:px-8">
         <div className="flex max-w-[760px] flex-col gap-3">
-          <Eyebrow>THE PROBLEM</Eyebrow>
-          <h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-[46px]">Patients call. Clinics are busy. Bookings slip away.</h2>
+          <Eyebrow>What Radana does</Eyebrow>
+          <h2 className="font-serif text-4xl leading-tight sm:text-[46px]">From the first search to the final receipt.</h2>
+          <p className="text-[17px] leading-relaxed text-body">The booking, the chair, the doctor’s notes and the bill are one record. Nothing is typed twice.</p>
         </div>
-        <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
-          {[
-            ["01", "The phone rings during a procedure", "The doctor is in the middle of a root canal and reception is billing. The caller hangs up and books the clinic down the road."],
-            ["02", "Tooth pain doesn't keep clinic hours", "Night and Sunday calls go unanswered. By morning, nobody remembers who called or why."],
-            ["03", "The register, the chat and the memory", "Appointments in a book, plans on paper, follow-ups in someone's WhatsApp. Nothing connects."],
-          ].map(([n, h, p]) => (
-            <div key={n} className="card flex flex-col gap-3 p-7">
-              <span className="text-[40px] font-semibold tracking-tight text-gold">{n}</span>
-              <h3 className="font-serif text-[23px] font-medium">{h}</h3>
-              <p className="text-[15px] leading-relaxed text-body">{p}</p>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {JOBS.map((j) => (
+            <div key={j.tag} className="flex flex-col gap-3 rounded-2xl border border-line-soft bg-white p-6">
+              <span className="text-[13px] font-bold uppercase tracking-wide text-teal">{j.tag}</span>
+              <h3 className="font-serif text-[21px] leading-snug">{j.title}</h3>
+              <ul className="flex flex-col gap-2.5 text-[15px] leading-relaxed text-body">
+                {j.points.map(([p, soon]) => <li key={p} className="flex gap-2"><span className="text-teal">✓</span><span>{p}{soon && <Soon />}</span></li>)}
+              </ul>
             </div>
           ))}
-        </div>
-      </section>
-
-      {/* Dantya */}
-      <section id="dantya" className="mx-auto flex max-w-[1240px] flex-col gap-8 px-6 pb-24 pt-12 sm:px-8">
-        <div className="flex max-w-[780px] flex-col gap-3">
-          <Eyebrow>DANTYA · AI FRONT DESK</Eyebrow>
-          <h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-[46px]">A receptionist that never misses a call, and knows when to hand over.</h2>
-        </div>
-        <div className="grid overflow-hidden rounded-2xl border border-line bg-white [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
-          {[
-            ["STEP 1", "A patient calls your number", "If reception doesn't pick up in 20 seconds, or the clinic is closed, Dantya answers."],
-            ["STEP 2", "It talks the way they do", "It says it's an AI assistant, listens in their language and understands what they need."],
-            ["STEP 3", "It books the real slot", "It checks your live calendar, books the slot, and sends a WhatsApp confirmation with directions."],
-          ].map(([s, h, p]) => (
-            <div key={s} className="flex flex-col gap-2.5 border-line-soft p-7 [&:not(:last-child)]:border-r">
-              <span className="text-[13px] font-bold text-navy">{s}</span>
-              <h3 className="font-serif text-[21px] font-medium">{h}</h3>
-              <p className="text-[15px] leading-relaxed text-body">{p}</p>
-            </div>
-          ))}
-          <div className="flex flex-col gap-2.5 bg-gold-tint p-7">
-            <span className="text-[13px] font-bold text-gold-text">ALWAYS</span>
-            <h3 className="font-serif text-[21px] font-medium">Urgent goes to a person</h3>
-            <p className="text-[15px] leading-relaxed text-body">Swelling, bleeding, injury or a child in pain is transferred straight to your team, with a summary.</p>
-          </div>
-        </div>
-        <div className="grid gap-4 text-[15px] [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
-          {[
-            ["Book, move, cancel", "Everything a front desk does on the phone."],
-            ["Answers your FAQs", "Timings, location, parking, doctors, starting prices you approve."],
-            ["Calls back missed calls", "Reaches out to anyone who hung up before it answered."],
-            ["Every call in your log", "Recording, transcript and outcome, ready for reception."],
-          ].map(([h, p]) => (
-            <div key={h} className="flex flex-col gap-1.5"><strong>{h}</strong><span className="text-body">{p}</span></div>
-          ))}
-        </div>
-      </section>
-
-      {/* Platform */}
-      <section id="platform" className="bg-ink-deep text-[#E9EAEA]">
-        <div className="mx-auto flex max-w-[1240px] flex-col gap-9 px-6 py-24 sm:px-8">
-          <div className="flex flex-wrap items-end justify-between gap-5">
-            <div className="flex max-w-[700px] flex-col gap-3">
-              <Eyebrow light>ONE PLATFORM</Eyebrow>
-              <h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-[46px]">Every call, every visit, every rupee, in one place.</h2>
-            </div>
-            <p className="max-w-[420px] text-base leading-relaxed text-mist">Reception, each doctor and the owner get their own login. Nobody sees what isn&apos;t theirs to see.</p>
-          </div>
-          <div className="flex flex-wrap gap-3.5 rounded-3xl bg-paper p-4 text-[#181B1F]">
-            <div className="flex max-w-[220px] flex-[1_1_200px] flex-col gap-1.5 rounded-2xl bg-ink p-4 text-sm text-mist">
-              <span className="pb-2.5 font-serif text-[19px] text-[#E9EAEA]">radana</span>
-              <span className="rounded-lg bg-ink-soft px-2.5 py-2 text-white">Today</span>
-              {["Calendar", "Patients", "Payments", "Dantya calls"].map((x) => <span key={x} className="px-2.5 py-2">{x}</span>)}
-            </div>
-            <div className="flex min-w-0 flex-[999_1_480px] flex-col gap-3">
-              <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-                {[["Today's patients", "[n]", ""], ["Waiting now", "[n]", ""], ["Booked by Dantya", "[n]", "text-plum"], ["Collected", "₹[—]", ""]].map(([l, v, c]) => (
-                  <div key={l} className="rounded-xl border border-line bg-white p-3"><div className="text-xs text-muted">{l}</div><div className={`text-[26px] font-semibold tracking-tight ${c}`}>{v}</div></div>
-                ))}
-              </div>
-              <div className="grid gap-2.5 text-[13px] sm:grid-cols-3">
-                <div className="rounded-lg border-l-[3px] border-navy bg-navy-tint p-2.5 text-navy-deep"><strong>10:30 · Chair 1</strong><div>RCT · session 2 · in chair</div></div>
-                <div className="rounded-lg border-l-[3px] border-gold bg-gold-tint p-2.5 text-gold-text"><strong>10:45 · Chair 2</strong><div>Walk-in · waiting</div></div>
-                <div className="rounded-lg border-l-[3px] border-plum bg-plum-tint p-2.5 text-plum-text"><strong>11:30 · Chair 1</strong><div>Booked by Dantya · new</div></div>
-              </div>
-              <div className="text-xs text-muted">Illustrative screen</div>
-            </div>
-          </div>
-          <div className="grid gap-px overflow-hidden rounded-2xl border border-ink-line bg-ink-line [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
-            {FEATURES.map(([t, d]) => (
-              <div key={t} className="flex flex-col gap-2 bg-ink-deep p-6"><h3 className="font-serif text-[19px] font-medium text-[#E9EAEA]">{t}</h3><p className="text-sm leading-relaxed text-mist">{d}</p></div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Websites */}
-      <section id="websites" className="mx-auto flex max-w-[1240px] flex-col gap-8 px-6 py-24 sm:px-8">
-        <div className="flex flex-wrap items-end justify-between gap-5">
-          <div className="flex max-w-[700px] flex-col gap-3">
-            <Eyebrow>CLINIC WEBSITES</Eyebrow>
-            <h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-[46px]">A website your clinic is proud of, built in an afternoon.</h2>
-          </div>
-          <p className="max-w-[420px] text-base leading-relaxed text-body">Pick a template, add your doctors and photos in Studio, and press Generate. Bookings and calls from the site land with your team.</p>
-        </div>
-        <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(300px,1fr))]">
-          <a href="/sites/demo-classic" className="card flex flex-col overflow-hidden text-[#181B1F] no-underline">
-            <div className="flex h-[200px] flex-col gap-2.5 border-b border-line-soft bg-[#FBFAF7] p-4"><div className="h-2.5 w-2/5 rounded bg-[#1F5F8B]" /><div className="font-serif text-[22px] leading-tight">Gentle, unhurried dental care</div><div className="h-20 rounded-xl bg-[#E7ECEF]" /></div>
-            <div className="flex flex-col gap-1 p-4"><strong className="text-[17px]">Classic</strong><span className="text-sm text-body">Calm and trusted. For family practices.</span></div>
-          </a>
-          <a href="/sites/demo-modern" className="card flex flex-col overflow-hidden text-[#181B1F] no-underline">
-            <div className="flex h-[200px] flex-col gap-2.5 border-b border-line-soft bg-[#0E1A24] p-4"><div className="h-2.5 w-[30%] rounded bg-[#4FD1C5]" /><div className="text-[22px] font-bold leading-tight text-white">Precision dentistry, explained</div><div className="h-20 rounded-xl bg-[#1C2C3A]" /></div>
-            <div className="flex flex-col gap-1 p-4"><strong className="text-[17px]">Modern</strong><span className="text-sm text-body">Bold and clinical. For implant and specialty centres.</span></div>
-          </a>
-          <a href="/sites/demo-warm" className="card flex flex-col overflow-hidden text-[#181B1F] no-underline">
-            <div className="flex h-[200px] flex-col gap-2.5 border-b border-line-soft bg-[#F7EDE4] p-4"><div className="h-2.5 w-[35%] rounded bg-[#C8553D]" /><div className="font-serif text-[22px] font-semibold leading-tight text-[#3B2A20]">Smiles for every age</div><div className="h-20 rounded-[40px_12px_40px_12px] bg-[#EAD7C6]" /></div>
-            <div className="flex flex-col gap-1 p-4"><strong className="text-[17px]">Warm</strong><span className="text-sm text-body">Friendly and soft. For kids and family clinics.</span></div>
-          </a>
-        </div>
-        <div className="flex flex-wrap gap-3 text-[15px]">
-          <span className="rounded-full border border-line bg-white px-4 py-2.5 font-medium">yourclinic.radana.in</span>
-          <span className="rounded-full border border-line bg-white px-4 py-2.5 font-medium">or www.yourclinic.com</span>
-          <span className="rounded-full bg-gold-tint px-4 py-2.5 font-semibold text-gold-text">SEO, updates and a monthly report on the care plan</span>
-        </div>
-      </section>
-
-      {/* Compare */}
-      <section className="border-y border-line bg-paper-soft">
-        <div className="mx-auto flex max-w-[1240px] flex-col gap-7 px-6 py-24 sm:px-8">
-          <h2 className="font-serif text-4xl tracking-tight sm:text-[42px]">How Radana compares</h2>
-          <div className="overflow-x-auto rounded-2xl border border-line bg-white">
-            <div className="grid min-w-[880px] grid-cols-[1.5fr_1fr_1fr_1fr_1.2fr] text-[15px]">
-              <div className="border-b border-line p-4" />
-              <div className="border-b border-line p-4 font-bold text-body">WhatsApp + paper register</div>
-              <div className="border-b border-line p-4 font-bold text-body">DIY website builder</div>
-              <div className="border-b border-line p-4 font-bold text-body">Typical website agency</div>
-              <div className="border-b border-line bg-ink-deep p-4 font-bold text-gold-light">Radana</div>
-              {COMPARE.map(([k, a, b, c, d]) => (
-                <div key={k} className="contents">
-                  <div className="border-b border-line-soft px-5 py-3.5">{k}</div>
-                  <div className="border-b border-line-soft px-5 py-3.5 text-muted">{a}</div>
-                  <div className="border-b border-line-soft px-5 py-3.5 text-muted">{b}</div>
-                  <div className="border-b border-line-soft px-5 py-3.5 text-muted">{c}</div>
-                  <div className="border-b border-line-soft bg-navy-tint px-5 py-3.5 font-semibold text-navy-deep">{d}</div>
-                </div>
-              ))}
-            </div>
-          </div>
         </div>
       </section>
 
       {/* Clickable demo */}
-      <section id="demo" className="border-y border-line bg-white">
+      <section id="demo" className="scroll-mt-20 border-y border-line-soft bg-white">
         <div className="mx-auto flex max-w-[1240px] flex-col gap-7 px-6 py-20 sm:px-8">
           <div className="flex flex-col gap-2">
-            <span className="text-xs font-bold tracking-[0.1em] text-gold-text">SEE HOW IT WORKS</span>
-            <h2 className="font-serif text-4xl tracking-tight sm:text-[46px]">One patient, start to finish</h2>
-            <p className="max-w-2xl text-[17px] leading-relaxed text-body">Click through a visit at a sample clinic: from the booking to the owner&apos;s numbers.</p>
+            <Eyebrow>See how it works</Eyebrow>
+            <h2 className="font-serif text-4xl sm:text-[46px]">One patient, start to finish</h2>
+            <p className="max-w-2xl text-[17px] leading-relaxed text-body">Click through a visit at a sample clinic: from the booking to the owner’s numbers.</p>
           </div>
           <DemoTour />
         </div>
       </section>
 
-      {/* Pricing (v2, 12 Dec 2026; numbers from src/lib/plans.ts) */}
-      <section id="pricing" className="mx-auto flex max-w-[1240px] flex-col gap-7 px-6 py-24 sm:px-8">
-        <div className="flex flex-col gap-2">
-          <h2 className="font-serif text-4xl tracking-tight sm:text-[46px]">Simple, monthly pricing</h2>
-          <p className="max-w-2xl text-[17px] leading-relaxed text-body">One price per clinic, not per login. Your website, front desk, doctors and owner view in one place.</p>
+      {/* AI */}
+      <section id="ai" className="scroll-mt-20 bg-[#10202A] text-[#EEF2F1]">
+        <div className="mx-auto grid max-w-[1240px] items-center gap-12 px-6 py-24 sm:px-8 lg:grid-cols-2">
+          <div className="flex flex-col gap-6">
+            <Eyebrow light>AI on the Advanced plan</Eyebrow>
+            <h2 className="font-serif text-4xl leading-tight sm:text-[46px]">AI where clinics lose time and patients.</h2>
+            <div className="flex flex-col gap-5">
+              <div className="flex flex-col gap-1.5">
+                <h3 className="font-serif text-xl">AI visit notes</h3>
+                <p className="text-[15px] leading-relaxed text-[#B9C8CC]">With the patient’s consent, Radana listens to the consult in Kannada, Hindi or English and drafts the notes and treatments. The doctor approves every word. Audio is never stored, and no name or phone number is sent to the AI.</p>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <h3 className="font-serif text-xl">AI receptionist <Soon /></h3>
+                <p className="text-[15px] leading-relaxed text-[#B9C8CC]">Answers the calls your team misses, after hours or round the clock, says it is an AI assistant, books the real slot and sends a WhatsApp confirmation. Urgent cases go straight to your staff.</p>
+              </div>
+            </div>
+          </div>
+          <DantyaDemo />
         </div>
-        <div className="grid gap-5 [grid-template-columns:repeat(auto-fit,minmax(250px,1fr))]">
-          {PRICE_CARDS.map((c) => (
-            <div key={c.plan} className={`card flex flex-col gap-3.5 p-7 ${c.plan === "clinic" ? "border-2 border-navy" : ""}`}>
-              <div className="flex items-center justify-between gap-2"><h3 className="font-serif text-2xl font-medium">{PLANS[c.plan].label}</h3>{c.plan === "clinic" && <span className="pill bg-navy-tint text-navy-deep">MOST CLINICS</span>}</div>
-              <div><span className="text-[44px] font-semibold tracking-tight">{inr(PLANS[c.plan].priceInr!)}</span><span className="text-muted"> /month</span></div>
-              <ul className="flex flex-col gap-1.5 text-[15px] leading-relaxed text-body">{c.points.map((x) => <li key={x}>· {x}</li>)}</ul>
-              <Link href={`/onboard?plan=${c.plan}`} className={`${c.plan === "clinic" ? "btn-primary" : "btn-ghost"} mt-auto`}>Start with {PLANS[c.plan].label}</Link>
+      </section>
+
+      {/* Trust */}
+      <section className="mx-auto flex max-w-[1240px] flex-col gap-10 px-6 py-24 sm:px-8">
+        <div className="flex max-w-[760px] flex-col gap-3">
+          <Eyebrow>Privacy by design</Eyebrow>
+          <h2 className="font-serif text-4xl leading-tight sm:text-[46px]">Patient records handled the way a clinic should.</h2>
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {TRUST.map(([t, d]) => (
+            <div key={t} className="flex flex-col gap-2 rounded-2xl bg-teal-tint p-6">
+              <h3 className="font-serif text-lg text-teal-deep">{t}</h3>
+              <p className="text-[15px] leading-relaxed text-[#2E4A47]">{d}</p>
             </div>
           ))}
-          <div className="flex flex-col gap-3.5 rounded-2xl bg-ink-deep p-7 text-[#E9EAEA]">
-            <div className="flex items-center justify-between"><h3 className="font-serif text-2xl font-medium">AI receptionist</h3><span className="pill bg-gold-light text-ink-deep">PILOT</span></div>
-            <div><span className="text-[44px] font-semibold tracking-tight">+{inr(AI_RECEPTIONIST.priceInr)}</span><span className="text-mist"> /month</span></div>
-            <p className="text-[15px] leading-relaxed text-mist">Answers missed and after-hours calls in Kannada, Hindi and English, and books visits. {AI_RECEPTIONIST.minutes} minutes a month, then ₹{AI_RECEPTIONIST.extraPerMinute} a minute. Running with pilot clinics now.</p>
-            <a href="mailto:hello@radana.in?subject=AI%20receptionist%20pilot" className="mt-auto rounded-xl bg-gold-light px-4 py-2.5 text-center text-sm font-semibold text-ink-deep no-underline">Join the pilot</a>
+        </div>
+      </section>
+
+      {/* Websites */}
+      <section id="websites" className="border-y border-line-soft bg-white">
+        <div className="mx-auto flex max-w-[1240px] flex-col gap-8 px-6 py-24 sm:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-5">
+            <div className="flex max-w-[700px] flex-col gap-3">
+              <Eyebrow>Clinic websites</Eyebrow>
+              <h2 className="font-serif text-4xl leading-tight sm:text-[46px]">A website your clinic is proud of.</h2>
+            </div>
+            <p className="max-w-[440px] text-base leading-relaxed text-body">Pick a look, add your doctors and photos in Studio, and publish. Want something made just for you? A custom design is {inr(CUSTOM_WEBSITE_INR)} once, with three rounds of changes.</p>
+          </div>
+          <div className="grid gap-5 md:grid-cols-3">
+            {[
+              ["/sites/demo-classic", "Classic", "Calm and trusted. For family practices.", "bg-[#FBFAF7]", "bg-[#1F5F8B]", "text-[#13202A]", "Gentle, unhurried dental care", "bg-[#E7ECEF]"],
+              ["/sites/demo-modern", "Modern", "Bold and clinical. For implant and specialty centres.", "bg-[#0E1A24]", "bg-[#4FD1C5]", "text-white", "Precision dentistry, explained", "bg-[#1C2C3A]"],
+              ["/sites/demo-warm", "Warm", "Friendly and soft. For kids and family clinics.", "bg-[#F7EDE4]", "bg-[#C8553D]", "text-[#3B2A20]", "Smiles for every age", "bg-[#EAD7C6]"],
+            ].map(([href, name, note, bg, bar, text, line, block]) => (
+              <a key={name} href={href} className="flex flex-col overflow-hidden rounded-2xl border border-line-soft bg-white text-[#13202A] no-underline hover:border-teal">
+                <div className={`flex h-[190px] flex-col gap-2.5 border-b border-line-soft p-4 ${bg}`}><div className={`h-2.5 w-2/5 rounded ${bar}`} /><div className={`font-serif text-[21px] leading-tight ${text}`}>{line}</div><div className={`h-20 rounded-xl ${block}`} /></div>
+                <div className="flex flex-col gap-1 p-4"><strong className="text-[17px]">{name}</strong><span className="text-sm text-body">{note}</span></div>
+              </a>
+            ))}
           </div>
         </div>
-        <div className="card flex flex-wrap items-center justify-between gap-4 p-6">
-          <div className="flex flex-col gap-1">
-            <h3 className="font-serif text-xl">Want a website designed just for you?</h3>
-            <p className="text-[15px] text-body">A custom design instead of our templates: {inr(CUSTOM_WEBSITE_INR)} once, with three rounds of changes. Works with any plan.</p>
-          </div>
-          <a href="mailto:hello@radana.in?subject=Custom%20website" className="btn-ghost">Ask for a custom website</a>
+      </section>
+
+      {/* Pricing v3 */}
+      <section id="pricing" className="mx-auto flex max-w-[1240px] scroll-mt-20 flex-col gap-8 px-6 py-24 sm:px-8">
+        <div className="flex flex-col gap-2">
+          <Eyebrow>Pricing</Eyebrow>
+          <h2 className="font-serif text-4xl sm:text-[46px]">One price per clinic, not per login.</h2>
+          <p className="max-w-2xl text-[17px] leading-relaxed text-body">Monthly, before 18% GST. Start on any plan and move up when you’re ready.</p>
         </div>
-        <p className="text-sm text-muted">Prices are per clinic and exclude 18% GST. One-time setup {inr(SETUP_FEE_INR)}, waived for our first 10 clinics. Pay yearly and get two months free.</p>
+        <div className="grid gap-5 md:grid-cols-3">
+          {PRICE_CARDS.map((c) => {
+            const pro = c.plan === "clinic";
+            return (
+              <div key={c.plan} className={`flex flex-col gap-4 rounded-2xl bg-white p-7 ${pro ? "border-2 border-teal" : "border border-line-soft"}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-serif text-2xl">{PLANS[c.plan].label}</h3>
+                  {pro && <span className="rounded-full bg-teal px-3 py-1 text-xs font-bold uppercase tracking-wide text-white">Most clinics</span>}
+                </div>
+                <p className="-mt-2 text-sm font-semibold text-teal">{c.tagline}</p>
+                <div><span className="text-[44px] font-semibold tracking-tight">{inr(PLANS[c.plan].priceInr!)}</span><span className="text-body"> /month</span></div>
+                <ul className="flex flex-col gap-2 text-[15px] leading-relaxed text-body">
+                  {c.points.map((x) => <li key={x} className="flex gap-2"><span className="text-teal">✓</span><span>{x}</span></li>)}
+                  {c.soon?.map((x) => <li key={x} className="flex gap-2"><span className="text-teal">✓</span><span>{x}<Soon /></span></li>)}
+                </ul>
+                <Link href={`/onboard?plan=${c.plan}`} className={`mt-auto rounded-xl px-4 py-3 text-center font-semibold no-underline ${pro ? "bg-teal text-white hover:bg-teal-deep" : "border border-line text-[#13202A]"}`}>Start with {PLANS[c.plan].label}</Link>
+              </div>
+            );
+          })}
+        </div>
+        <p className="text-sm text-body">One-time setup {inr(SETUP_FEE_INR)}, waived for our first 10 clinics. Custom website {inr(CUSTOM_WEBSITE_INR)} once. Pay yearly and get two months free.</p>
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="border-t border-line bg-white">
+      <section id="faq" className="scroll-mt-20 border-t border-line-soft bg-white">
         <div className="mx-auto flex max-w-[920px] flex-col gap-2 px-6 py-24 sm:px-8">
-          <h2 className="mb-4 font-serif text-4xl tracking-tight sm:text-[42px]">Questions clinics ask</h2>
+          <h2 className="mb-4 font-serif text-4xl sm:text-[42px]">Questions clinics ask</h2>
           {FAQS.map(([q, a]) => (
             <details key={q} className="group border-b border-line-soft py-4">
               <summary className="cursor-pointer list-none text-[17px] font-semibold">{q}</summary>
@@ -365,23 +249,28 @@ export default function Home() {
       </section>
 
       {/* CTA */}
-      <section className="bg-ink-deep text-[#E9EAEA]">
-        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-7 px-6 py-24 sm:px-8">
+      <section className="bg-teal text-white">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-7 px-6 py-20 sm:px-8">
           <div className="flex max-w-[640px] flex-col gap-3">
-            <h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-[50px]">Care that starts <span className="text-gold-light">with the first call.</span></h2>
-            <p className="text-[17px] text-mist">Register in minutes, see your clinic set up, and go live after a quick review.</p>
+            <h2 className="font-serif text-4xl leading-tight sm:text-[48px]">See your clinic on Radana in 15 minutes.</h2>
+            <p className="text-[17px] text-[#D7EEEA]">We’ll set up a sample with your chairs and treatments and walk you through a day.</p>
           </div>
-          <Link href="/onboard" className="rounded-full bg-gold-light px-7 py-4 text-[17px] font-semibold text-ink-deep no-underline">Start onboarding</Link>
+          <div className="flex flex-wrap gap-3">
+            <a href={demo} className="rounded-full bg-white px-7 py-4 text-[17px] font-semibold text-teal-deep no-underline">Book a demo</a>
+            <Link href="/onboard" className="rounded-full border border-[#8FD1C6] px-7 py-4 text-[17px] font-semibold text-white no-underline">Start setup</Link>
+          </div>
         </div>
-        <footer className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-3 border-t border-ink-line px-6 pb-8 pt-6 text-sm text-[#8C929A] sm:px-8">
-          <span>radana · Sanskrit for tooth. dantya · Sanskrit for &quot;good for teeth&quot;.</span>
-          <span className="flex gap-5">
-            <a href="mailto:hello@radana.in" className="text-mist">hello@radana.in</a>
-            <a href="/privacy" className="text-mist">Privacy</a>
-            <a href="/terms" className="text-mist">Terms</a>
-          </span>
-        </footer>
       </section>
+      <footer className="bg-[#10202A]">
+        <div className="mx-auto flex max-w-[1240px] flex-wrap justify-between gap-3 px-6 py-8 text-sm text-[#9FB2B7] sm:px-8">
+          <span>radana · Sanskrit for tooth · Made in Bengaluru</span>
+          <span className="flex gap-5">
+            <a href="mailto:hello@radana.in" className="text-[#C9D6D9]">hello@radana.in</a>
+            <a href="/privacy" className="text-[#C9D6D9]">Privacy</a>
+            <a href="/terms" className="text-[#C9D6D9]">Terms</a>
+          </span>
+        </div>
+      </footer>
       <ToothChat />
     </main>
   );

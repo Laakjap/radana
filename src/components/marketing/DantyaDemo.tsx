@@ -6,7 +6,7 @@ const SCRIPTS = {
     name: "Kannada",
     lines: [
       ["p", "Namaskara, hallu novu ide. Nale appointment sigutta?"],
-      ["a", "Namaskara! Naanu Dantya, clinic-na AI sahayaki. Nale 11:30ge doctor free iddare. Book maadla?"],
+      ["a", "Namaskara! Naanu Smile Care-na AI sahayaki. Nale 11:30ge doctor free iddare. Book maadla?"],
       ["p", "Haudu, book maadi."],
       ["a", "Aaytu. WhatsApp-alli confirmation kalisiddini."],
     ],
@@ -15,7 +15,7 @@ const SCRIPTS = {
     name: "Hindi",
     lines: [
       ["p", "Hello, daant mein dard hai. Kal ka appointment milega?"],
-      ["a", "Namaste! Main Dantya hoon, clinic ki AI sahayak. Kal 11:30 baje doctor free hain. Book kar doon?"],
+      ["a", "Namaste! Main Smile Care ki AI sahayak hoon. Kal 11:30 baje doctor free hain. Book kar doon?"],
       ["p", "Haan, kar dijiye."],
       ["a", "Ho gaya. WhatsApp par confirmation bhej diya hai."],
     ],
@@ -24,7 +24,7 @@ const SCRIPTS = {
     name: "English",
     lines: [
       ["p", "Hi, I have tooth pain. Can I come in tomorrow?"],
-      ["a", "Hello! I'm Dantya, the clinic's AI assistant. The doctor is free tomorrow at 11:30. Shall I book it?"],
+      ["a", "Hello! I'm Smile Care's AI assistant. The doctor is free tomorrow at 11:30. Shall I book it?"],
       ["p", "Yes, please."],
       ["a", "Done. I've sent the confirmation on WhatsApp."],
     ],
@@ -43,7 +43,7 @@ export default function DantyaDemo() {
             <span className="h-2 w-2 animate-pulse rounded-full bg-[#E07A5F]" />
             Incoming call · 9:12 pm · clinic closed
           </span>
-          <span className="font-semibold text-gold-light">Dantya answering</span>
+          <span className="font-semibold text-gold-light">AI receptionist answering</span>
         </div>
         <div className="flex h-11 items-end gap-1" aria-hidden>
           {BARS.map((h, i) => (

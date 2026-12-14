@@ -135,3 +135,7 @@ What is sent: the audio, in pieces of 25 seconds, to Sarvam (India), which retur
 2. **radana.in/ops**: sign in works.
 3. **Email:** start a sign-up at **radana.in/onboard** with your own details and submit it. Ops should get "…: onboarding submitted". Then reject that clinic in Ops. Don't send test booking requests to a real clinic's site.
 4. **The next morning:** Ops → Settings shows the nightly clean-up ran.
+
+## NEXT_PUBLIC_DEMO_WHATSAPP (optional, homepage)
+
+The WhatsApp number that "Book a demo" opens, digits with country code, e.g. `919800000000`. Not secret (it is shown to visitors), so it can be a plain Production variable. Without it, "Book a demo" opens an email to hello@radana.in. Redeploy after adding it.

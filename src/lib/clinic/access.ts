@@ -26,7 +26,7 @@ export const treats = (role: MembershipRole) => role === "owner" || role === "do
 
 export const ROLE_LABEL: Record<MembershipRole, string> = { owner: "Owner", reception: "Reception", doctor: "Doctor", staff: "Website only" };
 
-/** Clinic software is switched on per clinic by Ops (the Clinic and Clinic Pro plans). */
+/** Clinic software is switched on per clinic by Ops (the Pro and Advanced plans). */
 export function requireTool(ctx: ClinicContext) {
   if (!ctx.tenant.modules.tool) throw new HttpError(403, "Radana Clinic isn't switched on for this clinic yet. Ask Radana to add it to your plan.");
 }

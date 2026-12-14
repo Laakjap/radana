@@ -10,7 +10,7 @@ import { PLANS } from "../plans";
 const bad = (m: string): never => { throw new HttpError(422, m); };
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, n);
 
-/** Chairs allowed by the plan. Clinic: 3. Clinic Pro: no limit. (Plans v2: docs/CLINIC-V1-PLAN.md) */
+/** Chairs allowed by the plan. Pro: 3. Advanced: no limit. (Pricing v3: docs/CLINIC-V1-PLAN.md) */
 export const chairLimit = (t: ClinicContext["tenant"]) => { const c = PLANS[t.plan]?.chairs ?? 3; return c > 0 ? c : 3; };
 
 export async function listChairs(ctx: ClinicContext) {
@@ -23,7 +23,7 @@ export async function addChair(ctx: ClinicContext, nameIn: unknown) {
   const name = clean(nameIn, 40);
   if (!name) bad("Name the chair, for example Chair 1.");
   const chairs = await store.clinic.listChairs(ctx.tenant.id);
-  if (chairs.filter((c) => c.active).length >= chairLimit(ctx.tenant)) bad(`Your plan includes ${chairLimit(ctx.tenant)} chairs. Ask Radana about Clinic Pro for more.`);
+  if (chairs.filter((c) => c.active).length >= chairLimit(ctx.tenant)) bad(`Your plan includes ${chairLimit(ctx.tenant)} chairs. Advanced has no chair limit: ask Radana to move you.`);
   if (chairs.some((c) => c.name.toLowerCase() === name.toLowerCase())) bad("There's already a chair with that name.");
   const c = await store.clinic.addChair({ tenantId: ctx.tenant.id, name, position: chairs.length, active: true });
   await audit(ctx.tenant.id, loginActor(ctx.login), `Added ${name}`);

@@ -91,7 +91,7 @@ export default async function OwnerOverview({ searchParams }: { searchParams: { 
               <h2 className="text-lg font-semibold">Plan use</h2>
               {[
                 ["Chairs", s.usage.chairs.used, s.usage.chairs.limit],
-                ["AI notes this month", s.usage.aiNotes.used, s.usage.aiNotes.limit],
+                ...(s.usage.aiNotes.limit ? [["AI notes this month", s.usage.aiNotes.used, s.usage.aiNotes.limit]] : []),
               ].map(([label, used, limit]) => (
                 <div key={String(label)} className="flex flex-col gap-1.5 text-sm">
                   <div className="flex justify-between"><span>{label}</span><span className="tabular-nums text-body">{String(used)}{limit ? ` of ${limit}` : ""}</span></div>

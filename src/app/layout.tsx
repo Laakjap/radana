@@ -7,9 +7,9 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(`https://${process.env.NEXT_PUBLIC_ROOT_DOMAIN || "radana.in"}`),
-  title: "Radana — websites and online booking for dental clinics in India",
+  title: "Radana — dental clinic software for India: website, front desk, doctors, bills and AI",
   description:
-    "Radana builds your dental clinic's website, gets it ready for Google and sends every booking request to your team. Edit it yourself; we check every change.",
+    "Run your whole dental clinic on one system: website and bookings, a chair calendar for reception, visit notes for doctors, bills and dues for the owner. Data stored in India.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

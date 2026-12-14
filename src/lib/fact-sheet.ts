@@ -17,16 +17,16 @@ WHAT'S LIVE TODAY
 - Custom website: a design made just for the clinic instead of a template.
 
 IN PILOT (not generally available yet)
-- AI receptionist: answers missed and after-hours calls in Kannada, Hindi and English and books visits. Running with pilot clinics.
+- AI receptionist: answers missed and after-hours calls in Kannada, Hindi and English and books visits. Part of the Advanced plan; being built with pilot clinics.
+- WhatsApp booking assistant: patients book by messaging the clinic on WhatsApp. Coming soon; today bookings come from the website and reception.
 
 NOT AVAILABLE YET
 - Automatic WhatsApp reminders (today reception sends them from the clinic's WhatsApp with one tap), inventory, lab orders, insurance, ABDM, online payment of bills by patients.
 
 PRICES (per clinic per month, before 18% GST)
 - ${PLANS.website.label}: ${inr(PLANS.website.priceInr!)}. ${PLANS.website.blurb}.
-- ${PLANS.clinic.label}: ${inr(PLANS.clinic.priceInr!)}. Everything in Website, plus reception, doctor and owner logins, up to 3 chairs, 200 AI notes a month, billing and WhatsApp receipts.
-- ${PLANS.clinic_pro.label}: ${inr(PLANS.clinic_pro.priceInr!)}. Everything in Clinic, no chair limit, 600 AI notes a month, own domain, monthly SEO report, priority support.
-- AI receptionist add-on (pilot): +${inr(AI_RECEPTIONIST.priceInr)} a month for ${AI_RECEPTIONIST.minutes} minutes, then ₹${AI_RECEPTIONIST.extraPerMinute} a minute.
+- ${PLANS.clinic.label}: ${inr(PLANS.clinic.priceInr!)}. Everything in Basic, plus reception, doctor and owner logins, up to 3 chairs, billing, part payments and WhatsApp e-bills, review requests and a monthly SEO report.
+- ${PLANS.clinic_pro.label}: ${inr(PLANS.clinic_pro.priceInr!)}. Everything in Pro, no chair limit, AI visit notes (${PLANS.clinic_pro.aiNotes} a month) and the AI receptionist (${AI_RECEPTIONIST.minutes} minutes a month, then ₹${AI_RECEPTIONIST.extraPerMinute} a minute) once it leaves pilot.
 - Custom website: ${inr(CUSTOM_WEBSITE_INR)} once, with three rounds of changes. Works with any plan.
 - One-time setup ${inr(SETUP_FEE_INR)}, waived for the first 10 clinics. Pay yearly and get two months free.
 - One price per clinic, not per login.

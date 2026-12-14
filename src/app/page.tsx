@@ -34,6 +34,15 @@ const JOBS = [
   },
 ] as const;
 
+// Simple line icons for the four jobs: globe, calendar, people, receipt.
+const JOB_ICONS = [
+  <path key="g" d="M12 3a9 9 0 100 18 9 9 0 000-18zm0 0c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9m0-18C9.5 5.6 8.2 8.6 8.2 12s1.3 6.4 3.8 9M3.5 9h17M3.5 15h17" />,
+  <path key="c" d="M7 3v3m10-3v3M4 8h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1zm3 7h3v3H8z" />,
+  <path key="p" d="M9 11a3.5 3.5 0 100-7 3.5 3.5 0 000 7zm-6 9c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5M16 4.5a3.5 3.5 0 010 6.5M18 14.8c1.6.8 2.7 2.6 3 5.2" />,
+  <path key="r" d="M6 3h12v18l-3-2-3 2-3-2-3 2V3zm3 5h6m-6 4h6m-6 4h3" />,
+];
+const JOB_TONES = ["from-teal-light to-teal", "from-[#7DB2FF] to-navy", "from-teal to-navy", "from-gold-light to-gold"];
+
 const TRUST = [
   ["Stored in India", "Patient records stay on servers in Mumbai."],
   ["Each role sees only its part", "Reception never sees clinical notes. Doctors see their own patients."],
@@ -70,41 +79,43 @@ export default function Home() {
   return (
     <main className="bg-clinic text-ink">
       {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-line-soft bg-clinic/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0B2049]/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-4 px-6 py-4 sm:px-8">
-          <Logo size={30} />
+          <Logo dark size={30} />
           <nav className="hidden gap-7 text-[15px] font-medium md:flex">
             {[["#product", "Product"], ["#demo", "How it works"], ["#ai", "AI"], ["#pricing", "Pricing"], ["#faq", "FAQ"]].map(([h, l]) => (
-              <a key={h} href={h} className="text-ink no-underline hover:text-teal">{l}</a>
+              <a key={h} href={h} className="text-[#DCE6F5] no-underline hover:text-white">{l}</a>
             ))}
           </nav>
           <div className="flex gap-2.5">
-            <Link href="/studio" className="rounded-full border border-line px-4 py-2.5 text-sm font-semibold text-ink no-underline">Sign in</Link>
-            <a href={demo} className="rounded-full bg-navy px-5 py-2.5 text-sm font-semibold text-white no-underline hover:bg-navy-deep">Book a demo</a>
+            <Link href="/studio" className="rounded-full border border-white/30 px-4 py-2.5 text-sm font-semibold text-white no-underline hover:border-white">Sign in</Link>
+            <a href={demo} className="rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-ink no-underline hover:bg-navy-tint">Book a demo</a>
           </div>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="mx-auto grid max-w-[1240px] items-center gap-12 px-6 pb-20 pt-14 sm:px-8 lg:grid-cols-[1fr_1.1fr]">
+      {/* Hero: deep navy with a blue glow behind the product screen */}
+      <div className="relative overflow-hidden bg-[#0B2049] bg-[radial-gradient(ellipse_at_78%_40%,rgba(31,95,204,0.55),transparent_55%),radial-gradient(ellipse_at_10%_100%,rgba(18,194,176,0.22),transparent_50%)]">
+      <section className="mx-auto grid max-w-[1240px] items-center gap-12 px-6 pb-24 pt-16 sm:px-8 lg:grid-cols-[1fr_1.1fr]">
         <div className="flex min-w-0 flex-col gap-6">
-          <span className="self-start rounded-full bg-teal-tint px-3.5 py-1.5 text-[13px] font-semibold text-teal-deep">Dental clinic software, made in India</span>
-          <h1 className="font-serif text-[44px] leading-[1.04] sm:text-[64px]">Run your whole dental clinic on one system.</h1>
-          <p className="max-w-[540px] text-lg leading-relaxed text-body">
+          <span className="self-start rounded-full border border-teal-light/40 bg-teal-light/10 px-3.5 py-1.5 text-[13px] font-semibold text-teal-light">Dental clinic software, made in India</span>
+          <h1 className="font-serif text-[44px] leading-[1.04] text-white sm:text-[64px]">Run your whole dental clinic on <span className="bg-gradient-to-r from-teal-light to-[#7DB2FF] bg-clip-text text-transparent">one system.</span></h1>
+          <p className="max-w-[540px] text-lg leading-relaxed text-[#C5D3E6]">
             Your website and bookings, a chair calendar for reception, visit notes for doctors, and bills and dues for the owner. One login each, one price per clinic.
           </p>
           <div className="flex flex-wrap gap-3">
-            <a href={demo} className="rounded-full bg-navy px-6 py-4 font-semibold text-white no-underline hover:bg-navy-deep">Book a 15-minute demo</a>
-            <Link href="/demo" className="rounded-full border border-line bg-white px-6 py-4 font-semibold text-ink no-underline hover:border-navy">Try the live demo</Link>
+            <a href={demo} className="rounded-full bg-white px-6 py-4 font-semibold text-ink no-underline hover:bg-navy-tint">Book a 15-minute demo</a>
+            <Link href="/demo" className="rounded-full border border-white/40 px-6 py-4 font-semibold text-white no-underline hover:border-white">Try the live demo →</Link>
           </div>
-          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-body">
+          <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-[#A9BCD6]">
             <span>✓ Data stored in India</span><span>✓ Set up in a day</span><span>✓ No per-login fees</span>
           </div>
         </div>
         <ProductShot />
       </section>
+      </div>
 
-      <section className="border-y border-line-soft bg-paper">
+      <section className="border-b border-line-soft bg-navy-tint">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-x-8 gap-y-3 px-6 py-5 text-[15px] text-body sm:px-8">
           <span className="font-semibold text-ink">Built for</span>
           {["Solo dentists", "2 to 5 chair clinics", "New clinics", "Implant and specialty centres"].map((x) => <span key={x}>{x}</span>)}
@@ -119,8 +130,11 @@ export default function Home() {
           <p className="text-[17px] leading-relaxed text-body">The booking, the chair, the doctor’s notes and the bill are one record. Nothing is typed twice.</p>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {JOBS.map((j) => (
-            <div key={j.tag} className="flex flex-col gap-3 rounded-2xl border border-line-soft bg-white p-6">
+          {JOBS.map((j, i) => (
+            <div key={j.tag} className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-6 shadow-[0_12px_32px_-24px_rgba(15,42,92,0.45)]">
+              <span className={`flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br text-white ${JOB_TONES.at(i)}`} aria-hidden>
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">{JOB_ICONS.at(i)}</svg>
+              </span>
               <span className="text-[13px] font-bold uppercase tracking-wide text-teal">{j.tag}</span>
               <h3 className="font-serif text-[21px] leading-snug">{j.title}</h3>
               <ul className="flex flex-col gap-2.5 text-[15px] leading-relaxed text-body">
@@ -249,15 +263,15 @@ export default function Home() {
       </section>
 
       {/* CTA */}
-      <section className="bg-[#EAF2FD] text-ink">
+      <section className="bg-[#0B2049] bg-[radial-gradient(ellipse_at_85%_50%,rgba(31,95,204,0.5),transparent_60%)] text-white">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-7 px-6 py-20 sm:px-8">
           <div className="flex max-w-[640px] flex-col gap-3">
             <h2 className="font-serif text-4xl leading-tight sm:text-[48px]">See your clinic on Radana in 15 minutes.</h2>
-            <p className="text-[17px] text-body">We’ll set up a sample with your chairs and treatments and walk you through a day.</p>
+            <p className="text-[17px] text-[#C5D3E6]">We’ll set up a sample with your chairs and treatments and walk you through a day.</p>
           </div>
           <div className="flex flex-wrap gap-3">
-            <a href={demo} className="rounded-full bg-navy px-7 py-4 text-[17px] font-semibold text-white no-underline hover:bg-navy-deep">Book a demo</a>
-            <Link href="/onboard" className="rounded-full border border-line bg-white px-7 py-4 text-[17px] font-semibold text-ink no-underline">Start setup</Link>
+            <a href={demo} className="rounded-full bg-white px-7 py-4 text-[17px] font-semibold text-ink no-underline hover:bg-navy-tint">Book a demo</a>
+            <Link href="/demo" className="rounded-full border border-white/40 px-7 py-4 text-[17px] font-semibold text-white no-underline hover:border-white">Try the live demo</Link>
           </div>
         </div>
       </section>

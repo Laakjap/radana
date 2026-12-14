@@ -13,7 +13,7 @@ export default async function OpsPreview({ params }: { params: { id: string } })
   if (!t) notFound();
   return (
     <>
-      <div className="sticky top-0 z-50 bg-[#141821] px-4 py-2 text-center text-[13px] font-semibold text-[#D9B871]">Draft preview (Ops). Patients can&apos;t see this.</div>
+      <div className="sticky top-0 z-50 bg-[#0F2A5C] px-4 py-2 text-center text-[13px] font-semibold text-[#F2B33D]">Draft preview (Ops). Patients can&apos;t see this.</div>
       <SiteRenderer content={t.site.draft} siteKey="preview" preview />
     </>
   );

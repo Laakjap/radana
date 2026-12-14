@@ -126,3 +126,10 @@ Rule from now on: after every deploy and every SQL change, open Ops → Settings
 - Why the caps: unlimited 24/7 AI calls at a busy clinic (~1,800 min) cost more than ₹13,000 a month. Margins with a 20% cost buffer: Basic 82%, Pro 81%, Advanced 64%, blended about 75%.
 - Homepage rebuilt around the clinic system: light clinical look (teal), Plus Jakarta Sans headings, a real Today screen as the hero picture, four jobs, clickable demo, AI, privacy, websites, pricing, FAQ. Every unbuilt feature says "Coming soon". "Book a demo" opens WhatsApp when NEXT_PUBLIC_DEMO_WHATSAPP is set.
 - The AI receptionist's old name (Dantya) is no longer used on the site.
+
+## Brand v2 (14 Dec 2026)
+
+- Logo: an R drawn from exactly 32 dots (one per adult tooth), one of them the gold AI sparkle, then "adana" in Plus Jakarta Sans ExtraBold, navy. Source of truth: `src/lib/brand/mark.ts`; component `Logo` / `RadanaMark` in `src/components/marketing/Brand.tsx`; app icon `src/app/icon.svg` (white dots on navy).
+- Colours (tailwind tokens, so Studio, Ops and the website change together): navy #0F2A5C (sidebars, text), brand blue #1F5FCC (buttons, links), teal #0E9384 / deep #0B6F65 (accents, labels), gold #F2B33D (sparkle, "coming soon"), light grounds #F3F7FC and white. Dots run teal #12C2B0 to blue #1F6BE0.
+- Homepage is light throughout: white and pale blue sections, no dark bands except the AI call demo card.
+- Clinic websites keep their own template colours (Classic, Modern, Warm).

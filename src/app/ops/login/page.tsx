@@ -1,4 +1,5 @@
 "use client";
+import { Logo } from "@/components/marketing/Brand";
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -30,7 +31,7 @@ function LoginForm() {
   }
   return (
     <form onSubmit={submit} className="card flex w-full max-w-sm flex-col gap-4 p-7">
-      <div className="flex items-center gap-2"><span className="font-serif text-2xl">radana</span><span className="pill bg-gold-light text-ink-deep">OPS</span></div>
+      <div className="flex items-center gap-2"><Logo size={28} href={null} /><span className="pill bg-gold-light text-ink-deep">OPS</span></div>
       <label className="label" htmlFor="email">Email</label>
       <input id="email" type="email" autoComplete="username" autoFocus value={email} onChange={(e) => setEmail(e.target.value)} className="field" />
       <label className="label" htmlFor="pw">Password</label>

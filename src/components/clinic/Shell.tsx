@@ -1,6 +1,6 @@
 // The frame around every Radana Clinic screen: a dark sidebar (a top bar on phones)
 // that shows only what the signed-in role may open.
-import { Wordmark } from "@/components/marketing/Brand";
+import { Logo } from "@/components/marketing/Brand";
 import type { ClinicContext } from "@/lib/auth/clinic-scope";
 import { can, ROLE_LABEL } from "@/lib/clinic/access";
 import { needsTerms } from "@/lib/terms";
@@ -23,7 +23,7 @@ export default function Shell({ ctx, active, canSwitch, children }: { ctx: Clini
     <div className="flex min-h-screen flex-col bg-paper md:flex-row">
       <aside className="flex flex-col gap-1 bg-ink px-4 py-4 text-sm text-mist md:sticky md:top-0 md:h-screen md:w-60 md:shrink-0 md:py-6">
         <div className="flex items-center justify-between gap-2 px-2 pb-3 md:flex-col md:items-start">
-          <Wordmark dark tag={false} />
+          <Logo dark size={26} />
           <span className="pill bg-ink-soft text-gold-light">{ROLE_LABEL[r]}</span>
         </div>
         <nav className="flex flex-wrap gap-1 md:flex-col" aria-label="Clinic">

@@ -1,3 +1,4 @@
+import { Logo } from "./Brand";
 // The homepage's product picture: Radana's real Today screen, drawn in HTML with a sample clinic.
 // Keep it in step with src/app/studio/today (calendar by chair, statuses, sources).
 
@@ -5,17 +6,17 @@ const CHAIRS = [
   {
     name: "Chair 1",
     slots: [
-      ["10:00", "Asha R.", "RCT · session 2", "In chair", "bg-teal-tint border-teal text-teal-deep"],
-      ["11:30", "Vikram S.", "Scaling", "Booked · website", "bg-white border-line text-[#13202A]"],
-      ["12:15", "Meera K.", "Crown fitting", "Booked", "bg-white border-line text-[#13202A]"],
+      ["10:00", "Asha R.", "RCT · session 2", "In chair", "bg-navy-tint border-navy text-navy-deep"],
+      ["11:30", "Vikram S.", "Scaling", "Booked · website", "bg-white border-line text-ink"],
+      ["12:15", "Meera K.", "Crown fitting", "Booked", "bg-white border-line text-ink"],
     ],
   },
   {
     name: "Chair 2",
     slots: [
       ["10:15", "Rahul P.", "Tooth pain", "Waiting · walk-in", "bg-gold-tint border-gold text-gold-text"],
-      ["11:00", "Lakshmi N.", "Check-up", "Done · ₹500 paid", "bg-[#EEF1EF] border-line text-body"],
-      ["12:30", "Arjun M.", "Implant consult", "Booked · phone", "bg-white border-line text-[#13202A]"],
+      ["11:00", "Lakshmi N.", "Check-up", "Done · ₹500 paid", "bg-paper border-line text-body"],
+      ["12:30", "Arjun M.", "Implant consult", "Booked · phone", "bg-white border-line text-ink"],
     ],
   },
 ] as const;
@@ -24,14 +25,14 @@ export default function ProductShot() {
   return (
     <figure className="m-0 min-w-0" aria-label="Radana's Today screen for reception, with a sample clinic">
       <div className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-[0_24px_60px_-28px_rgba(16,32,42,0.35)]">
-        <div className="flex items-center gap-1.5 border-b border-line-soft bg-[#F3F5F3] px-4 py-2.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#D9DDD9]" /><span className="h-2.5 w-2.5 rounded-full bg-[#D9DDD9]" /><span className="h-2.5 w-2.5 rounded-full bg-[#D9DDD9]" />
+        <div className="flex items-center gap-1.5 border-b border-line-soft bg-paper px-4 py-2.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-line" /><span className="h-2.5 w-2.5 rounded-full bg-line" /><span className="h-2.5 w-2.5 rounded-full bg-line" />
           <span className="ml-3 text-xs text-muted">radana.in/studio/today</span>
         </div>
         <div className="flex">
-          <div className="hidden w-40 shrink-0 flex-col gap-1 bg-[#10202A] p-3 text-[13px] text-[#B9C8CC] sm:flex">
-            <span className="px-2 pb-2 font-serif text-lg text-white">radana</span>
-            <span className="rounded-md bg-[#1E3440] px-2 py-1.5 text-white">Today</span>
+          <div className="hidden w-40 shrink-0 flex-col gap-1 bg-ink p-3 text-[13px] text-mist sm:flex">
+            <span className="px-2 pb-3"><Logo dark size={19} href={null} /></span>
+            <span className="rounded-md bg-ink-soft px-2 py-1.5 text-white">Today</span>
             {["My patients", "Patients", "Bills and dues", "Website", "Settings"].map((x) => <span key={x} className="px-2 py-1.5">{x}</span>)}
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">

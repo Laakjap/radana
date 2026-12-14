@@ -1,3 +1,4 @@
+import { Logo } from "@/components/marketing/Brand";
 import Link from "next/link";
 
 const NAV = [
@@ -14,10 +15,10 @@ const NAV = [
 export default function OpsShell({ active, children }: { active: string; children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen flex-wrap bg-paper">
-      <aside className="flex w-full flex-col gap-1 bg-[#0C0F14] p-4 text-sm text-mist sm:min-h-screen sm:w-56">
-        <div className="flex items-center gap-2 px-2 pb-4 font-serif text-xl text-[#E9EAEA]">radana<span className="pill bg-[#F0C987] font-sans text-[#3B2606]">OPS</span></div>
+      <aside className="flex w-full flex-col gap-1 bg-[#0B2049] p-4 text-sm text-mist sm:min-h-screen sm:w-56">
+        <div className="flex items-center gap-2 px-2 pb-4"><Logo dark size={24} href={null} /><span className="pill bg-gold-light font-sans text-[#3B2606]">OPS</span></div>
         {NAV.map(([href, label]) => (
-          <Link key={href} href={href} className={`rounded-lg px-3 py-2.5 no-underline ${active === href ? "bg-[#1E2430] font-semibold text-white" : "text-mist hover:text-white"}`}>{label}</Link>
+          <Link key={href} href={href} className={`rounded-lg px-3 py-2.5 no-underline ${active === href ? "bg-[#1A3A73] font-semibold text-white" : "text-mist hover:text-white"}`}>{label}</Link>
         ))}
         <Link href="/" className="rounded-lg px-3 py-2.5 text-mist no-underline hover:text-white">Radana website ↗</Link>
         <form action="/api/ops/logout" method="post" className="mt-auto pt-6">
@@ -30,12 +31,12 @@ export default function OpsShell({ active, children }: { active: string; childre
 }
 
 export const STATUS_PILL: Record<string, string> = {
-  draft: "bg-line-soft text-[#3F454B]",
+  draft: "bg-line-soft text-[#475569]",
   pending_review: "bg-gold-tint text-gold-text",
   changes_requested: "bg-plum-tint text-plum-text",
   approved: "bg-navy-tint text-navy-deep",
   rejected: "bg-danger-tint text-danger-text",
-  suspended: "bg-line text-[#3F454B]",
+  suspended: "bg-line text-[#475569]",
 };
 export const STATUS_LABEL: Record<string, string> = {
   draft: "Onboarding",

@@ -25,7 +25,7 @@ export default async function BuildList() {
               {projects.length === 0 && <tr><td colSpan={5} className="p-6 text-muted">No custom websites yet. Start one below.</td></tr>}
               {projects.map((p) => (
                 <tr key={p.id} className="border-b border-paper hover:bg-paper-soft">
-                  <td className="p-4"><Link href={`/ops/build/${p.tenantId}`} className="font-semibold text-[#181B1F]">{byId.get(p.tenantId) ? publicName(byId.get(p.tenantId)!) : p.tenantId}</Link></td>
+                  <td className="p-4"><Link href={`/ops/build/${p.tenantId}`} className="font-semibold text-[#0F2A5C]">{byId.get(p.tenantId) ? publicName(byId.get(p.tenantId)!) : p.tenantId}</Link></td>
                   <td className="p-4 capitalize">{p.status}</td>
                   <td className="p-4">{p.roundsUsed} of {p.roundsIncluded + p.extraRounds}</td>
                   <td className="p-4">{p.publishedVersion ? `v${p.publishedVersion}` : "—"}</td>

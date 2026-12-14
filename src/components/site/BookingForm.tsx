@@ -19,6 +19,7 @@ export default function BookingForm({
   accent,
   dark = false,
   preview = false,
+  branches = [],
 }: {
   siteKey: string;
   mode: BookingMode;
@@ -29,8 +30,12 @@ export default function BookingForm({
   accent: string;
   dark?: boolean;
   preview?: boolean;
+  /** Multi-branch sites: the patient picks a branch; it is sent at the start of "need". */
+  branches?: string[];
 }) {
   const [need, setNeed] = useState(services[0]?.title || "Check-up");
+  const [branch, setBranch] = useState(branches[0] || "");
+  const fullNeed = (branch ? `${branch}: ${need}` : need).slice(0, 120);
   const [day, setDay] = useState("");
   const [part, setPart] = useState("Any time");
   const [name, setName] = useState("");
@@ -77,7 +82,7 @@ export default function BookingForm({
     const res = await fetch(`/api/sites/${encodeURIComponent(siteKey)}/booking`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name, phone: mobile, need, preferredTime: when, consent }),
+      body: JSON.stringify({ name, phone: mobile, need: fullNeed, preferredTime: when, consent }),
     });
     if (!res.ok) {
       setState("error");
@@ -86,7 +91,7 @@ export default function BookingForm({
     }
     setState("done");
     if (mode === "whatsapp" && whatsapp) {
-      const text = `Hello ${clinicName}, I'd like to book: ${need}. Preferred time: ${when || "any"}. Name: ${name}.`;
+      const text = `Hello ${clinicName}, I'd like to book: ${fullNeed}. Preferred time: ${when || "any"}. Name: ${name}.`;
       window.open(`https://wa.me/${waNumber(whatsapp)}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
     }
   }
@@ -102,6 +107,14 @@ export default function BookingForm({
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
+      {branches.length > 0 && (
+        <label className={labelCls}>
+          Which clinic?
+          <select value={branch} onChange={(e) => setBranch(e.target.value)} className={fieldCls}>
+            {branches.map((b) => <option key={b}>{b}</option>)}
+          </select>
+        </label>
+      )}
       <label className={labelCls}>
         What do you need?
         <select value={need} onChange={(e) => setNeed(e.target.value)} className={fieldCls}>

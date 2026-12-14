@@ -1,4 +1,5 @@
 "use client";
+import type { TemplateId } from "@/lib/types";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { nextPrompt, extractFromReply, FIELD_ORDER, FIELD_LABELS, type ClinicFields } from "@/lib/onboarding-ai";
@@ -13,7 +14,7 @@ export default function Onboard({ params }: { params: { key: string } }) {
   const [mode, setMode] = useState<"chat" | "form">("chat");
   const [fields, setFields] = useState<ClinicFields>({});
   const [plan, setPlan] = useState<string>("clinic");
-  const [template, setTemplate] = useState<"classic" | "modern" | "warm">("classic");
+  const [template, setTemplate] = useState<TemplateId>("classic");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [pending, setPending] = useState<keyof ClinicFields | null>(null);
   const [input, setInput] = useState("");

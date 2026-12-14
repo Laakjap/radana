@@ -61,6 +61,7 @@ export function siteChecks(s: SiteContent): Check[] {
     { label: "At least one doctor", ok: s.doctors.length > 0, detail: `${s.doctors.length} added`, severity: "block" },
     { label: "Doctor registration numbers", ok: missingReg.length === 0, detail: missingReg.length ? `Missing for ${missingReg.map((d) => d.name || "a doctor").join(", ")}` : "All present", severity: "warn" },
     { label: "At least three services", ok: s.services.length >= 3, detail: `${s.services.length} listed`, severity: "warn" },
+    ...(s.template === "multibranch" ? [{ label: "Branches", ok: (s.branches ?? []).length >= 2, detail: `${(s.branches ?? []).length} added (Multi-branch needs at least two)`, severity: "warn" as const }] : []),
     { label: "Advertising wording", ok: risky.length === 0, detail: risky.length ? `Check: ${risky.map((w) => `"${w}"`).join(", ")}` : "No risky claims found", severity: "block" },
     { label: "Patient stories have consent", ok: storiesNoConsent.length === 0, detail: storiesNoConsent.length ? `${storiesNoConsent.length} without consent` : "OK", severity: "block" },
     { label: "Images load over https", ok: badImg.length === 0, detail: badImg.length ? `${badImg.length} image link(s) not https` : `${imgs.length} image(s)`, severity: "warn" },

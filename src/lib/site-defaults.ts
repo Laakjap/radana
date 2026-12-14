@@ -81,6 +81,9 @@ export const TEMPLATES = [
   { id: "classic", name: "Classic", blurb: "Calm and trusted. For family practices.", defaultColor: "#1F5F8B" },
   { id: "modern", name: "Modern", blurb: "Bold and clinical. For implant and specialty centres.", defaultColor: "#0E9F8E" },
   { id: "warm", name: "Warm", blurb: "Friendly and soft. For kids and family clinics.", defaultColor: "#C8553D" },
+  { id: "premium", name: "Premium", blurb: "Dark with gold, large photos. For implant, cosmetic and high-end clinics.", defaultColor: "#C8A45C" },
+  { id: "specialist", name: "Specialist", blurb: "The doctor first: credentials, expertise and cases. For ortho, perio and implant specialists.", defaultColor: "#1F5FCC" },
+  { id: "multibranch", name: "Multi-branch", blurb: "Several locations, each with its address, timings and phone, and booking by branch.", defaultColor: "#0E9384" },
 ] as const;
 
 export const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN || "radana.in";

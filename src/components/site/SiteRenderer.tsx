@@ -27,6 +27,9 @@ export default function SiteRenderer(props: Props) {
   const t = props.content.template;
   if (t === "modern") return <Modern {...props} />;
   if (t === "warm") return <Warm {...props} />;
+  if (t === "premium") return <Premium {...props} />;
+  if (t === "specialist") return <Specialist {...props} />;
+  if (t === "multibranch") return <MultiBranch {...props} />;
   return <Classic {...props} />;
 }
 
@@ -252,6 +255,251 @@ function Warm({ content: c, siteKey, preview }: Props) {
         <div className="min-w-0 flex-[1_1_480px] rounded-3xl bg-white p-6">
           <BookingForm siteKey={siteKey} mode={c.bookingMode} phone={c.phone} whatsapp={c.whatsapp} clinicName={c.displayName} services={c.services} accent={a} preview={preview} />
         </div>
+      </section>
+      <Footer c={c} />
+    </div>
+  );
+}
+
+
+/* ---------------- Premium: dark, gold, large photos ---------------- */
+function Premium({ content: c, siteKey, preview }: Props) {
+  const a = c.brandColor || "#C8A45C";
+  const place = [c.area, c.city].filter(Boolean).join(", ");
+  return (
+    <div className="min-h-screen bg-[#0D0D0F] font-sans text-[#F2EEE6]">
+      <section className="relative overflow-hidden">
+        {c.heroImageUrl
+          ? <img src={c.heroImageUrl} alt={`${c.displayName} clinic`} className="absolute inset-0 h-full w-full object-cover opacity-40" />
+          : <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_70%_30%,rgba(200,164,92,0.28),transparent_60%)]" />}
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0D0D0F]/40 via-[#0D0D0F]/60 to-[#0D0D0F]" />
+        <div className="relative mx-auto flex max-w-[1200px] flex-col gap-24 px-6 pb-28 pt-6">
+          <header className="flex flex-wrap items-center justify-between gap-4">
+            <div className="flex items-center gap-3">
+              <Img src={c.logoUrl} alt={`${c.displayName} logo`} className="flex h-11 w-11 items-center justify-center rounded-full border text-sm font-bold" style={{ borderColor: a, color: a }} fallback={initials(c.displayName)} />
+              <span className="text-lg font-semibold tracking-[0.08em]">{c.displayName.toUpperCase()}</span>
+            </div>
+            <nav className="flex flex-wrap items-center gap-6 text-sm tracking-wide text-[#D8D2C6]">
+              <a href="#services" className="text-inherit no-underline">Treatments</a>
+              {c.doctors.length > 0 && <a href="#team" className="text-inherit no-underline">Doctors</a>}
+              <a href="#contact" className="text-inherit no-underline">Visit</a>
+              <a href="#book" className="rounded-full border px-5 py-2.5 no-underline" style={{ borderColor: a, color: a }}>Book a consultation</a>
+            </nav>
+          </header>
+          <div className="flex max-w-[760px] flex-col gap-6">
+            {place && <span className="text-xs font-semibold uppercase tracking-[0.3em]" style={{ color: a }}>{place}</span>}
+            <h1 className="font-serif text-4xl font-semibold leading-[1.08] sm:text-[60px]">{c.tagline}</h1>
+            {c.about && <p className="line-clamp-3 max-w-[600px] text-lg leading-relaxed text-[#CFC8BB]">{c.about}</p>}
+            <div className="flex flex-wrap gap-3">
+              <a href="#book" className="rounded-full px-7 py-4 font-semibold no-underline" style={{ background: a, color: "#15110A" }}>Book a consultation</a>
+              {c.phone && <a href={`tel:${c.phone}`} className="rounded-full border border-white/25 px-7 py-4 font-semibold text-[#F2EEE6] no-underline">Call {c.phone}</a>}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="services" className="mx-auto flex max-w-[1200px] flex-col gap-8 px-6 py-20">
+        <div className="flex items-center gap-4"><span className="h-px w-12" style={{ background: a }} /><h2 className="font-serif text-3xl font-semibold sm:text-4xl">Treatments</h2></div>
+        <div className="grid gap-x-12 md:grid-cols-2">
+          {c.services.map((sv) => (
+            <div key={sv.id} className="flex items-baseline justify-between gap-6 border-b border-white/10 py-5">
+              <div className="flex flex-col gap-1"><h3 className="text-lg font-semibold">{sv.title}</h3><p className="text-sm leading-relaxed text-[#A9A293]">{sv.short}</p></div>
+              {sv.priceFrom && <span className="whitespace-nowrap text-sm" style={{ color: a }}>from ₹{sv.priceFrom}</span>}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {c.gallery.length > 0 && (
+        <section className="mx-auto grid max-w-[1200px] gap-3 px-6 pb-8 md:grid-cols-3">
+          {c.gallery.slice(0, 6).map((g, i) => <img key={i} src={g} alt={`${c.displayName} photo ${i + 1}`} className={`w-full rounded-2xl object-cover ${i === 0 ? "h-[420px] md:col-span-2 md:row-span-2" : "h-[204px]"}`} loading="lazy" />)}
+        </section>
+      )}
+
+      {c.doctors.length > 0 && (
+        <section id="team" className="mx-auto flex max-w-[1200px] flex-col gap-8 px-6 py-20">
+          <div className="flex items-center gap-4"><span className="h-px w-12" style={{ background: a }} /><h2 className="font-serif text-3xl font-semibold sm:text-4xl">Your doctors</h2></div>
+          <DoctorGrid doctors={c.doctors} accent={a} dark round />
+        </section>
+      )}
+
+      <StoriesFaqGallery c={{ ...c, gallery: [] }} accent={a} dark serif />
+
+      <section id="book" className="mx-auto flex max-w-[1200px] flex-wrap gap-10 px-6 py-20">
+        <div id="contact" className="flex min-w-0 flex-[1_1_320px] flex-col gap-4">
+          <h2 className="font-serif text-3xl font-semibold sm:text-4xl">Book a consultation</h2>
+          <ContactBlock c={c} accent={a} dark />
+        </div>
+        <div className="min-w-0 flex-[1_1_480px] rounded-3xl border border-white/10 bg-white/[0.04] p-6">
+          <BookingForm siteKey={siteKey} mode={c.bookingMode} phone={c.phone} whatsapp={c.whatsapp} clinicName={c.displayName} services={c.services} accent={a} dark preview={preview} />
+        </div>
+      </section>
+      <Footer c={c} dark />
+    </div>
+  );
+}
+
+/* ---------------- Specialist: the doctor first ---------------- */
+function Specialist({ content: c, siteKey, preview }: Props) {
+  const a = c.brandColor || "#1F5FCC";
+  const lead = c.doctors[0];
+  const others = c.doctors.slice(1);
+  return (
+    <div className="min-h-screen bg-white font-sans text-[#14213D]">
+      <header className="border-b border-[#E5EAF2]">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <Img src={c.logoUrl} alt={`${c.displayName} logo`} className="flex h-10 w-10 items-center justify-center rounded-lg text-sm font-bold" style={{ background: a, color: onAccent(a) }} fallback={initials(c.displayName)} />
+            <span className="text-lg font-bold">{c.displayName}</span>
+          </div>
+          <nav className="flex flex-wrap items-center gap-5 text-[15px] font-medium">
+            <a href="#expertise" className="text-[#14213D] no-underline">Expertise</a>
+            {c.gallery.length > 0 && <a href="#cases" className="text-[#14213D] no-underline">Cases</a>}
+            <a href="#contact" className="text-[#14213D] no-underline">Visit</a>
+            <a href="#book" className="rounded-lg px-4 py-2.5 no-underline" style={{ background: a, color: onAccent(a) }}>Book an appointment</a>
+          </nav>
+        </div>
+      </header>
+
+      <section className="bg-[#F4F7FC]">
+        <div className="mx-auto grid max-w-[1200px] items-center gap-10 px-6 py-16 md:grid-cols-[0.9fr_1.1fr]">
+          {lead ? (
+            <div className="flex flex-col gap-4 rounded-3xl bg-white p-6 shadow-[0_20px_50px_-30px_rgba(20,33,61,0.4)]">
+              <Img src={lead.photoUrl} alt={lead.name} className="flex h-[300px] w-full items-center justify-center rounded-2xl bg-[#E5EAF2] text-4xl font-bold text-[#5B6B85]" fallback={initials(lead.name)} />
+              <div className="flex flex-col gap-1">
+                <strong className="text-2xl">{lead.name}</strong>
+                <span className="text-[15px] text-[#4A5A73]">{lead.qualifications}</span>
+                {lead.regNo && <span className="text-sm text-[#6B7A90]">Reg. no. {lead.regNo}</span>}
+              </div>
+            </div>
+          ) : <div />}
+          <div className="flex flex-col gap-5">
+            <span className="text-sm font-bold uppercase tracking-[0.14em]" style={{ color: a }}>{[c.area, c.city].filter(Boolean).join(", ")}</span>
+            <h1 className="font-serif text-4xl font-bold leading-[1.08] sm:text-[52px]">{c.tagline}</h1>
+            {lead?.bio && <p className="text-lg leading-relaxed text-[#4A5A73]">{lead.bio}</p>}
+            <div className="flex flex-wrap gap-2">
+              {c.services.slice(0, 6).map((sv) => <span key={sv.id} className="rounded-full border px-3 py-1.5 text-sm font-medium" style={{ borderColor: a, color: a }}>{sv.title}</span>)}
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <a href="#book" className="rounded-lg px-6 py-3.5 font-semibold no-underline" style={{ background: a, color: onAccent(a) }}>Book an appointment</a>
+              {c.phone && <a href={`tel:${c.phone}`} className="rounded-lg border border-[#C9D3E3] px-6 py-3.5 font-semibold text-[#14213D] no-underline">Call {c.phone}</a>}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="expertise" className="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 py-16">
+        <h2 className="font-serif text-3xl font-bold sm:text-4xl">Areas of expertise</h2>
+        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(260px,1fr))]">
+          {c.services.map((sv, i) => (
+            <div key={sv.id} className="flex flex-col gap-2 rounded-2xl border border-[#E5EAF2] p-5">
+              <span className="text-sm font-bold" style={{ color: a }}>{String(i + 1).padStart(2, "0")}</span>
+              <h3 className="text-lg font-bold">{sv.title}</h3>
+              <p className="text-sm leading-relaxed text-[#4A5A73]">{sv.short}</p>
+              {sv.priceFrom && <span className="text-sm font-semibold text-[#14213D]">From ₹{sv.priceFrom}</span>}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {c.about && (
+        <section className="bg-[#F4F7FC]"><div className="mx-auto flex max-w-[900px] flex-col gap-4 px-6 py-16"><h2 className="font-serif text-3xl font-bold">About the practice</h2><p className="whitespace-pre-line text-[17px] leading-relaxed text-[#4A5A73]">{c.about}</p></div></section>
+      )}
+
+      {c.gallery.length > 0 && (
+        <section id="cases" className="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 py-16">
+          <h2 className="font-serif text-3xl font-bold sm:text-4xl">Cases and the clinic</h2>
+          <p className="text-sm text-[#6B7A90]">Shown with each patient’s written consent. Results vary from person to person.</p>
+          <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+            {c.gallery.map((g, i) => <img key={i} src={g} alt={`${c.displayName} case or clinic photo ${i + 1}`} className="h-56 w-full rounded-2xl object-cover" loading="lazy" />)}
+          </div>
+        </section>
+      )}
+
+      {others.length > 0 && (
+        <section className="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 py-12"><h2 className="font-serif text-3xl font-bold">Also at the practice</h2><DoctorGrid doctors={others} accent={a} /></section>
+      )}
+
+      <StoriesFaqGallery c={{ ...c, gallery: [] }} accent={a} serif />
+
+      <section id="book" className="bg-[#F4F7FC]">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap gap-8 px-6 py-16">
+          <div id="contact" className="flex min-w-0 flex-[1_1_320px] flex-col gap-3"><h2 className="font-serif text-3xl font-bold sm:text-4xl">Book an appointment</h2><ContactBlock c={c} accent={a} /></div>
+          <div className="min-w-0 flex-[1_1_480px] rounded-3xl bg-white p-6"><BookingForm siteKey={siteKey} mode={c.bookingMode} phone={c.phone} whatsapp={c.whatsapp} clinicName={c.displayName} services={c.services} accent={a} preview={preview} /></div>
+        </div>
+      </section>
+      <Footer c={c} />
+    </div>
+  );
+}
+
+/* ---------------- Multi-branch: several locations ---------------- */
+function MultiBranch({ content: c, siteKey, preview }: Props) {
+  const a = c.brandColor || "#0E9384";
+  const branches = c.branches ?? [];
+  return (
+    <div className="min-h-screen bg-[#F6FAF9] font-sans text-[#10302C]">
+      <header className="bg-white">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-4 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <Img src={c.logoUrl} alt={`${c.displayName} logo`} className="flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold" style={{ background: a, color: onAccent(a) }} fallback={initials(c.displayName)} />
+            <span className="text-lg font-bold">{c.displayName}</span>
+          </div>
+          <nav className="flex flex-wrap items-center gap-5 text-[15px] font-medium">
+            <a href="#branches" className="text-[#10302C] no-underline">Our clinics</a>
+            <a href="#services" className="text-[#10302C] no-underline">Treatments</a>
+            {c.doctors.length > 0 && <a href="#team" className="text-[#10302C] no-underline">Doctors</a>}
+            <a href="#book" className="rounded-full px-4 py-2.5 no-underline" style={{ background: a, color: onAccent(a) }}>Book a visit</a>
+          </nav>
+        </div>
+      </header>
+
+      <section className="text-white" style={{ background: `linear-gradient(135deg, ${a}, #0B2A33)` }}>
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-5 px-6 py-16">
+          {branches.length > 0 && <span className="text-sm font-semibold uppercase tracking-[0.14em] text-white/80">{branches.length} clinics · {c.city || "your city"}</span>}
+          <h1 className="max-w-[820px] font-serif text-4xl font-bold leading-[1.08] sm:text-[54px]">{c.tagline}</h1>
+          {c.about && <p className="line-clamp-3 max-w-[680px] text-lg leading-relaxed text-white/85">{c.about}</p>}
+          <div className="flex flex-wrap gap-3"><a href="#branches" className="rounded-full bg-white px-6 py-3.5 font-semibold no-underline" style={{ color: a }}>Find your nearest clinic</a><a href="#book" className="rounded-full border border-white/50 px-6 py-3.5 font-semibold text-white no-underline">Book a visit</a></div>
+        </div>
+      </section>
+
+      <section id="branches" className="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 py-14">
+        <h2 className="font-serif text-3xl font-bold sm:text-4xl">Our clinics</h2>
+        {branches.length === 0 && <p className="text-[#4D6662]">Add your branches in Studio, under Clinic details.</p>}
+        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(280px,1fr))]">
+          {branches.map((b) => (
+            <div key={b.id} className="flex flex-col gap-2 rounded-2xl border border-[#DCE9E6] bg-white p-5">
+              <h3 className="text-xl font-bold">{b.name}</h3>
+              {b.address && <span className="text-[15px] text-[#4D6662]">{b.address}</span>}
+              {b.hours && <span className="text-sm text-[#4D6662]">{b.hours}</span>}
+              <div className="mt-2 flex flex-wrap gap-3 text-sm font-semibold">
+                {b.phone && <a href={`tel:${b.phone}`} style={{ color: a }}>Call {b.phone}</a>}
+                {b.mapsLink && <a href={b.mapsLink} target="_blank" rel="noopener noreferrer" style={{ color: a }}>Directions</a>}
+                <a href="#book" style={{ color: a }}>Book here</a>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section id="services" className="bg-white"><div className="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 py-14">
+        <h2 className="font-serif text-3xl font-bold sm:text-4xl">Treatments at every clinic</h2>
+        <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
+          {c.services.map((sv) => (
+            <div key={sv.id} className="flex flex-col gap-2 rounded-2xl bg-[#F6FAF9] p-5"><h3 className="text-[18px] font-bold">{sv.title}</h3><p className="text-sm leading-relaxed text-[#4D6662]">{sv.short}</p>{sv.priceFrom && <span className="text-sm font-semibold" style={{ color: a }}>From ₹{sv.priceFrom}</span>}</div>
+          ))}
+        </div>
+      </div></section>
+
+      {c.doctors.length > 0 && (
+        <section id="team" className="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 py-14"><h2 className="font-serif text-3xl font-bold sm:text-4xl">Our doctors</h2><DoctorGrid doctors={c.doctors} accent={a} /></section>
+      )}
+
+      <StoriesFaqGallery c={c} accent={a} serif />
+
+      <section id="book" className="mx-auto flex max-w-[1200px] flex-wrap gap-8 px-6 py-14">
+        <div id="contact" className="flex min-w-0 flex-[1_1_320px] flex-col gap-3"><h2 className="font-serif text-3xl font-bold sm:text-4xl">Book a visit</h2><p className="text-[15px] text-[#4D6662]">Pick the clinic nearest to you. The team there will confirm your time.</p></div>
+        <div className="min-w-0 flex-[1_1_480px] rounded-3xl bg-white p-6"><BookingForm siteKey={siteKey} mode={c.bookingMode} phone={c.phone} whatsapp={c.whatsapp} clinicName={c.displayName} services={c.services} accent={a} preview={preview} branches={branches.map((b) => b.name)} /></div>
       </section>
       <Footer c={c} />
     </div>

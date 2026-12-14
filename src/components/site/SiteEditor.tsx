@@ -3,7 +3,7 @@
 // Edits the draft; saving never touches the live site. Publishing is a
 // separate, Ops-only step.
 import { useId, useMemo, useState } from "react";
-import type { SiteContent, Doctor, Service, Story, Faq, TemplateId, BookingMode } from "@/lib/types";
+import type { SiteContent, Doctor, Service, Story, Faq, TemplateId, BookingMode, Branch } from "@/lib/types";
 import { TEMPLATES, STARTER_SERVICES, FAQ_BANK, uid } from "@/lib/site-defaults";
 import { siteChecks } from "@/lib/checks";
 
@@ -266,6 +266,26 @@ export default function SiteEditor({
             <Field label="Email" value={c.email} onChange={(v) => set("email", v)} />
             <Field label="Hours" value={c.hours} onChange={(v) => set("hours", v)} hint="Include the lunch break." />
             <Field label="Sunday" value={c.sundayRule} onChange={(v) => set("sundayRule", v)} />
+            {c.template === "multibranch" && (
+              <div className="flex flex-col gap-3 sm:col-span-2">
+                <strong className="text-sm">Branches</strong>
+                <p className="text-xs text-muted">Each branch shows on the website with its address, timings and phone. Patients pick a branch when they book.</p>
+                {(c.branches ?? []).map((b) => {
+                  const patch = (p: Partial<Branch>) => set("branches", (c.branches ?? []).map((x) => (x.id === b.id ? { ...x, ...p } : x)));
+                  return (
+                    <div key={b.id} className="grid gap-3 rounded-xl border border-line p-4 sm:grid-cols-2">
+                      <Field label="Branch name (area)" value={b.name} onChange={(v) => patch({ name: v })} />
+                      <Field label="Phone" value={b.phone} onChange={(v) => patch({ phone: v })} />
+                      <Field label="Address" value={b.address} onChange={(v) => patch({ address: v })} />
+                      <Field label="Hours" value={b.hours} onChange={(v) => patch({ hours: v })} />
+                      <Field label="Google Maps link" value={b.mapsLink} onChange={(v) => patch({ mapsLink: v })} />
+                      <div className="flex items-end"><button className={smallBtn} onClick={() => set("branches", (c.branches ?? []).filter((x) => x.id !== b.id))}>Remove branch</button></div>
+                    </div>
+                  );
+                })}
+                <button className={`${smallBtn} self-start`} onClick={() => set("branches", [...(c.branches ?? []), { id: uid(), name: "", address: "", mapsLink: "", phone: "", hours: "" }])}>+ Add a branch</button>
+              </div>
+            )}
           </div>
         )}
 

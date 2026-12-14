@@ -200,7 +200,7 @@ export default function Home() {
           <div className="flex flex-wrap items-end justify-between gap-5">
             <div className="flex max-w-[700px] flex-col gap-3">
               <Eyebrow>Clinic websites</Eyebrow>
-              <h2 className="font-serif text-4xl leading-tight sm:text-[46px]">A website your clinic is proud of.</h2>
+              <h2 className="font-serif text-4xl leading-tight sm:text-[46px]">Six designs, one for every kind of clinic.</h2>
             </div>
             <p className="max-w-[440px] text-base leading-relaxed text-body">Pick a look, add your doctors and photos in Studio, and publish. Want something made just for you? A custom design is {inr(CUSTOM_WEBSITE_INR)} once, with three rounds of changes.</p>
           </div>
@@ -209,6 +209,9 @@ export default function Home() {
               ["/sites/demo-classic", "Classic", "Calm and trusted. For family practices.", "bg-[#FBFAF7]", "bg-[#1F5F8B]", "text-ink", "Gentle, unhurried dental care", "bg-[#E7ECEF]"],
               ["/sites/demo-modern", "Modern", "Bold and clinical. For implant and specialty centres.", "bg-[#0E1A24]", "bg-[#4FD1C5]", "text-white", "Precision dentistry, explained", "bg-[#1C2C3A]"],
               ["/sites/demo-warm", "Warm", "Friendly and soft. For kids and family clinics.", "bg-[#F7EDE4]", "bg-[#C8553D]", "text-[#3B2A20]", "Smiles for every age", "bg-[#EAD7C6]"],
+              ["/sites/demo-premium", "Premium", "Dark and gold, big photos. For implant and cosmetic clinics.", "bg-[#0D0D0F]", "bg-[#C8A45C]", "text-[#F2EEE6]", "Considered dentistry, designed around you", "bg-[#1E1B16]"],
+              ["/sites/demo-specialist", "Specialist", "The doctor first: credentials and cases. For specialists.", "bg-[#F4F7FC]", "bg-[#1F5FCC]", "text-[#14213D]", "Gum care and implants by a specialist", "bg-[#E5EAF2]"],
+              ["/sites/demo-multibranch", "Multi-branch", "Every location with its timings, booking by branch.", "bg-[#0E9384]", "bg-white", "text-white", "Three clinics, one standard of care", "bg-[#0B6F65]"],
             ].map(([href, name, note, bg, bar, text, line, block]) => (
               <a key={name} href={href} className="flex flex-col overflow-hidden rounded-2xl border border-line-soft bg-white text-ink no-underline hover:border-teal">
                 <div className={`flex h-[190px] flex-col gap-2.5 border-b border-line-soft p-4 ${bg}`}><div className={`h-2.5 w-2/5 rounded ${bar}`} /><div className={`font-serif text-[21px] leading-tight ${text}`}>{line}</div><div className={`h-20 rounded-xl ${block}`} /></div>

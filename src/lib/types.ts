@@ -13,7 +13,10 @@ export type TenantStatus =
 // website / clinic / clinic_pro: pricing v2 (src/lib/plans.ts). core and ai: earlier plans, still valid.
 export type Plan = "website" | "clinic" | "clinic_pro" | "core" | "ai";
 export type CarePlan = "none" | "basic" | "growth";
-export type TemplateId = "classic" | "modern" | "warm";
+export type TemplateId = "classic" | "modern" | "warm" | "premium" | "specialist" | "multibranch";
+
+/** One location of a multi-branch clinic (Multi-branch template). */
+export interface Branch { id: string; name: string; address: string; mapsLink: string; phone: string; hours: string }
 export type BookingMode = "slots" | "whatsapp" | "call";
 
 export interface Doctor {
@@ -78,6 +81,8 @@ export interface SiteContent {
   bookingMode: BookingMode;
   showDantyaLine: boolean; // "Call us, answered 24/7"
   seo: SiteSeo;
+  /** Multi-branch template only. Older drafts have none. */
+  branches?: Branch[];
 }
 
 export interface SiteVersion {

@@ -20,7 +20,7 @@ const id = (v: unknown) => (typeof v === "string" && /^[\w-]{1,64}$/.test(v) ? v
 export function sanitizeSite(input: unknown, prev: SiteContent): SiteContent {
   const i = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
   const seo = (i.seo && typeof i.seo === "object" ? i.seo : {}) as Record<string, unknown>;
-  const template: TemplateId = ["classic", "modern", "warm"].includes(i.template as string) ? (i.template as TemplateId) : prev.template;
+  const template: TemplateId = ["classic", "modern", "warm", "premium", "specialist", "multibranch"].includes(i.template as string) ? (i.template as TemplateId) : prev.template;
   const bookingMode: BookingMode = ["slots", "whatsapp", "call"].includes(i.bookingMode as string) ? (i.bookingMode as BookingMode) : prev.bookingMode;
   return {
     template,
@@ -56,6 +56,10 @@ export function sanitizeSite(input: unknown, prev: SiteContent): SiteContent {
     bookingMode,
     showDantyaLine: i.showDantyaLine === true,
     seo: { title: str(seo.title, 90), description: str(seo.description, 200), keywords: str(seo.keywords, 300) },
+    branches: arr(i.branches, 10, (b) => ({
+      id: id(b.id), name: str(b.name, 60), address: str(b.address, 200),
+      mapsLink: /^https:\/\//.test(str(b.mapsLink, 600)) ? str(b.mapsLink, 600) : "", phone: str(b.phone, 20), hours: str(b.hours, 160),
+    })).filter((b) => b.name),
   };
 }
 

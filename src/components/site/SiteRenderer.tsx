@@ -203,7 +203,7 @@ function Warm({ content: c, siteKey, preview }: Props) {
       </header>
       <section className="mx-auto flex max-w-[1200px] flex-wrap items-center gap-10 px-6 pb-14 pt-8">
         <div className="flex min-w-0 flex-[1_1_420px] flex-col gap-4">
-          <h1 className="font-serif text-4xl font-medium italic leading-[1.05] sm:text-[56px]">{c.tagline}</h1>
+          <h1 className="font-serif text-4xl font-semibold leading-[1.05] sm:text-[56px]">{c.tagline}</h1>
           {c.about && <p className="line-clamp-3 text-lg leading-relaxed text-[#6B5446]">{c.about}</p>}
           <div className="flex flex-wrap gap-2 text-sm font-semibold">
             {c.services.slice(0, 4).map((s) => <span key={s.id} className="rounded-full bg-white px-3.5 py-2">{s.title}</span>)}
@@ -220,7 +220,7 @@ function Warm({ content: c, siteKey, preview }: Props) {
         </div>
       )}
       <section id="services" className="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 py-14">
-        <h2 className="font-serif text-4xl font-medium italic">What we do</h2>
+        <h2 className="font-serif text-4xl font-semibold">What we do</h2>
         <div className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
           {c.services.map((s) => (
             <div key={s.id} className="flex flex-col gap-2 rounded-3xl bg-white p-5">
@@ -233,20 +233,20 @@ function Warm({ content: c, siteKey, preview }: Props) {
       </section>
       {c.about && (
         <section className="mx-auto max-w-[1200px] px-6 pb-14">
-          <h2 className="mb-4 font-serif text-3xl font-medium italic">About us</h2>
+          <h2 className="mb-4 font-serif text-3xl font-semibold">About us</h2>
           <p className="max-w-3xl whitespace-pre-line text-[17px] leading-relaxed text-[#6B5446]">{c.about}</p>
         </section>
       )}
       {c.doctors.length > 0 && (
         <section id="team" className="mx-auto max-w-[1200px] px-6 pb-14">
-          <h2 className="mb-6 font-serif text-3xl font-medium italic">Meet your doctors</h2>
+          <h2 className="mb-6 font-serif text-3xl font-semibold">Meet your doctors</h2>
           <DoctorGrid doctors={c.doctors} accent={a} round />
         </section>
       )}
       <StoriesFaqGallery c={c} accent={a} serif />
       <section id="book" className="mx-auto flex max-w-[1200px] flex-wrap gap-8 px-6 py-14">
         <div id="contact" className="flex min-w-0 flex-[1_1_340px] flex-col gap-3">
-          <h2 className="font-serif text-4xl font-medium italic">Come and see us</h2>
+          <h2 className="font-serif text-4xl font-semibold">Come and see us</h2>
           <ContactBlock c={c} accent={a} />
         </div>
         <div className="min-w-0 flex-[1_1_480px] rounded-3xl bg-white p-6">

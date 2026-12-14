@@ -15,3 +15,6 @@ body { background: #EFECE5; color: #181B1F; font-family: 'Inter Variable', syste
   .card { @apply rounded-2xl border border-line bg-white; }
   .pill { @apply inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-bold tracking-wide; }
 }
+
+/* Headings: Plus Jakarta Sans reads best a touch tighter at large sizes. */
+.font-serif { letter-spacing: -0.02em; font-weight: 600; }

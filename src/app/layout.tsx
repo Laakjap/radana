@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 // Fonts are served from our own domain (Fontsource, SIL Open Font License), never
 // from Google: visitors' browsers contact no third party for them.
 import "@fontsource-variable/inter/wght.css";
-import "@fontsource-variable/fraunces/opsz.css";
-import "@fontsource-variable/fraunces/opsz-italic.css";
+import "@fontsource-variable/plus-jakarta-sans/wght.css";
 import "./globals.css";
 
 export const metadata: Metadata = {

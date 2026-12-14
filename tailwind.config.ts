@@ -18,7 +18,9 @@ const config: Config = {
         mist: "#C3C7CD",
       },
       fontFamily: {
-        serif: ["Fraunces Variable", "Georgia", "serif"],
+        // Headings. The class is still called font-serif; the face is Plus Jakarta Sans
+        // (clean, upright, has the ₹ sign). Fraunces was dropped on 14 Dec 2026.
+        serif: ["Plus Jakarta Sans Variable", "Inter Variable", "system-ui", "sans-serif"],
         sans: ["Inter Variable", "system-ui", "sans-serif"],
       },
     },

@@ -91,7 +91,7 @@ export default function Home() {
             <h1 className="font-serif text-5xl font-medium leading-[1.02] tracking-tight sm:text-[68px]">
               A website that brings
               <br />
-              <em className="text-gold-light">patients to your chair.</em>
+              <span className="text-gold-light">patients to your chair.</span>
             </h1>
             <p className="max-w-[560px] text-lg leading-relaxed text-mist">
               Radana builds your clinic&apos;s website, gets it ready for Google, and sends every booking request straight to you and your team.
@@ -271,7 +271,7 @@ export default function Home() {
             <div className="flex flex-col gap-1 p-4"><strong className="text-[17px]">Modern</strong><span className="text-sm text-body">Bold and clinical. For implant and specialty centres.</span></div>
           </a>
           <a href="/sites/demo-warm" className="card flex flex-col overflow-hidden text-[#181B1F] no-underline">
-            <div className="flex h-[200px] flex-col gap-2.5 border-b border-line-soft bg-[#F7EDE4] p-4"><div className="h-2.5 w-[35%] rounded bg-[#C8553D]" /><div className="font-serif text-[22px] italic leading-tight text-[#3B2A20]">Smiles for every age</div><div className="h-20 rounded-[40px_12px_40px_12px] bg-[#EAD7C6]" /></div>
+            <div className="flex h-[200px] flex-col gap-2.5 border-b border-line-soft bg-[#F7EDE4] p-4"><div className="h-2.5 w-[35%] rounded bg-[#C8553D]" /><div className="font-serif text-[22px] font-semibold leading-tight text-[#3B2A20]">Smiles for every age</div><div className="h-20 rounded-[40px_12px_40px_12px] bg-[#EAD7C6]" /></div>
             <div className="flex flex-col gap-1 p-4"><strong className="text-[17px]">Warm</strong><span className="text-sm text-body">Friendly and soft. For kids and family clinics.</span></div>
           </a>
         </div>
@@ -368,7 +368,7 @@ export default function Home() {
       <section className="bg-ink-deep text-[#E9EAEA]">
         <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-7 px-6 py-24 sm:px-8">
           <div className="flex max-w-[640px] flex-col gap-3">
-            <h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-[50px]">Care that starts <em className="text-gold-light">with the first call.</em></h2>
+            <h2 className="font-serif text-4xl leading-tight tracking-tight sm:text-[50px]">Care that starts <span className="text-gold-light">with the first call.</span></h2>
             <p className="text-[17px] text-mist">Register in minutes, see your clinic set up, and go live after a quick review.</p>
           </div>
           <Link href="/onboard" className="rounded-full bg-gold-light px-7 py-4 text-[17px] font-semibold text-ink-deep no-underline">Start onboarding</Link>

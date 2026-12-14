@@ -57,8 +57,20 @@ export async function createBill(ctx: ClinicContext, input: BillInput) {
   const list = await store.clinic.listPriceItems(ctx.tenant.id);
   if (!Array.isArray(input.lines) || !input.lines.length) bad("Add at least one item to the bill.");
   const lines: InvoiceLine[] = (input.lines as Record<string, unknown>[]).slice(0, 40).map((l) => {
+    // A one-off item (not on the price list): the desk types its name and price.
+    if (!l?.priceItemId) {
+      const name = clean(l?.name, 60);
+      if (!name) bad("Give the extra item a name.");
+      const qty1 = Number(l?.qty ?? 1);
+      if (!Number.isInteger(qty1) || qty1 < 1 || qty1 > 32) bad("Quantity must be 1 to 32.");
+      const price1 = rupeesToPaise(l?.price);
+      if (!price1) bad(`Enter a price in rupees for ${name}.`);
+      const tooth1 = clean(l?.tooth, 2);
+      if (tooth1 && !/^[1-8][1-8]$/.test(tooth1)) bad(`"${tooth1}" isn't a tooth number.`);
+      return { priceItemId: "", name, qty: qty1, pricePaise: price1!, taxPct: 0, tooth: tooth1 };
+    }
     const p = list.find((x) => x.id === String(l?.priceItemId ?? ""));
-    if (!p) bad("Bill items come from the clinic's price list.");
+    if (!p) bad("That item isn't on the clinic's price list any more.");
     const qty = Number(l?.qty ?? 1);
     if (!Number.isInteger(qty) || qty < 1 || qty > 32) bad("Quantity must be 1 to 32.");
     // The desk may change a price for this bill (e.g. a package rate); the list price is the default.

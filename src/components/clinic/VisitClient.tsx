@@ -18,7 +18,7 @@ const LABELS: [keyof Notes, string, number][] = [
 
 export default function VisitClient(p: {
   visitId: string; signed: boolean; aiOn: boolean; aiLeft: number; aiLimit: number; transcriptChars: number;
-  notes: Notes; teeth: Tooth[]; items: Item[]; plan: string; nextVisit: NV; deskNote: string; prices: Price[];
+  notes: Notes; teeth: Tooth[]; items: Item[]; plan: string; nextVisit: NV; deskNote: string; prices: Price[]; isOwner?: boolean;
 }) {
   const router = useRouter();
   const [notes, setNotes] = useState<Notes>(p.notes);
@@ -148,6 +148,12 @@ export default function VisitClient(p: {
             </select>
             <button className="btn-ghost" disabled={!pick} onClick={() => { addItem(pick, teeth.length === 1 ? teeth[0].tooth : ""); setPick(""); }}>Add</button>
           </div>
+        )}
+        {!ro && !p.prices.length && (
+          <p className="rounded-xl bg-gold-tint p-3 text-xs text-gold-text">
+            The price list is empty. Write what you did in &quot;Done today&quot;; reception can type the items on the bill.
+            {p.isOwner ? <> <a href="/studio/settings#prices" className="font-semibold">Set up the price list</a></> : " Ask the owner to set up the price list."}
+          </p>
         )}
         <label className="flex flex-col gap-1 pt-1"><span className="text-xs font-bold tracking-wide text-muted">PLAN AHEAD</span>
           <textarea readOnly={ro} rows={2} className="field" placeholder="RCT sessions 2 and 3, then crown on 36" value={plan} onChange={(e) => { dirty.current = true; setPlan(e.target.value); }} /></label>

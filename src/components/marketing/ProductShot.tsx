@@ -24,7 +24,7 @@ const CHAIRS = [
 export default function ProductShot() {
   return (
     <figure className="m-0 min-w-0" aria-label="Radana's Today screen for reception, with a sample clinic">
-      <div className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-[0_24px_60px_-28px_rgba(16,32,42,0.35)]">
+      <div className="overflow-hidden rounded-2xl border border-line-soft bg-white shadow-[0_40px_90px_-30px_rgba(31,95,204,0.75)] ring-1 ring-white/10">
         <div className="flex items-center gap-1.5 border-b border-line-soft bg-paper px-4 py-2.5">
           <span className="h-2.5 w-2.5 rounded-full bg-line" /><span className="h-2.5 w-2.5 rounded-full bg-line" /><span className="h-2.5 w-2.5 rounded-full bg-line" />
           <span className="ml-3 text-xs text-muted">radana.in/studio/today</span>
@@ -62,7 +62,7 @@ export default function ProductShot() {
           </div>
         </div>
       </div>
-      <figcaption className="pt-2 text-center text-xs text-muted">The reception’s Today screen, with a sample clinic</figcaption>
+      <figcaption className="pt-3 text-center text-xs text-[#A9BCD6]">The reception’s Today screen, with a sample clinic</figcaption>
     </figure>
   );
 }

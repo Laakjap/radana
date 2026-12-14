@@ -1,5 +1,6 @@
 // The clinic owner manages their own team: reception, doctors, other owners and
 // website-only staff. Each person gets their own login (never shared passwords).
+import { notInDemo } from "../demo-guard";
 import { store } from "../store";
 import { DuplicateError } from "../store/errors";
 import { HttpError } from "../auth/errors";
@@ -42,6 +43,7 @@ export async function treatingDoctors(ctx: ClinicContext) {
 /** Adds a person to the clinic. Emails them a setup link when they have no password yet; the link is also returned to share on WhatsApp. */
 export async function inviteStaff(ctx: ClinicContext, input: { email?: unknown; name?: unknown; role?: unknown }, now = new Date()) {
   requireAbility(ctx, "settings");
+  await notInDemo(ctx.tenant.id, "Adding people");
   const email = normEmail(String(input.email ?? ""));
   const name = String(input.name ?? "").replace(/<[^>]*>/g, "").trim().slice(0, 60);
   const role = String(input.role ?? "") as MembershipRole;
@@ -82,6 +84,7 @@ async function ownersLeft(tenantId: string, excludingLoginId: string) {
 
 export async function changeRole(ctx: ClinicContext, loginId: string, roleIn: unknown) {
   requireAbility(ctx, "settings");
+  await notInDemo(ctx.tenant.id, "Changing roles");
   const role = String(roleIn) as MembershipRole;
   if (!ROLES.includes(role)) bad("Choose a role.");
   const m = await store.getMembership(loginId, ctx.tenant.id);
@@ -97,6 +100,7 @@ export async function changeRole(ctx: ClinicContext, loginId: string, roleIn: un
 
 export async function renameStaff(ctx: ClinicContext, loginId: string, nameIn: unknown) {
   requireAbility(ctx, "settings");
+  await notInDemo(ctx.tenant.id, "Renaming people");
   const name = clean(nameIn, 80);
   if (!name) bad("Enter a name.");
   if (!(await store.getMembership(loginId, ctx.tenant.id))) throw new HttpError(404, "Not found.");
@@ -106,6 +110,7 @@ export async function renameStaff(ctx: ClinicContext, loginId: string, nameIn: u
 
 export async function removeStaff(ctx: ClinicContext, loginId: string) {
   requireAbility(ctx, "settings");
+  await notInDemo(ctx.tenant.id, "Removing people");
   if (loginId === ctx.login.id) bad("You can't remove yourself.");
   const m = await store.getMembership(loginId, ctx.tenant.id);
   if (!m) return;
@@ -118,6 +123,7 @@ export async function removeStaff(ctx: ClinicContext, loginId: string) {
 /** A new setup link for someone who hasn't set their password yet (earlier links stop working). */
 export async function resendInvite(ctx: ClinicContext, loginId: string, now = new Date()) {
   requireAbility(ctx, "settings");
+  await notInDemo(ctx.tenant.id, "Sending invites");
   const m = await store.getMembership(loginId, ctx.tenant.id);
   const l = m ? await store.getLogin(loginId) : null;
   if (!m || !l) throw new HttpError(404, "Not found.");

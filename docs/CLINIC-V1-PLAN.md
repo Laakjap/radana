@@ -134,3 +134,9 @@ Rule from now on: after every deploy and every SQL change, open Ops → Settings
 - Homepage is light throughout: white and pale blue sections, no dark bands except the AI call demo card.
 - Clinic websites keep their own template colours (Classic, Modern, Warm).
 - Studio navigation (14 Dec): on Pro and Advanced the website editor opens inside the clinic sidebar (Overview, Today, Patients, Bills, Website, Team), so owners never lose the clinic screens. On Basic, the website editor shows a card explaining that walk-ins, the chair calendar, bills and doctor notes come with Pro, with a link to ask Radana.
+
+## Demo mode and Studio clarity (14 Dec 2026)
+
+- radana.in/demo: pick Reception, Doctor or Owner and enter the shared demo clinic ("Smile Care (demo)", Advanced plan) without a password. Created on first use; today's calendar (6 patients, one waiting) and one website request are added on the first visit each day. A dark bar on every screen says it is the demo and switches roles. Entry is limited to 40 per visitor per hour.
+- The demo's logins belong only to the demo clinic, have no password and get no email. In the demo, adding, renaming, removing or re-inviting people and sending website changes for review are turned off (`src/lib/demo-guard.ts`). Code: `src/lib/demo-mode.ts`, `src/app/demo/`.
+- Every Studio screen has a tips panel: where the screen sits in the patient's journey (Booking → On a chair → Doctor signs → Bill and pay → Owner sees it), what to do here, and what happens next. Always shown in the demo; real users can hide it per screen. The sign-in page explains which screen each role opens on.

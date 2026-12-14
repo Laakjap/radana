@@ -95,7 +95,7 @@ export default function Home() {
           </p>
           <div className="flex flex-wrap gap-3">
             <a href={demo} className="rounded-full bg-navy px-6 py-4 font-semibold text-white no-underline hover:bg-navy-deep">Book a 15-minute demo</a>
-            <Link href="/onboard" className="rounded-full border border-line bg-white px-6 py-4 font-semibold text-ink no-underline">Start setup</Link>
+            <Link href="/demo" className="rounded-full border border-line bg-white px-6 py-4 font-semibold text-ink no-underline hover:border-navy">Try the live demo</Link>
           </div>
           <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm text-body">
             <span>✓ Data stored in India</span><span>✓ Set up in a day</span><span>✓ No per-login fees</span>

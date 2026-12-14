@@ -1,6 +1,7 @@
 // What a Studio login may do inside its own clinic. Every function takes the
 // ClinicContext from withClinic(), so the clinic always comes from the signed
 // session plus a live membership check, never from the request.
+import { notInDemo } from "./demo-guard";
 import { store } from "./store";
 import { sanitizeSite } from "./site-ops";
 import { siteChecks, blocking } from "./checks";
@@ -27,6 +28,7 @@ export async function saveDraft(ctx: ClinicContext, input: unknown) {
 
 /** Submit for review. Ops publishes; a clinic can never publish (BR-2, BR-19). */
 export async function submitSite(ctx: ClinicContext) {
+  await notInDemo(ctx.tenant.id, "Sending website changes for review");
   const t = ctx.tenant;
   const blockers = blocking(siteChecks(t.site.draft));
   if (blockers.length) throw new HttpError(422, `Please fix: ${blockers.map((b) => b.label).join(", ")}`);

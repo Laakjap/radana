@@ -37,7 +37,7 @@ export default async function Settings({ searchParams }: { searchParams: { error
         </section>
         <section className="card flex flex-col gap-2 p-6">
           <h2 className="font-serif text-xl">Daily clean-up</h2>
-          <p className="text-sm text-body">Booking requests are erased 12 months after they arrive, by a job Vercel runs every night at 02:30 IST.</p>
+          <p className="text-sm text-body">Booking requests are erased 12 months after they arrive, by a job Vercel runs every morning at 07:30 IST, which also emails you the Ops digest.</p>
           <p className="text-sm">
             {health.state
               ? `Last ran ${new Date(health.state.lastRunAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}, erased ${health.state.erased}.`

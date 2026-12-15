@@ -123,6 +123,20 @@ export default async function ClinicDetail({ params, searchParams }: { params: {
 
         {tab === "logins" && (
           <div className="grid gap-5 lg:grid-cols-[1fr_360px]">
+            <div className="card p-5 text-sm lg:col-span-2">
+              <p className="font-semibold text-ink">Everyone signs in at radana.in/studio with their own email.</p>
+              {t.modules.tool ? (
+                <p className="mt-1 text-body">
+                  <strong>Owner</strong> lands on Overview and can also open the Reception desk, every Doctor&apos;s list, Website and Team.{" "}
+                  <strong>Reception</strong> lands on the Reception desk (no clinical notes). <strong>Doctor</strong> lands on their own list and visit notes.{" "}
+                  {(["reception", "doctor"] as const).filter((r) => !logins.some((l) => l.membership.role === r)).length > 0 && (
+                    <span className="text-gold-text">Missing: {(["reception", "doctor"] as const).filter((r) => !logins.some((l) => l.membership.role === r)).join(" and ")} login. The owner can add them in Team and settings, or add them here.</span>
+                  )}
+                </p>
+              ) : (
+                <p className="mt-1 text-body">This clinic is on {planLabel(t.plan)}: Studio is the website editor only. The Reception desk and Doctor screens come with Pro or Advanced. <Link href={`/ops/clinics/${t.id}?tab=plan`}>Change plan</Link></p>
+              )}
+            </div>
             <div className="card overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
                 <thead><tr className="border-b border-line-soft text-left text-xs font-bold text-muted"><th className="p-4">LOGIN</th><th className="p-4">ROLE</th><th className="p-4">STATE</th><th className="p-4"></th></tr></thead>
@@ -149,7 +163,7 @@ export default async function ClinicDetail({ params, searchParams }: { params: {
               <h2 className="font-serif text-xl">Add a login</h2>
               <p className="text-sm text-body">If the email already has a Studio login it simply gains this clinic. Otherwise you get a one-time setup link to send.</p>
               <div><label className="label" htmlFor="le">Email</label><input id="le" name="email" type="email" required className="field" /></div>
-              <div><label className="label" htmlFor="lr">Role</label><select id="lr" name="role" className="field"><option value="staff">Staff</option><option value="owner">Owner</option></select></div>
+              <div><label className="label" htmlFor="lr">Role</label><select id="lr" name="role" className="field" defaultValue={t.modules.tool ? "reception" : "staff"}><option value="owner">Owner (everything)</option>{t.modules.tool && <option value="reception">Reception (desk, bills, patients)</option>}{t.modules.tool && <option value="doctor">Doctor (own list, visit notes)</option>}<option value="staff">Website only</option></select></div>
               <button className="btn-primary self-start" disabled={t.status !== "approved" && t.status !== "suspended"}>Add login</button>
             </form>
           </div>

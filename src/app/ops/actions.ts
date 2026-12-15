@@ -89,7 +89,7 @@ export const newPreviewLink = async (f: FormData) =>
 
 export const addLogin = async (f: FormData) =>
   run(s(f, "id"), "logins", async () => {
-    const r = await admin.addLogin(s(f, "id"), s(f, "email"), s(f, "role") === "staff" ? "staff" : "owner");
+    const r = await admin.addLogin(s(f, "id"), s(f, "email"), (admin.OPS_ROLES as readonly string[]).includes(s(f, "role")) ? (s(f, "role") as admin.OpsRole) : "owner");
     await flashSetup(r.tenant.id, r, r.tenant.contactNumber);
   });
 

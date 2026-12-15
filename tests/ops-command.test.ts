@@ -150,3 +150,19 @@ describe("Ops assistant", () => {
     expect(toolOut).not.toMatch(/Asha Rao|Vikram Shetty|9845011001|Deepa Iyer/);
   });
 });
+
+describe("roles from Ops", () => {
+  it("adds reception and doctor logins only when the clinic has the clinic software, and flags a missing reception", async () => {
+    const { tenant } = await approvedClinic("Roles Dental");
+    await expect(admin.addLogin(tenant.id, "desk@roles.in", "reception")).rejects.toThrow(/Pro or Advanced/);
+    await admin.savePlan(tenant.id, "clinic", "none", tenant.modules);
+    let x = await businessSummary(NOW);
+    expect(x.attention.some((a) => a.tenantId === tenant.id && a.kind === "roles")).toBe(true);
+    await admin.addLogin(tenant.id, "desk@roles.in", "reception");
+    await admin.addLogin(tenant.id, "dr@roles.in", "doctor");
+    const roles = (await store.listMembershipsForTenant(tenant.id)).map((m) => m.role).sort();
+    expect(roles).toEqual(["doctor", "owner", "reception"]);
+    x = await businessSummary(NOW);
+    expect(x.attention.some((a) => a.tenantId === tenant.id && a.kind === "roles")).toBe(false);
+  });
+});

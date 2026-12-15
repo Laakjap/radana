@@ -235,10 +235,16 @@ export async function newPreviewLink(id: string) {
 // ---- Logins and memberships (BR-51 to BR-56, BR-63) ----
 
 /** Adds a login to a clinic, creating the login if needed. Returns a setup link token when one was issued. */
-export async function addLogin(tenantId: string, rawEmail: string, role: "owner" | "staff", now = new Date()) {
+export const OPS_ROLES = ["owner", "reception", "doctor", "staff"] as const;
+export type OpsRole = (typeof OPS_ROLES)[number];
+
+export async function addLogin(tenantId: string, rawEmail: string, role: OpsRole, now = new Date()) {
   const email = normEmail(rawEmail);
   if (!emailOk(email)) fail("Enter a valid email.");
+  if (!OPS_ROLES.includes(role)) fail("Pick a role.");
   const t = await load(tenantId);
+  // Reception and doctor screens are the clinic software (Pro and Advanced).
+  if ((role === "reception" || role === "doctor") && !t.modules.tool) fail("Reception and doctor logins need the clinic software. Move the clinic to Pro or Advanced first.");
   let login = await store.getLoginByEmail(email);
   let created = false;
   if (!login) {

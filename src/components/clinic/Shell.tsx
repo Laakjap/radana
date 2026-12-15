@@ -13,14 +13,25 @@ export type NavKey = "owner" | "today" | "doctor" | "patients" | "money" | "webs
 export default async function Shell({ ctx, active, canSwitch, guide, children }: { ctx: ClinicContext; active: NavKey; canSwitch: boolean; guide?: GuideKey; children: React.ReactNode }) {
   const demo = await isDemoTenant(ctx.tenant.id);
   const r = ctx.membership.role;
-  const links: [NavKey, string, string][] = [];
-  if (can(r, "settings")) links.push(["owner", "Overview", "/studio/owner"]);
-  if (can(r, "desk")) links.push(["today", "Today", "/studio/today"]);
-  if (can(r, "clinical")) links.push(["doctor", r === "owner" ? "My patients today" : "My list today", "/studio/doctor"]);
-  if (can(r, "patients")) links.push(["patients", "Patients", "/studio/patients"]);
-  if (can(r, "desk")) links.push(["money", "Bills and dues", "/studio/money"]);
-  if (can(r, "website")) links.push(["website", "Website", "/studio/site"]);
-  if (can(r, "settings")) links.push(["settings", "Team and settings", "/studio/settings"]);
+  // Grouped by who uses each screen, so an owner can see at a glance that the
+  // reception desk and the doctors' lists are theirs to open too.
+  const groups: { title: string; links: [NavKey, string, string][] }[] = [];
+  const add = (title: string, links: [NavKey, string, string][]) => { if (links.length) groups.push({ title, links }); };
+  add("Owner", can(r, "settings") ? [["owner", "Overview", "/studio/owner"]] : []);
+  add("Reception", [
+    ...(can(r, "desk") ? [["today", "Reception desk", "/studio/today"] as [NavKey, string, string]] : []),
+    ...(can(r, "desk") ? [["money", "Bills and dues", "/studio/money"] as [NavKey, string, string]] : []),
+    ...(can(r, "patients") && !can(r, "clinical") ? [["patients", "Patients", "/studio/patients"] as [NavKey, string, string]] : []),
+  ]);
+  add("Doctor", [
+    ...(can(r, "clinical") ? [["doctor", r === "owner" ? "Doctors' lists" : "My list today", "/studio/doctor"] as [NavKey, string, string]] : []),
+    ...(can(r, "clinical") && can(r, "patients") ? [["patients", "Patients", "/studio/patients"] as [NavKey, string, string]] : []),
+  ]);
+  add("Clinic set-up", [
+    ...(can(r, "website") ? [["website", "Website", "/studio/site"] as [NavKey, string, string]] : []),
+    ...(can(r, "settings") ? [["settings", "Team and settings", "/studio/settings"] as [NavKey, string, string]] : []),
+  ]);
+  const grouped = groups.length > 1;
   const name = ctx.tenant.site.published?.displayName || ctx.tenant.brandName;
   return (
     <div className="flex min-h-screen flex-col bg-paper md:flex-row">
@@ -29,10 +40,15 @@ export default async function Shell({ ctx, active, canSwitch, guide, children }:
           <Logo dark size={26} />
           <span className="pill bg-ink-soft text-gold-light">{ROLE_LABEL[r]}</span>
         </div>
-        <nav className="flex flex-wrap gap-1 md:flex-col" aria-label="Clinic">
-          {links.map(([k, label, href]) => (
-            <a key={k} href={href} aria-current={active === k ? "page" : undefined}
-              className={`rounded-lg px-3 py-2.5 no-underline ${active === k ? "bg-ink-soft font-semibold text-paper" : "text-mist hover:text-paper"}`}>{label}</a>
+        <nav className="flex flex-wrap gap-1 md:flex-col md:gap-0.5" aria-label="Clinic">
+          {groups.map((g) => (
+            <div key={g.title} className="contents md:block md:pb-2">
+              {grouped && <p className="hidden px-3 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wider text-mist/70 md:block">{g.title}</p>}
+              {g.links.map(([k, label, href]) => (
+                <a key={k} href={href} aria-current={active === k ? "page" : undefined}
+                  className={`block rounded-lg px-3 py-2.5 no-underline ${active === k ? "bg-ink-soft font-semibold text-paper" : "text-mist hover:text-paper"}`}>{label}</a>
+              ))}
+            </div>
           ))}
         </nav>
         <div className="mt-2 flex flex-wrap items-center gap-3 px-3 text-xs text-mist md:mt-auto md:flex-col md:items-start">

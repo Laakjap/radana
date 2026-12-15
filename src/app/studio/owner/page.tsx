@@ -32,6 +32,17 @@ export default async function OwnerOverview({ searchParams }: { searchParams: { 
             ))}
           </nav>
         </div>
+        <section className="grid gap-3 sm:grid-cols-3" aria-label="Open another screen">
+          {[
+            ["/studio/today", "Reception desk", "Today's calendar, walk-ins, website requests, bills"],
+            ["/studio/doctor", "Doctors' lists", "Every doctor's patients today; open any visit's notes"],
+            ["/studio/settings", "Team logins", "Give reception and doctors their own sign-in"],
+          ].map(([href, t, sub]) => (
+            <a key={href} href={href} className="card flex flex-col gap-0.5 p-4 no-underline hover:border-ink">
+              <strong className="text-ink">{t} →</strong><span className="text-xs text-body">{sub}</span>
+            </a>
+          ))}
+        </section>
         {todo.length > 0 && (
           <section className="card flex flex-col gap-3 border-gold p-5" aria-label="Finish setting up">
             <div>

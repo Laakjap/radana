@@ -2,7 +2,10 @@ import { Logo } from "@/components/marketing/Brand";
 import Link from "next/link";
 
 const NAV = [
-  ["/ops", "Clinics"],
+  ["/ops", "Command centre"],
+  ["/ops/assistant", "Ask Radana AI"],
+  ["/ops/clinics", "Clinics"],
+  ["/ops/billing", "Billing"],
   ["/ops/websites", "Websites"],
   ["/ops/build", "Build with AI"],
   ["/ops/leads", "Leads"],

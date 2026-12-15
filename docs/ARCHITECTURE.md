@@ -115,7 +115,7 @@ I'll run AALY's data-model review on this before creating anything, and fix ever
 | BR-38 request status moves | AALY before-save on booking_requests | Allowed and refused moves |
 | BR-40 activity log | Vercel writes an entry per action; gate makes entries append-only | Edit and delete attempts refused |
 | BR-41, 42 SEO and noindex | Vercel rendering | HTML checks per page type; sitemap contents |
-| BR-44 12-month erase | Vercel Cron (daily 02:30 IST) calls `/api/cron/retention`, which wipes personal fields then removes the request | Seed requests today, then run the clean-up with its clock set 11 and then 13 months ahead. Only the second run erases them. The clock override works only in the Test workspace (Preview); Production refuses it |
+| BR-44 12-month erase | Vercel Cron (daily 07:30 IST, also sends the Ops digest) calls `/api/cron/retention`, which wipes personal fields then removes the request | Seed requests today, then run the clean-up with its clock set 11 and then 13 months ahead. Only the second run erases them. The clock override works only in the Test workspace (Preview); Production refuses it |
 | BR-45 cleanup protected, repeatable, monitored | `CRON_SECRET` check; "older than" query; system_state timestamp | No key gives a refusal; a second run changes nothing; Ops warning after 48h |
 | BR-46 erase one now | Ops route, same erase routine | Details gone; log has no patient data |
 | BR-47 radana.in ad words | Build-time check on the marketing text | The build fails on a seeded "best" |

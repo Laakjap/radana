@@ -32,6 +32,11 @@ export const TEMPLATES: Record<string, T> = {
     subject: (d) => `${d.clinic}: onboarding submitted`,
     text: (d) => `${d.clinic} submitted onboarding for review.`,
   },
+  ops_digest: {
+    keys: ["date", "summary"],
+    subject: (d) => `Radana today, ${d.date}`,
+    text: (d) => `${d.summary}\n\nOpen Ops: https://radana.in/ops`,
+  },
   ops_site_submitted: {
     keys: ["clinic"],
     subject: (d) => `${d.clinic}: website changes submitted`,

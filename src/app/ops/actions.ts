@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { requireOps } from "@/lib/auth/ops";
 import { setFlash } from "@/lib/auth/flash";
 import * as admin from "@/lib/admin";
+import * as billing from "@/lib/ops/billing";
 import type { BookingStatus, CarePlan, Plan } from "@/lib/types";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -26,7 +27,7 @@ async function run(id: string, tab: string, fn: () => Promise<unknown>) {
     if (e instanceof admin.AdminError) error = e.message;
     else throw e;
   }
-  revalidatePath("/ops");
+  revalidatePath("/ops", "layout");
   if (id) revalidatePath(`/ops/clinics/${id}`);
   const base = id ? `/ops/clinics/${id}?tab=${tab}` : `/ops/${tab}?x=1`;
   redirect(error ? `${base}&error=${encodeURIComponent(error)}` : base);
@@ -52,7 +53,7 @@ export async function createClinic(f: FormData) {
     if (e instanceof admin.AdminError) error = e.message;
     else throw e;
   }
-  redirect(error ? `/ops?error=${encodeURIComponent(error)}` : `/ops/clinics/${id}`);
+  redirect(error ? `/ops/clinics?error=${encodeURIComponent(error)}` : `/ops/clinics/${id}`);
 }
 
 export const saveOnboardingFields = async (f: FormData) =>
@@ -125,3 +126,27 @@ export async function erasePatient(f: FormData) {
   }
   redirect(`/ops/patients?${msg}`);
 }
+
+// ---- Clinic billing (what clinics pay Radana) ----
+
+async function billingRun(f: FormData, fn: (t: NonNullable<Awaited<ReturnType<typeof admin.loadClinic>>>) => Promise<unknown>) {
+  await requireOps();
+  const id = s(f, "id");
+  const back = s(f, "back") === "clinic" ? `/ops/clinics/${id}?tab=billing` : "/ops/billing?x=1";
+  let error = "";
+  try {
+    const t = await admin.loadClinic(id);
+    await fn(t);
+  } catch (e) {
+    if (e instanceof billing.BillingError || e instanceof admin.AdminError) error = e.message;
+    else throw e;
+  }
+  revalidatePath("/ops", "layout");
+  redirect(error ? `${back}&error=${encodeURIComponent(error)}` : `${back}&ok=1`);
+}
+
+export const recordSubscriptionPayment = async (f: FormData) =>
+  billingRun(f, (t) => billing.recordPayment(t, { amountInr: s(f, "amount"), months: s(f, "months"), method: s(f, "method"), ref: s(f, "ref"), note: s(f, "note") }));
+export const grantFreeMonths = async (f: FormData) => billingRun(f, (t) => billing.grantFreeMonths(t, s(f, "months"), s(f, "reason")));
+export const saveBillingTerms = async (f: FormData) =>
+  billingRun(f, (t) => billing.setBillingTerms(t, { priceInr: s(f, "price"), setupFeePaid: on(f, "setupFeePaid"), note: s(f, "note"), paidUntil: s(f, "paidUntil") }));

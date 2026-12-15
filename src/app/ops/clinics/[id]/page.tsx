@@ -3,6 +3,7 @@ import { planLabel, PLANS, inr } from "@/lib/plans";
 import type { Plan } from "@/lib/types";
 import { notFound } from "next/navigation";
 import { store } from "@/lib/store";
+import ClinicBillingTab from "@/components/ops/ClinicBillingTab";
 import OpsShell, { STATUS_PILL, STATUS_LABEL } from "@/components/ops/Shell";
 import OneTimeLink from "@/components/ops/OneTimeLink";
 import SiteEditor from "@/components/site/SiteEditor";
@@ -17,7 +18,7 @@ import * as A from "../../actions";
 export const dynamic = "force-dynamic";
 
 const TABS = [
-  ["overview", "Overview"], ["logins", "Studio logins"], ["website", "Website and SEO"], ["plan", "Plan and address"],
+  ["overview", "Overview"], ["logins", "Studio logins"], ["website", "Website and SEO"], ["plan", "Plan and address"], ["billing", "Billing and usage"],
   ["bookings", "Booking requests"], ["care", "Care checklist"], ["activity", "Activity"],
 ] as const;
 const CARE_LABEL = { none: "No care plan", basic: "Basic care", growth: "Growth care" } as const;
@@ -58,11 +59,11 @@ export default async function ClinicDetail({ params, searchParams }: { params: {
   const thisMonth = monthOf(new Date());
 
   return (
-    <OpsShell active="/ops">
+    <OpsShell active="/ops/clinics">
       <div className="flex flex-col gap-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <Link href="/ops" className="text-sm text-muted no-underline">← Clinics</Link>
+            <Link href="/ops/clinics" className="text-sm text-muted no-underline">← Clinics</Link>
             <h1 className="mt-1 font-serif text-3xl">{publicName(t)}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted">
               <span className={`pill ${STATUS_PILL[t.status]}`}>{STATUS_LABEL[t.status]}</span>
@@ -296,6 +297,8 @@ export default async function ClinicDetail({ params, searchParams }: { params: {
             })}
           </div>
         )}
+
+        {tab === "billing" && <ClinicBillingTab t={t} />}
 
         {tab === "activity" && (
           <div className="card p-5">

@@ -1,107 +1,133 @@
 import Link from "next/link";
-import { isPlan, planLabel, PLANS, SOLD_PLANS } from "@/lib/plans";
-import { store } from "@/lib/store";
-import OpsShell, { STATUS_PILL, STATUS_LABEL } from "@/components/ops/Shell";
-import { createClinic } from "./actions";
-import { publicName } from "@/lib/tenants";
-import { ROOT_DOMAIN } from "@/lib/site-defaults";
-import { isLive } from "@/lib/resolve";
+import OpsShell from "@/components/ops/Shell";
+import Bars from "@/components/ops/Bars";
 import { requireOps } from "@/lib/auth/ops";
-import { growthWithoutCheck } from "@/lib/admin";
+import { businessSummary, HEALTH_LABEL, type ClinicUsage } from "@/lib/ops/metrics";
+import { inr } from "@/lib/plans";
 import { cleanupHealth } from "@/lib/retention";
-import type { CarePlan, Plan, TenantStatus } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
 
-const FILTERS = [["all", "All"], ["draft", "Onboarding"], ["pending_review", "In review"], ["changes_requested", "Changes requested"], ["approved", "Approved"], ["rejected", "Rejected"], ["suspended", "Suspended"]] as const;
-type SP = { status?: string; plan?: string; care?: string; q?: string; error?: string };
+const TONE = { red: "bg-danger", gold: "bg-gold", blue: "bg-navy" } as const;
+const HEALTH_PILL: Record<ClinicUsage["health"], string> = {
+  active: "bg-teal-tint text-teal-deep", quiet: "bg-gold-tint text-gold-text", setting_up: "bg-navy-tint text-navy-deep",
+  website_only: "bg-line-soft text-[#475569]", inactive: "bg-line-soft text-[#475569]",
+};
+const BILL_PILL: Record<string, string> = {
+  paid: "bg-teal-tint text-teal-deep", due_soon: "bg-navy-tint text-navy-deep", overdue: "bg-danger-tint text-danger-text",
+  not_started: "bg-gold-tint text-gold-text", no_charge: "bg-line-soft text-[#475569]",
+};
+const ago = (iso: string | null, now: Date) => {
+  if (!iso) return "never";
+  const d = Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000);
+  return d <= 0 ? "today" : d === 1 ? "yesterday" : `${d} days ago`;
+};
 
-export default async function OpsHome({ searchParams }: { searchParams: SP }) {
+function Tile({ label, value, sub, href }: { label: string; value: string; sub?: string; href?: string }) {
+  const inner = (
+    <>
+      <p className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
+      <p className="mt-1.5 font-serif text-[28px] leading-none text-ink">{value}</p>
+      {sub && <p className="mt-1.5 text-xs text-muted">{sub}</p>}
+    </>
+  );
+  return href ? <Link href={href} className="card block p-4 no-underline hover:border-navy">{inner}</Link> : <div className="card p-4">{inner}</div>;
+}
+
+export default async function CommandCentre() {
   await requireOps();
-  const status = (FILTERS.some(([k]) => k === searchParams.status) ? searchParams.status : "all") as "all" | TenantStatus;
-  const plan = isPlan(searchParams.plan) ? (searchParams.plan as Plan) : undefined;
-  const care = ["none", "basic", "growth"].includes(searchParams.care || "") ? (searchParams.care as CarePlan) : undefined;
-  const q = (searchParams.q || "").trim().slice(0, 60);
-  const [all, list, missingCare, health] = await Promise.all([
-    store.listTenants(),
-    store.listTenants({ status: status === "all" ? undefined : status, plan, carePlan: care, search: q || undefined }),
-    growthWithoutCheck(),
-    cleanupHealth(),
-  ]);
-  const count = (s: string) => (s === "all" ? all.length : all.filter((t) => t.status === s).length);
-  const href = (patch: Partial<SP>) => {
-    const p = new URLSearchParams(Object.entries({ status, plan, care, q, ...patch }).filter(([, v]) => v && v !== "all") as [string, string][]);
-    return `/ops${p.size ? `?${p}` : ""}`;
-  };
+  const now = new Date();
+  const [x, health] = await Promise.all([businessSummary(now), cleanupHealth()]);
+  const paying = x.byPlan.filter((p) => p.clinics > 0);
+  const real = x.usage.filter((u) => !u.demo);
 
   return (
     <OpsShell active="/ops">
       <div className="flex flex-col gap-6">
-        <div>
-          <h1 className="font-serif text-3xl">Clinics</h1>
-          <p className="text-sm text-muted">Every clinic, its plan, website and status. Nothing goes live without your approval.</p>
-        </div>
-        {searchParams.error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm text-danger-text">{searchParams.error}</p>}
-        {health.warning && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm text-danger-text">{health.warning} <Link href="/ops/settings">Details</Link></p>}
-        {missingCare.length > 0 && (
-          <p className="rounded-xl bg-gold-tint p-3 text-sm text-gold-text">
-            {missingCare.length} Growth clinic(s) have no care checklist this month: {missingCare.map((t, i) => <span key={t.id}>{i ? ", " : ""}<Link href={`/ops/clinics/${t.id}?tab=care`}>{publicName(t)}</Link></span>)}
-          </p>
-        )}
-
-        <details className="card p-5">
-          <summary className="cursor-pointer font-semibold">+ Add a clinic yourself</summary>
-          <p className="mt-1 text-sm text-muted">For a doctor you signed in person. It starts &quot;in review&quot;; approving it creates the owner login and setup link.</p>
-          <form action={createClinic} className="mt-4 grid gap-3 sm:grid-cols-3">
-            <div><label className="label" htmlFor="bn">Clinic name</label><input id="bn" name="brandName" required className="field" /></div>
-            <div><label className="label" htmlFor="rn">Registered name</label><input id="rn" name="registeredName" className="field" placeholder="Same if blank" /></div>
-            <div><label className="label" htmlFor="ar">Area, city</label><input id="ar" name="location" className="field" /></div>
-            <div><label className="label" htmlFor="ph">Phone</label><input id="ph" name="contactNumber" className="field" /></div>
-            <div><label className="label" htmlFor="em">Email (owner login)</label><input id="em" name="email" type="email" className="field" /></div>
-            <div><label className="label" htmlFor="ml">Google Maps link</label><input id="ml" name="mapsLink" className="field" /></div>
-            <div><label className="label" htmlFor="pl">Plan</label><select id="pl" name="plan" defaultValue="clinic" className="field">{SOLD_PLANS.map((p) => <option key={p} value={p}>{planLabel(p)}</option>)}</select></div>
-            <div><label className="label" htmlFor="cp">Care plan</label><select id="cp" name="carePlan" className="field"><option value="none">None</option><option value="basic">Basic</option><option value="growth">Growth</option></select></div>
-            <button className="btn-primary self-end">Create clinic</button>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="font-serif text-3xl">Command centre</h1>
+            <p className="text-sm text-muted">Radana today: money, clinics, and what needs you. {now.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}</p>
+          </div>
+          <form action="/ops/assistant" className="flex w-full max-w-md gap-2">
+            <label htmlFor="ask" className="sr-only">Ask Radana AI</label>
+            <input id="ask" name="q" className="field flex-1" placeholder="Ask or tell Radana AI… e.g. who is overdue?" />
+            <button className="btn-primary">Ask</button>
           </form>
-        </details>
-
-        <div className="flex flex-wrap gap-2">
-          {FILTERS.map(([k, l]) => (
-            <Link key={k} href={href({ status: k })} className={`rounded-full border px-3.5 py-1.5 text-sm no-underline ${status === k ? "border-ink bg-ink text-white" : "border-line bg-white text-body"}`}>
-              {l} ({count(k)})
-            </Link>
-          ))}
         </div>
-        <form className="flex flex-wrap items-end gap-3" action="/ops">
-          {status !== "all" && <input type="hidden" name="status" value={status} />}
-          <div><label className="label" htmlFor="q">Search name</label><input id="q" name="q" defaultValue={q} className="field" placeholder="Start of a word" /></div>
-          <div><label className="label" htmlFor="fp">Plan</label><select id="fp" name="plan" defaultValue={plan ?? ""} className="field"><option value="">Any</option>{(Object.keys(PLANS) as Plan[]).map((p) => <option key={p} value={p}>{planLabel(p)}</option>)}</select></div>
-          <div><label className="label" htmlFor="fc">Care plan</label><select id="fc" name="care" defaultValue={care ?? ""} className="field"><option value="">Any</option><option value="none">None</option><option value="basic">Basic</option><option value="growth">Growth</option></select></div>
-          <button className="btn-ghost">Filter</button>
-        </form>
+        {health.warning && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm text-danger-text">{health.warning} <Link href="/ops/settings">Details</Link></p>}
 
-        <div className="card overflow-x-auto">
-          <table className="w-full min-w-[760px] text-sm">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+          <Tile label="MRR" value={inr(x.mrrInr)} sub={`ARR ${inr(x.arrInr)} · before GST`} href="/ops/billing" />
+          <Tile label="Paying clinics" value={String(x.clinics.approved)} sub={paying.map((p) => `${p.clinics} ${p.label}`).join(" · ") || "none yet"} href="/ops/clinics?status=approved" />
+          <Tile label="Collected" value={inr(x.collectedThisMonthInr)} sub={`this month · ${inr(x.collected30dInr)} in 30 days`} href="/ops/billing" />
+          <Tile label="Overdue" value={inr(x.overdueInr)} sub="per month, unpaid" href="/ops/billing" />
+          <Tile label="Websites live" value={String(x.clinics.live)} sub={`${x.clinics.inReview} in review · ${x.clinics.onboarding} onboarding`} href="/ops/websites" />
+          <Tile label="Leads to call" value={String(x.leadsOpen)} sub="from the radana.in chat" href="/ops/leads" />
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">
+          <section className="card p-5">
+            <div className="flex items-baseline justify-between">
+              <h2 className="text-lg font-semibold text-ink">Needs you</h2>
+              <span className="text-xs text-muted">{x.attention.length} item(s) · also emailed each morning</span>
+            </div>
+            {x.attention.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">All clear. Nothing needs you right now.</p>
+            ) : (
+              <ul className="mt-3 divide-y divide-line-soft">
+                {x.attention.slice(0, 14).map((a, i) => (
+                  <li key={i} className="flex items-center gap-3 py-2.5 text-sm">
+                    <span className={`h-2 w-2 shrink-0 rounded-full ${TONE[a.tone]}`} aria-hidden />
+                    <Link href={a.href} className="flex-1 text-body no-underline hover:text-navy">{a.text}</Link>
+                    <Link href={`/ops/assistant?q=${encodeURIComponent(`Help me with this: ${a.text}`)}`} className="text-xs font-semibold text-navy no-underline">Ask AI</Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {x.attention.length > 14 && <p className="mt-2 text-xs text-muted">and {x.attention.length - 14} more.</p>}
+          </section>
+
+          <section className="grid grid-cols-2 gap-3">
+            <Bars title="New clinics" values={x.series.newClinics} labels={x.series.labels} />
+            <Bars title="Leads" values={x.series.leads} labels={x.series.labels} color="#0E9384" />
+            <Bars title="Website booking requests" values={x.series.websiteRequests} labels={x.series.labels} color="#0E9384" />
+            <Bars title="Collected from clinics" values={x.series.collectedInr} labels={x.series.labels} money />
+          </section>
+        </div>
+
+        <section className="card overflow-x-auto">
+          <div className="flex items-baseline justify-between p-5 pb-2">
+            <h2 className="text-lg font-semibold text-ink">How each clinic is using Radana</h2>
+            <Link href="/ops/clinics" className="text-sm font-semibold no-underline">All clinics →</Link>
+          </div>
+          <table className="w-full min-w-[980px] text-sm">
             <thead>
               <tr className="border-b border-line-soft text-left text-xs font-bold text-muted">
-                <th className="p-4">CLINIC</th><th className="p-4">STATUS</th><th className="p-4">PLAN</th><th className="p-4">WEBSITE</th><th className="p-4">ADDRESS</th><th className="p-4">UPDATED</th>
+                <th className="px-5 py-3">CLINIC</th><th className="p-3">PLAN</th><th className="p-3">HEALTH</th><th className="p-3 text-right">APPTS 7D</th>
+                <th className="p-3 text-right">BILLED 30D</th><th className="p-3 text-right">WEB REQUESTS 30D</th><th className="p-3 text-right">AI NOTES</th>
+                <th className="p-3">LAST ACTIVE</th><th className="p-3">SUBSCRIPTION</th>
               </tr>
             </thead>
             <tbody>
-              {list.length === 0 && <tr><td colSpan={6} className="p-6 text-muted">No clinics match.</td></tr>}
-              {list.map((t) => (
-                <tr key={t.id} className="border-b border-paper last:border-0 hover:bg-paper-soft">
-                  <td className="p-4"><Link href={`/ops/clinics/${t.id}`} className="font-semibold text-[#0F2A5C]">{publicName(t)}</Link><div className="text-xs text-muted">{[t.area, t.city].filter(Boolean).join(", ") || t.location || "—"}</div></td>
-                  <td className="p-4"><span className={`pill ${STATUS_PILL[t.status]}`}>{STATUS_LABEL[t.status]}</span></td>
-                  <td className="p-4">{planLabel(t.plan)}{t.carePlan !== "none" && <span className="ml-1.5 pill bg-gold-tint text-gold-text">{t.carePlan}</span>}</td>
-                  <td className="p-4">{isLive(t) ? "Live" : t.site.offline && t.site.published ? "Offline" : t.modules.website ? "Not published" : "Off"}{t.site.pendingReview && <span className="ml-1.5 pill bg-gold-tint text-gold-text">CHANGES TO REVIEW</span>}</td>
-                  <td className="p-4 text-[13px]">{t.domain.customDomain || (t.domain.subdomain ? `${t.domain.subdomain}.${ROOT_DOMAIN}` : "—")}</td>
-                  <td className="p-4 text-muted">{new Date(t.updatedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</td>
+              {x.usage.length === 0 && <tr><td colSpan={9} className="p-6 text-muted">No clinics yet.</td></tr>}
+              {x.usage.map((u) => (
+                <tr key={u.id} className={`border-b border-paper last:border-0 hover:bg-paper-soft ${u.demo ? "opacity-60" : ""}`}>
+                  <td className="px-5 py-3"><Link href={`/ops/clinics/${u.id}`} className="font-semibold text-ink">{u.name}</Link>{u.demo && <span className="ml-1.5 pill bg-line-soft text-[#475569]">DEMO</span>}<div className="text-xs text-muted">{u.logins} login(s) · website {u.website}</div></td>
+                  <td className="p-3">{u.planLabel}</td>
+                  <td className="p-3"><span className={`pill ${HEALTH_PILL[u.health]}`}>{HEALTH_LABEL[u.health]}</span></td>
+                  <td className="p-3 text-right tabular-nums">{u.plan === "website" ? "—" : u.appointments7d}</td>
+                  <td className="p-3 text-right tabular-nums">{u.plan === "website" ? "—" : `${inr(u.billed30dInr)} (${u.bills30d})`}</td>
+                  <td className="p-3 text-right tabular-nums">{u.websiteRequests30d}</td>
+                  <td className="p-3 text-right tabular-nums">{u.aiNotesIncluded ? `${u.aiNotesThisMonth}/${u.aiNotesIncluded}` : "—"}</td>
+                  <td className="p-3 text-muted">{ago(u.lastActivityAt, now)}</td>
+                  <td className="p-3">{u.demo ? "—" : <span className={`pill ${BILL_PILL[u.billing.state]}`}>{u.billing.label}{u.billing.paidUntil && u.billing.state !== "no_charge" ? ` · ${new Date(`${u.billing.paidUntil}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}</span>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+          {real.length > 0 && <p className="px-5 pb-4 pt-2 text-xs text-muted">Usage is counts only. Ops never sees patient details here.</p>}
+        </section>
       </div>
     </OpsShell>
   );

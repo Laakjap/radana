@@ -19,6 +19,9 @@ const fail = (m: string): never => {
   throw new AdminError(m);
 };
 
+/** The clinic, or an AdminError if it doesn't exist. */
+export const loadClinic = (id: string) => load(id);
+
 async function load(id: string) {
   const t = await store.getTenant(id);
   if (!t) fail("Clinic not found.");

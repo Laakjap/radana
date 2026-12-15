@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/cron/retention",
-      "schedule": "0 21 * * *"
+      "schedule": "0 2 * * *"
     }
   ],
   "regions": [

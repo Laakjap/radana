@@ -151,3 +151,10 @@ Modelled on the LaakJap admin: one screen that says how the business is doing, p
 - **Billing (`/ops/billing` + clinic tab "Billing and usage")**: record UPI/bank/card/cash payments, free months (LaakJap's grant Pro), special price, setup fee, paid-until fix, WhatsApp reminder link. "Paid until" continues from the last paid day. Stored in `system_state` key `ops_billing`: no SQL.
 - **Ask Radana AI (`/ops/assistant`)**: Claude with tools over Ops data. Reads freely (business summary, clinics, clinic details, billing, activity, leads). Every change (plan, suspend, approve, request changes, clinic details, website text and publish, logins, payments, free months, billing terms, leads, new clinic) comes back as a card; it runs only on Confirm, with a signed, single-use, 15-minute token, and is logged as "Ops (assistant)". No tool returns patient names, phones or notes, so none reach Anthropic. Code/design asks are saved as change requests. Needs `ANTHROPIC_API_KEY`; optional `ANTHROPIC_OPS_MODEL` (default claude-sonnet-5-5). 300 messages a day.
 - **Morning digest**: the daily cron (moved to 07:30 IST) emails OPS_EMAIL the numbers and the to-do list, once a day. Clinic names and counts only.
+
+## Owner access to reception and doctor screens (15 Dec 2026)
+
+- Studio sidebar grouped as Owner / Reception / Doctor / Clinic set-up; "Today" is now "Reception desk", the owner's doctor link is "Doctors' lists".
+- Owners see every doctor's list (All doctors, each doctor, Not assigned) and can open any visit; doctors still see only their own.
+- Owner overview has three jump-in cards: Reception desk, Doctors' lists, Team logins.
+- Ops can add reception and doctor logins (only when the clinic has the clinic software); the logins tab explains where each role lands; the command centre flags clinics with no reception login. Ask Radana AI can add these roles too.

@@ -27,6 +27,7 @@ export interface ClinicUsage {
   website: "live" | "offline" | "not published" | "off";
   siteChangesWaiting: boolean;
   logins: number;
+  missingRoles: ("reception" | "doctor")[];
   lastSignInAt: string | null;
   appointments7d: number;
   visitsSigned30d: number;
@@ -67,6 +68,8 @@ export async function clinicUsage(t: Tenant, billing: ClinicBilling | undefined,
     isDemoTenant(t.id),
   ]);
   const logins = (await Promise.all(members.map((m) => store.getLogin(m.loginId)))).filter(Boolean);
+  // Owners treat patients too, so only flag a missing doctor when the owner isn't the only one.
+  const missingRoles = soft ? (["reception", "doctor"] as const).filter((r) => !members.some((m) => m.role === r)) : [];
   const lastSignInAt = logins.map((l) => l!.lastSignInAt).filter(Boolean).sort().at(-1) ?? null;
   const lastAudit = auditRows.map((a) => a.at).sort().at(-1) ?? null;
   const lastActivityAt = [lastSignInAt, lastAudit].filter(Boolean).sort().at(-1) ?? null;
@@ -89,6 +92,7 @@ export async function clinicUsage(t: Tenant, billing: ClinicBilling | undefined,
     website: live ? "live" : t.site.offline && t.site.published ? "offline" : t.modules.website ? "not published" : "off",
     siteChangesWaiting: t.site.pendingReview,
     logins: logins.length,
+    missingRoles: [...missingRoles],
     lastSignInAt,
     appointments7d: activeAppts.length,
     visitsSigned30d: visits.length,
@@ -160,6 +164,7 @@ export async function businessSummary(now = new Date()): Promise<Summary> {
     if (u.billing.state === "due_soon") attention.push({ kind: "due", tone: "blue", text: `${u.name}: renews on ${nice(u.billing.paidUntil)}`, href: "/ops/billing", tenantId: t.id });
     if (u.health === "quiet") attention.push({ kind: "quiet", tone: "gold", text: `${u.name} booked no appointments this week. Worth a call`, href, tenantId: t.id });
     if (t.status === "approved" && u.logins === 0) attention.push({ kind: "logins", tone: "red", text: `${u.name} has no Studio login`, href: `${href}?tab=logins`, tenantId: t.id });
+    if (t.status === "approved" && u.logins > 0 && u.missingRoles.includes("reception")) attention.push({ kind: "roles", tone: "blue", text: `${u.name} has no reception login yet`, href: `${href}?tab=logins`, tenantId: t.id });
     if (t.status === "approved" && t.modules.website && u.website === "not published") attention.push({ kind: "publish", tone: "blue", text: `${u.name}'s website isn't published yet`, href: `${href}?tab=website`, tenantId: t.id });
     if (u.aiNotesIncluded > 0 && u.aiNotesThisMonth >= u.aiNotesIncluded * 0.9) attention.push({ kind: "ai", tone: "blue", text: `${u.name} used ${u.aiNotesThisMonth} of ${u.aiNotesIncluded} AI notes this month`, href, tenantId: t.id });
   }

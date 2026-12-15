@@ -4,13 +4,13 @@ import { useEffect, useRef, useState } from "react";
 type Proposal = { id: string; tool: string; summary: string; token: string; state?: "busy" | "done" | "dismissed" | "failed"; result?: string };
 type Turn = { role: "user" | "assistant"; text: string; looked?: string[]; proposals?: Proposal[] };
 
-const KEY = "radana-ops-assistant";
-const STARTERS = [
+const OPS_STARTERS = [
   "How is Radana doing this month?",
   "Who is overdue or due this week?",
   "Which clinics are quiet and need a call?",
   "What's waiting for my approval?",
 ];
+const OPS_HINT = "Try: \"Move Smile Care to Advanced\", \"Change Sai Smile's hours to Mon–Sat 10–8 and publish\", \"Record ₹7,078 UPI from Radha for 1 month\".";
 
 /** Linkify setup links and URLs in replies; everything else stays plain text. */
 function Text({ s }: { s: string }) {
@@ -18,7 +18,9 @@ function Text({ s }: { s: string }) {
   return <>{parts.map((p, i) => (/^https?:\/\//.test(p) ? <a key={i} href={p} target="_blank" rel="noopener" className="break-all">{p}</a> : <span key={i}>{p}</span>))}</>;
 }
 
-export default function AssistantChat({ initial }: { initial: string }) {
+/** The chat window for Ask Radana AI. Ops uses the defaults; Studio passes its own endpoints. */
+export default function AssistantChat({ initial, endpoint = "/api/ops/assistant", confirmEndpoint = "/api/ops/assistant/confirm", storageKey = "radana-ops-assistant", starters = OPS_STARTERS, hint = OPS_HINT, title = "What do you want to know or change?" }: { initial: string; endpoint?: string; confirmEndpoint?: string; storageKey?: string; starters?: string[]; hint?: string; title?: string }) {
+  const KEY = storageKey;
   const [turns, setTurns] = useState<Turn[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -28,11 +30,11 @@ export default function AssistantChat({ initial }: { initial: string }) {
 
   useEffect(() => {
     try { const raw = sessionStorage.getItem(KEY); if (raw) setTurns(JSON.parse(raw)); } catch { /* storage off */ }
-  }, []);
+  }, [KEY]);
   useEffect(() => {
     try { sessionStorage.setItem(KEY, JSON.stringify(turns.slice(-40))); } catch { /* storage off */ }
     end.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [turns]);
+  }, [turns, KEY]);
   useEffect(() => {
     if (initial && !started.current) { started.current = true; void send(initial); }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -47,7 +49,7 @@ export default function AssistantChat({ initial }: { initial: string }) {
     setTurns(next);
     setBusy(true);
     try {
-      const res = await fetch("/api/ops/assistant", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ turns: next.map((t) => ({ role: t.role, text: t.text })) }) });
+      const res = await fetch(endpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ turns: next.map((t) => ({ role: t.role, text: t.text })) }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || "Something went wrong.");
       setTurns([...next, { role: "assistant", text: j.reply, looked: j.looked, proposals: j.proposals }]);
@@ -66,7 +68,7 @@ export default function AssistantChat({ initial }: { initial: string }) {
   async function confirm(p: Proposal) {
     patch(p.id, { state: "busy" });
     try {
-      const res = await fetch("/api/ops/assistant/confirm", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: p.token }) });
+      const res = await fetch(confirmEndpoint, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ token: p.token }) });
       const j = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(j.error || "That didn't work.");
       patch(p.id, { state: "done", result: j.message });
@@ -81,11 +83,11 @@ export default function AssistantChat({ initial }: { initial: string }) {
       <div className="flex-1 space-y-4 overflow-y-auto p-5" aria-live="polite">
         {turns.length === 0 && (
           <div className="py-6 text-center">
-            <p className="font-serif text-xl text-ink">What do you want to know or change?</p>
+            <p className="font-serif text-xl text-ink">{title}</p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
-              {STARTERS.map((s) => <button key={s} onClick={() => send(s)} className="rounded-full border border-line bg-white px-3.5 py-2 text-sm text-body hover:border-navy">{s}</button>)}
+              {starters.map((s) => <button key={s} onClick={() => send(s)} className="rounded-full border border-line bg-white px-3.5 py-2 text-sm text-body hover:border-navy">{s}</button>)}
             </div>
-            <p className="mt-4 text-xs text-muted">Try: &quot;Move Smile Care to Advanced&quot;, &quot;Change Sai Smile&apos;s hours to Mon–Sat 10–8 and publish&quot;, &quot;Record ₹7,078 UPI from Radha for 1 month&quot;.</p>
+            <p className="mt-4 text-xs text-muted">{hint}</p>
           </div>
         )}
         {turns.map((t, i) => (

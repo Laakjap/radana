@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
 import SiteRenderer from "@/components/site/SiteRenderer";
+import SiteChat from "@/components/site/SiteChat";
 import CustomSite from "@/components/site/CustomSite";
 import { resolveSite, dentistJsonLd } from "@/lib/resolve";
 
@@ -52,6 +53,10 @@ export default async function ClinicSite({ params, searchParams }: P) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(dentistJsonLd(r.content, `${r.canonicalBase}/`)).replace(/</g, "\\u003c") }}
       />
       {r.customHtml && !r.isPreview ? <CustomSite html={r.customHtml} content={r.content} siteKey={r.siteKey} preview={false} /> : <SiteRenderer content={r.content} siteKey={r.siteKey} preview={r.isPreview || r.isDemo} />}
+      {/* "Ask us" AI chat: on live clinic sites and the sample sites, off in private previews or when the clinic turns it off. */}
+      {!r.isPreview && r.content.aiChat !== false && (
+        <SiteChat siteKey={r.siteKey} clinicName={r.content.displayName} accent={r.content.brandColor || "#1F5F8B"} phone={r.content.phone} whatsapp={r.content.whatsapp} mode={r.content.bookingMode} services={r.content.services} branches={(r.content.branches ?? []).map((b) => b.name)} />
+      )}
     </>
   );
 }

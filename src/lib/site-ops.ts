@@ -55,6 +55,7 @@ export function sanitizeSite(input: unknown, prev: SiteContent): SiteContent {
     faqs: arr(i.faqs, 30, (f) => ({ id: id(f.id), q: str(f.q, 200), a: str(f.a, 1000) })).filter((f) => f.q),
     bookingMode,
     showDantyaLine: i.showDantyaLine === true,
+    aiChat: i.aiChat !== false,
     seo: { title: str(seo.title, 90), description: str(seo.description, 200), keywords: str(seo.keywords, 300) },
     branches: arr(i.branches, 10, (b) => ({
       id: id(b.id), name: str(b.name, 60), address: str(b.address, 200),

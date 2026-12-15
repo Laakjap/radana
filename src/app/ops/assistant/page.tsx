@@ -1,5 +1,5 @@
 import OpsShell from "@/components/ops/Shell";
-import AssistantChat from "@/components/ops/AssistantChat";
+import AssistantChat from "@/components/AssistantChat";
 import { requireOps } from "@/lib/auth/ops";
 import { listChangeRequests } from "@/lib/ops/assistant";
 

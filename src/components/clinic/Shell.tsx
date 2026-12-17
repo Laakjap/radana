@@ -8,7 +8,7 @@ import TermsBanner from "./TermsBanner";
 import Guide, { type GuideKey } from "./Guide";
 import { isDemoTenant } from "@/lib/demo-guard";
 
-export type NavKey = "owner" | "today" | "doctor" | "patients" | "money" | "website" | "settings";
+export type NavKey = "owner" | "today" | "doctor" | "patients" | "money" | "website" | "settings" | "ai";
 
 export default async function Shell({ ctx, active, canSwitch, guide, children }: { ctx: ClinicContext; active: NavKey; canSwitch: boolean; guide?: GuideKey; children: React.ReactNode }) {
   const demo = await isDemoTenant(ctx.tenant.id);
@@ -17,9 +17,11 @@ export default async function Shell({ ctx, active, canSwitch, guide, children }:
   // reception desk and the doctors' lists are theirs to open too.
   const groups: { title: string; links: [NavKey, string, string][] }[] = [];
   const add = (title: string, links: [NavKey, string, string][]) => { if (links.length) groups.push({ title, links }); };
-  add("Owner", can(r, "settings") ? [["owner", "Overview", "/studio/owner"]] : []);
+  const ai: [NavKey, string, string] = ["ai", "Ask Radana AI", "/studio/ai"];
+  add("Owner", can(r, "settings") ? [["owner", "Overview", "/studio/owner"], ai] : []);
   add("Reception", [
     ...(can(r, "desk") ? [["today", "Reception desk", "/studio/today"] as [NavKey, string, string]] : []),
+    ...(can(r, "desk") && !can(r, "settings") ? [ai] : []),
     ...(can(r, "desk") ? [["money", "Bills and dues", "/studio/money"] as [NavKey, string, string]] : []),
     ...(can(r, "patients") && !can(r, "clinical") ? [["patients", "Patients", "/studio/patients"] as [NavKey, string, string]] : []),
   ]);

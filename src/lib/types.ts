@@ -80,6 +80,8 @@ export interface SiteContent {
   faqs: Faq[];
   bookingMode: BookingMode;
   showDantyaLine: boolean; // "Call us, answered 24/7"
+  /** The "Ask us" AI chat for patients on the website. Older drafts have none: on by default. */
+  aiChat?: boolean;
   seo: SiteSeo;
   /** Multi-branch template only. Older drafts have none. */
   branches?: Branch[];

@@ -24,6 +24,10 @@ const visitSteps = [
 ];
 
 export default function SiteRenderer(props: Props) {
+  return <Template {...props} />;
+}
+
+function Template(props: Props) {
   const t = props.content.template;
   if (t === "modern") return <Modern {...props} />;
   if (t === "warm") return <Warm {...props} />;

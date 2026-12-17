@@ -158,3 +158,9 @@ Modelled on the LaakJap admin: one screen that says how the business is doing, p
 - Owners see every doctor's list (All doctors, each doctor, Not assigned) and can open any visit; doctors still see only their own.
 - Owner overview has three jump-in cards: Reception desk, Doctors' lists, Team logins.
 - Ops can add reception and doctor logins (only when the clinic has the clinic software); the logins tab explains where each role lands; the command centre flags clinics with no reception login. Ask Radana AI can add these roles too.
+
+## AI everywhere (16 Dec 2026)
+
+- **Clinic AI in Studio (`/studio/ai`)**, owner and reception, Advanced plan: day schedule, free slots, website requests, money and dues, clinic summary (owner), patient by code, team. Proposes bookings, accepting requests, arrived / no-show / cancel, moves, closing requests; runs only on Confirm, as the confirming person (token bound to clinic and login, single use, 15 min). Patient names never reach the AI: names typed in a question become codes on our server; tools return codes only; codes in the reply become "Name (P-0012)" on our server. New patients are added at the Reception desk only. `ANTHROPIC_CLINIC_MODEL` (default claude-sonnet-5-5), 200 messages a clinic a day.
+- **"Ask us" on clinic websites**: AI chat answering from the published site only (hours, address, doctors, treatments and listed prices, FAQs, branches), patient's language, no diagnosis, emergencies to a call or 108, ad-rule words blocked unless ruled out, opens the normal booking form (lands at reception). On live and sample sites, off in previews; the clinic or Ops can switch it off (`aiChat`). Without the API key it shows the booking form. 20 messages a visitor a day, 400 a clinic. Uses `ANTHROPIC_MODEL` (Haiku).
+- Shared engine in `lib/ai/agent.ts`.

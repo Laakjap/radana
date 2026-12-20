@@ -4,6 +4,7 @@ import { formatRupees } from "@/lib/clinic/settings";
 import { HttpError } from "@/lib/auth/errors";
 import Shell from "@/components/clinic/Shell";
 import { TakePayment } from "@/components/clinic/BillClient";
+import { featureOn } from "@/lib/features";
 import StudioMessage from "@/components/studio/Message";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ export default async function BillPage({ params, searchParams }: { params: { id:
   try { view = await billView(ctx, params.id); } catch (e) { if (e instanceof HttpError) return <StudioMessage title="Not found">That bill isn&apos;t in this clinic.</StudioMessage>; throw e; }
   const { invoice: b, payments, patient: p } = view;
   const due = b.totalPaise - b.paidPaise;
+  const printOn = await featureOn("print_bill");
   return (
     <Shell ctx={ctx} active="money" guide="bill" canSwitch={canSwitch}>
       <div className="flex flex-col gap-5">
@@ -40,7 +42,7 @@ export default async function BillPage({ params, searchParams }: { params: { id:
               </tbody>
             </table>
           </section>
-          {b.status !== "void" && <div className="w-full lg:w-96"><TakePayment id={b.id} duePaise={due} phone={p.phone} isOwner={ctx.membership.role === "owner"} canCancel={b.paidPaise === 0} /></div>}
+          {b.status !== "void" && <div className="w-full lg:w-96"><TakePayment id={b.id} duePaise={due} phone={p.phone} isOwner={ctx.membership.role === "owner"} canCancel={b.paidPaise === 0} printOn={printOn} /></div>}
         </div>
       </div>
     </Shell>

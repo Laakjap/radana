@@ -64,8 +64,12 @@ export interface VisitNotes {
   doneToday: string;
   medicines: string;
   advice: string;
+  /** Structured prescription lines (feature "prescriptions"). Older visits have none. */
+  rx?: RxLine[];
 }
-export const NOTE_FIELDS: (keyof VisitNotes)[] = ["complaint", "findings", "xray", "diagnosis", "doneToday", "medicines", "advice"];
+export interface RxLine { medicine: string; dose: string; when: string; days: string; note: string }
+export type NoteKey = Exclude<keyof VisitNotes, "rx">;
+export const NOTE_FIELDS: NoteKey[] = ["complaint", "findings", "xray", "diagnosis", "doneToday", "medicines", "advice"];
 
 export interface ToothNote { tooth: string; note: string } // FDI numbering, "36"
 export interface VisitItem { priceItemId: string; name: string; pricePaise: number; taxPct: number; qty: number; tooth: string }

@@ -9,6 +9,7 @@ import { setStatus } from "./desk";
 import { NOTE_FIELDS, type Visit, type VisitNotes, type VisitItem, type ToothNote, type NextVisit } from "./types";
 import { AI_NOTES_PER_MONTH, MAX_PIECE_BYTES, MAX_TRANSCRIPT, aiNotesOn, draftNotes, matchTreatments, transcribe } from "./ai-notes";
 import { dayRange, istDate } from "./time";
+import { cleanRx, rememberMedicines } from "./rx";
 
 const bad = (m: string): never => { throw new HttpError(422, m); };
 const clean = (v: unknown, n: number) => String(v ?? "").replace(/<[^>]*>/g, "").replace(/[ \t]+/g, " ").trim().slice(0, n);
@@ -51,14 +52,19 @@ export async function openVisit(ctx: ClinicContext, appointmentId: string) {
   return { visit: v, appointment: a, patient: p! };
 }
 
-export interface VisitInput { notes?: Partial<Record<keyof VisitNotes, unknown>>; teeth?: unknown; items?: unknown; plan?: unknown; nextVisit?: unknown; deskNote?: unknown }
+export interface VisitInput { notes?: Partial<Record<keyof VisitNotes, unknown>>; rx?: unknown; teeth?: unknown; items?: unknown; plan?: unknown; nextVisit?: unknown; deskNote?: unknown }
 
-async function fields(ctx: ClinicContext, input: VisitInput) {
+async function fields(ctx: ClinicContext, input: VisitInput, v: Visit) {
   const out: Partial<Visit> = {};
   if (input.notes) {
     const n = emptyNotes();
     for (const k of NOTE_FIELDS) n[k] = clean(input.notes[k], 1500);
     out.notes = n;
+  }
+  // Prescription lines live inside notes: keep the saved ones unless new ones are sent.
+  if (input.rx !== undefined || out.notes) {
+    const rx = input.rx !== undefined ? cleanRx(input.rx) : (v.notes.rx ?? []);
+    out.notes = { ...(out.notes ?? v.notes), rx };
   }
   if (input.teeth !== undefined) {
     if (!Array.isArray(input.teeth)) bad("Teeth must be a list.");
@@ -96,16 +102,17 @@ async function fields(ctx: ClinicContext, input: VisitInput) {
 export async function saveVisit(ctx: ClinicContext, id: string, input: VisitInput) {
   const v = await ownVisit(ctx, id);
   mayWrite(ctx, v);
-  return store.clinic.updateVisit(id, await fields(ctx, input));
+  return store.clinic.updateVisit(id, await fields(ctx, input, v));
 }
 
 /** Signs the notes (they can't change after this), deletes the transcript, and hands the visit to reception. */
 export async function signAndSend(ctx: ClinicContext, id: string, input: VisitInput, now = new Date()) {
   const v = await ownVisit(ctx, id);
   mayWrite(ctx, v);
-  const f = await fields(ctx, input);
+  const f = await fields(ctx, input, v);
   const notes = f.notes ?? v.notes;
-  if (!NOTE_FIELDS.some((k) => notes[k]?.trim()) && !(f.items ?? v.items).length) bad("Write at least one line of notes, or add the treatment done, before sending.");
+  if (!NOTE_FIELDS.some((k) => notes[k]?.trim()) && !(notes.rx ?? []).length && !(f.items ?? v.items).length) bad("Write at least one line of notes, or add the treatment done, before sending.");
+  await rememberMedicines(ctx.tenant.id, notes.rx ?? []);
   await store.clinic.updateVisit(id, { ...f, transcript: "" });
   const r = await store.clinic.updateVisit(id, { status: "signed", signedAt: now.toISOString(), sentAt: now.toISOString() });
   const a = await store.clinic.getAppointment(v.appointmentId);

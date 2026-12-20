@@ -4,19 +4,49 @@ import OpsShell from "@/components/ops/Shell";
 import { requireOps } from "@/lib/auth/ops";
 import { cleanupHealth } from "@/lib/retention";
 import { uploadsOn } from "@/lib/media";
-import { addReserved, removeReserved } from "../actions";
+import { addReserved, removeReserved, toggleFeature } from "../actions";
+import { FEATURES, getFeatures, type FeatureKey } from "@/lib/features";
+import { recentErrors } from "@/lib/alerts";
 
 export const dynamic = "force-dynamic";
 
 export default async function Settings({ searchParams }: { searchParams: { error?: string } }) {
   await requireOps();
   const [words, health] = await Promise.all([store.listReservedWords(), cleanupHealth()]);
+  const [features, errors] = await Promise.all([getFeatures(), recentErrors()]);
   return (
     <OpsShell active="/ops/settings">
       <div className="flex max-w-3xl flex-col gap-6">
         <h1 className="font-serif text-3xl">Settings</h1>
         {searchParams.error && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm text-danger-text">{searchParams.error}</p>}
         <SystemCheck />
+        <section className="card flex flex-col gap-3 p-6" id="features">
+          <h2 className="font-serif text-xl">New features: on or off</h2>
+          <p className="text-sm text-body">If something new misbehaves, switch it off here. The change applies at once, with no redeploy, and is logged in Activity. Data already saved is kept.</p>
+          <ul className="flex flex-col divide-y divide-paper text-sm">
+            {(Object.keys(FEATURES) as FeatureKey[]).map((k) => (
+              <li key={k} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <div><p className="font-semibold text-ink">{FEATURES[k].label}</p><p className="text-xs text-muted">Off: {FEATURES[k].off}</p></div>
+                <form action={toggleFeature} className="flex items-center gap-2">
+                  <input type="hidden" name="key" value={k} />
+                  <input type="hidden" name="on" value={features[k] ? "0" : "1"} />
+                  <span className={`pill ${features[k] ? "bg-[#E4F1EC] text-[#24614F]" : "bg-danger-tint text-danger-text"}`}>{features[k] ? "On" : "Off"}</span>
+                  <button className="btn-ghost px-3 py-1.5 text-xs">{features[k] ? "Turn off" : "Turn on"}</button>
+                </form>
+              </li>
+            ))}
+          </ul>
+          <div className="border-t border-line-soft pt-3" id="errors">
+            <p className="font-semibold text-ink">Recent errors ({errors.length})</p>
+            {errors.length === 0 ? <p className="text-sm text-muted">None recorded.</p> : (
+              <ul className="mt-1 max-h-64 overflow-y-auto text-xs text-body">
+                {errors.slice(0, 30).map((x, i) => <li key={i} className="border-b border-paper py-1.5"><span className="text-muted">{new Date(x.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "short", timeStyle: "short" })}</span> · {x.where} · {x.message}</li>)}
+              </ul>
+            )}
+            <p className="mt-1 text-xs text-muted">You get an email at most every 30 minutes while errors happen (needs the email settings).</p>
+          </div>
+          <p className="text-xs text-muted">Whole-site rollback: in Vercel → Deployments, pick an earlier deployment → Instant Rollback. The code as it was before these features is kept on the branch claude/backup-2026-12-20.</p>
+        </section>
         <section className="card flex flex-col gap-3 p-6">
           <h2 className="font-serif text-xl">Switched on</h2>
           <p className="text-sm text-body">What this deployment can use. Anything off needs a setting in Vercel (see docs/VERCEL-ENV.md), then a redeploy.</p>

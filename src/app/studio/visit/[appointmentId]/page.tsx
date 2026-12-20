@@ -7,6 +7,8 @@ import { store } from "@/lib/store";
 import { HttpError } from "@/lib/auth/errors";
 import Shell from "@/components/clinic/Shell";
 import VisitClient from "@/components/clinic/VisitClient";
+import { featureOn } from "@/lib/features";
+import { listTemplates, medicineNames, getDoctorDetails, rxText, rxWhatsAppLink } from "@/lib/clinic/rx";
 import StudioMessage from "@/components/studio/Message";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +23,15 @@ export default async function VisitPage({ params }: { params: { appointmentId: s
     throw e;
   }
   const { visit: v, appointment: a, patient: p } = opened;
-  const [prices, ai, past] = await Promise.all([store.clinic.listPriceItems(ctx.tenant.id), aiNotesStatus(ctx), store.clinic.listPatientVisits(p.id)]);
+  const [prices, ai, past, rxOn] = await Promise.all([store.clinic.listPriceItems(ctx.tenant.id), aiNotesStatus(ctx), store.clinic.listPatientVisits(p.id), featureOn("prescriptions")]);
+  // Prescription (feature switch "prescriptions"): the doctor's templates, the clinic's medicine names, the signing doctor's details.
+  const rxDoctorId = v.doctorLoginId ?? ctx.login.id;
+  const [templates, medicines, rxDoctor, rxDoctorLogin] = rxOn
+    ? await Promise.all([listTemplates(ctx), medicineNames(ctx), getDoctorDetails(ctx.tenant.id, rxDoctorId), store.getLogin(rxDoctorId)])
+    : [[], [], null, null];
+  const signed = v.status === "signed";
+  const rxLines = v.notes.rx ?? [];
+  const clinicName = ctx.tenant.site.published?.displayName || ctx.tenant.brandName;
   const last = past.find((x) => x.id !== v.id && x.status === "signed");
   const t = istParts(a.start);
   const age = ageOf(p);
@@ -45,6 +55,12 @@ export default async function VisitPage({ params }: { params: { appointmentId: s
           notes={v.notes} teeth={v.teeth} plan={v.plan} nextVisit={v.nextVisit} deskNote={v.deskNote}
           items={v.items.map((i) => ({ priceItemId: i.priceItemId, name: i.name, rupees: formatRupees(Math.round(i.pricePaise * i.qty * (1 + i.taxPct / 100))), qty: i.qty, tooth: i.tooth }))}
           isOwner={ctx.membership.role === "owner"}
+          rx={{
+            on: rxOn, lines: rxLines, alerts: p.medicalAlerts, templates, medicines, doctor: rxDoctor,
+            defaultName: rxDoctorLogin?.name || "",
+            printHref: signed && rxLines.length ? `/studio/rx/${v.id}` : null,
+            whatsappHref: signed && rxLines.length ? rxWhatsAppLink(p.phone, rxText(clinicName, v, p, rxDoctor)) : null,
+          }}
           prices={prices.filter((x) => x.active).map((x) => ({ id: x.id, name: x.name, category: x.category, rupees: formatRupees(x.pricePaise) }))}
         />
       </div>

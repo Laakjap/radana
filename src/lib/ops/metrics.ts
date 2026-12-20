@@ -8,6 +8,7 @@ import { publicName } from "../tenants";
 import { isLive } from "../resolve";
 import { listLeads } from "../chat";
 import { growthWithoutCheck } from "../admin";
+import { recentErrors } from "../alerts";
 import { isDemoTenant } from "../demo-guard";
 import { istDate } from "../clinic/time";
 import { allBilling, billState, monthlyPrice, BILL_LABEL, type BillState, type ClinicBilling } from "./billing";
@@ -126,6 +127,7 @@ export interface Summary {
 
 /** Everything the command centre shows, in one call. */
 export async function businessSummary(now = new Date()): Promise<Summary> {
+  const errors24h = (await recentErrors()).filter((x) => now.getTime() - new Date(x.at).getTime() < DAY).length;
   const [tenants, billing, leads, allBookings, noCare] = await Promise.all([
     store.listTenants(),
     allBilling(),
@@ -169,6 +171,7 @@ export async function businessSummary(now = new Date()): Promise<Summary> {
     if (u.aiNotesIncluded > 0 && u.aiNotesThisMonth >= u.aiNotesIncluded * 0.9) attention.push({ kind: "ai", tone: "blue", text: `${u.name} used ${u.aiNotesThisMonth} of ${u.aiNotesIncluded} AI notes this month`, href, tenantId: t.id });
   }
   for (const t of noCare) attention.push({ kind: "care", tone: "gold", text: `${publicName(t)}: no care checklist this month`, href: `/ops/clinics/${t.id}?tab=care`, tenantId: t.id });
+  if (errors24h) attention.push({ kind: "errors", tone: "red", text: `${errors24h} server error(s) in the last 24 hours`, href: "/ops/settings#errors" });
   const openLeads = leads.filter((l) => !l.done);
   if (openLeads.length) attention.push({ kind: "leads", tone: "red", text: `${openLeads.length} lead(s) from the website chat to call`, href: "/ops/leads" });
   const order = { red: 0, gold: 1, blue: 2 } as const;

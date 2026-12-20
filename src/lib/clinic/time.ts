@@ -52,3 +52,6 @@ export function clock(hhmm: string) {
   const [h, m] = hhmm.split(":").map(Number);
   return `${((h + 11) % 12) + 1}:${pad(m)} ${h < 12 ? "am" : "pm"}`;
 }
+
+/** "2026-12-20" → "20 Dec 2026" (India). */
+export const niceDate = (ymd: string) => new Date(`${ymd}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });

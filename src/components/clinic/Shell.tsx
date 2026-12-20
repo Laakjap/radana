@@ -1,5 +1,6 @@
 // The frame around every Radana Clinic screen: a dark sidebar (a top bar on phones)
 // that shows only what the signed-in role may open.
+import { featureOn } from "@/lib/features";
 import { Logo } from "@/components/marketing/Brand";
 import type { ClinicContext } from "@/lib/auth/clinic-scope";
 import { can, ROLE_LABEL } from "@/lib/clinic/access";
@@ -8,7 +9,7 @@ import TermsBanner from "./TermsBanner";
 import Guide, { type GuideKey } from "./Guide";
 import { isDemoTenant } from "@/lib/demo-guard";
 
-export type NavKey = "owner" | "today" | "doctor" | "patients" | "money" | "website" | "settings" | "ai";
+export type NavKey = "owner" | "today" | "doctor" | "patients" | "money" | "website" | "settings" | "ai" | "enquiries";
 
 export default async function Shell({ ctx, active, canSwitch, guide, children }: { ctx: ClinicContext; active: NavKey; canSwitch: boolean; guide?: GuideKey; children: React.ReactNode }) {
   const demo = await isDemoTenant(ctx.tenant.id);
@@ -18,7 +19,8 @@ export default async function Shell({ ctx, active, canSwitch, guide, children }:
   const groups: { title: string; links: [NavKey, string, string][] }[] = [];
   const add = (title: string, links: [NavKey, string, string][]) => { if (links.length) groups.push({ title, links }); };
   const ai: [NavKey, string, string] = ["ai", "Ask Radana AI", "/studio/ai"];
-  add("Owner", can(r, "settings") ? [["owner", "Overview", "/studio/owner"], ai] : []);
+  const funnelOn = can(r, "settings") && (await featureOn("funnel"));
+  add("Owner", can(r, "settings") ? [["owner", "Overview", "/studio/owner"], ...(funnelOn ? [["enquiries", "Enquiries", "/studio/enquiries"] as [NavKey, string, string]] : []), ai] : []);
   add("Reception", [
     ...(can(r, "desk") ? [["today", "Reception desk", "/studio/today"] as [NavKey, string, string]] : []),
     ...(can(r, "desk") && !can(r, "settings") ? [ai] : []),

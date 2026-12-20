@@ -164,3 +164,16 @@ Modelled on the LaakJap admin: one screen that says how the business is doing, p
 - **Clinic AI in Studio (`/studio/ai`)**, owner and reception, Advanced plan: day schedule, free slots, website requests, money and dues, clinic summary (owner), patient by code, team. Proposes bookings, accepting requests, arrived / no-show / cancel, moves, closing requests; runs only on Confirm, as the confirming person (token bound to clinic and login, single use, 15 min). Patient names never reach the AI: names typed in a question become codes on our server; tools return codes only; codes in the reply become "Name (P-0012)" on our server. New patients are added at the Reception desk only. `ANTHROPIC_CLINIC_MODEL` (default claude-sonnet-5-5), 200 messages a clinic a day.
 - **"Ask us" on clinic websites**: AI chat answering from the published site only (hours, address, doctors, treatments and listed prices, FAQs, branches), patient's language, no diagnosis, emergencies to a call or 108, ad-rule words blocked unless ruled out, opens the normal booking form (lands at reception). On live and sample sites, off in previews; the clinic or Ops can switch it off (`aiChat`). Without the API key it shows the booking form. 20 messages a visitor a day, 400 a clinic. Uses `ANTHROPIC_MODEL` (Haiku).
 - Shared engine in `lib/ai/agent.ts`.
+
+## Pilot basics (20 Dec 2026)
+
+Every item is behind an on/off switch in Ops → Settings → "New features: on or off" (stored in system_state `features`; default on; off takes effect at once, no redeploy, logged). Whole-site rollback: Vercel → Deployments → Instant Rollback; code before this change is on branch `claude/backup-2026-12-20`.
+
+- **Homepage v5** (`home_v5`): "Every enquiry answered, booked and followed up", four-step "How a patient moves" (WhatsApp confirmation sent by reception in one tap; automatic recalls marked Coming soon). Off → previous hero. Homepage revalidates every 5 min and on any switch change.
+- **Prescriptions** (`prescriptions`): structured lines (medicine, dose, when, days, note) saved in visit notes (`notes.rx`), signed and locked with the visit; doctor's own templates and the clinic's past medicine names (system_state per clinic); allergy check against the patient's alert; doctor's name, qualifications and registration number; print page `/studio/rx/[visitId]` and WhatsApp text after signing. Doctors and owner only. Radana never suggests medicines or doses.
+- **Patient import** (`patient_import`): owner; CSV from Excel or Google Sheets; column matching; dry-run check; batches of 200; skips existing (same name and phone) and repeats; row-level errors.
+- **Printable bill** (`print_bill`): `/studio/bill/[id]/print`, inside Studio, so the patient's receipt link is untouched.
+- **Error alerts**: unexpected server errors kept (last 50, scrubbed of emails, numbers and tokens), shown in Ops → Settings and the command centre, emailed at most every 30 minutes.
+- **Enquiry funnel** (`funnel`): owner screen `/studio/enquiries`: website requests → booked → appointments → came → billed; sources; follow-up list (unbooked requests, no-shows not rebooked, next visits due and not booked). No treatment-plan ₹ yet.
+
+No SQL for any of it.

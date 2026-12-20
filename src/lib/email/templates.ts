@@ -32,6 +32,11 @@ export const TEMPLATES: Record<string, T> = {
     subject: (d) => `${d.clinic}: onboarding submitted`,
     text: (d) => `${d.clinic} submitted onboarding for review.`,
   },
+  ops_alert: {
+    keys: ["count", "summary"],
+    subject: (d) => `Radana: ${d.count} server error(s) in the last 30 minutes`,
+    text: (d) => `Errors are being recorded on radana.in. Latest:\n\n${d.summary}\n\nSee Ops → Settings → Recent errors. If a new feature is causing it, switch it off there.`,
+  },
   ops_digest: {
     keys: ["date", "summary"],
     subject: (d) => `Radana today, ${d.date}`,

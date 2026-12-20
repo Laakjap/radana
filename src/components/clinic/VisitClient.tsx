@@ -4,6 +4,8 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { call } from "./api";
 import Recorder from "./Recorder";
+import RxPanel from "./RxPanel";
+import type { RxLine } from "@/lib/clinic/types";
 
 type Notes = { complaint: string; findings: string; xray: string; diagnosis: string; doneToday: string; medicines: string; advice: string };
 type Tooth = { tooth: string; note: string };
@@ -19,11 +21,14 @@ const LABELS: [keyof Notes, string, number][] = [
 export default function VisitClient(p: {
   visitId: string; signed: boolean; aiOn: boolean; aiLeft: number; aiLimit: number; transcriptChars: number;
   notes: Notes; teeth: Tooth[]; items: Item[]; plan: string; nextVisit: NV; deskNote: string; prices: Price[]; isOwner?: boolean;
+  rx?: { on: boolean; lines: RxLine[]; alerts: string; templates: { id: string; name: string; lines: RxLine[]; advice: string }[]; medicines: string[]; doctor: { name: string; qualifications: string; regNo: string } | null; defaultName: string; printHref: string | null; whatsappHref: string | null };
 }) {
   const router = useRouter();
   const [notes, setNotes] = useState<Notes>(p.notes);
   const [teeth, setTeeth] = useState<Tooth[]>(p.teeth);
   const [items, setItems] = useState<Item[]>(p.items);
+  const [rx, setRx] = useState<RxLine[]>(p.rx?.lines ?? []);
+  const rxOn = !!p.rx?.on;
   const [plan, setPlan] = useState(p.plan);
   const [nv, setNv] = useState<NV>(p.nextVisit);
   const [deskNote, setDeskNote] = useState(p.deskNote);
@@ -38,7 +43,7 @@ export default function VisitClient(p: {
   const ro = p.signed;
 
   const body = () => ({
-    notes, teeth, plan, deskNote, nextVisit: nv,
+    notes, teeth, plan, deskNote, nextVisit: nv, ...(rxOn ? { rx: rx.filter((l) => l.medicine.trim()) } : {}),
     items: items.map((i) => ({ priceItemId: i.priceItemId, qty: i.qty, tooth: i.tooth })),
   });
   async function save(send = false) {
@@ -94,7 +99,7 @@ export default function VisitClient(p: {
             <h2 className="text-lg font-semibold">Visit notes</h2>
             {ro ? <span className="pill bg-[#E4EEE6] text-[#24563A]">Signed</span> : <span className="text-xs text-muted">Only doctors and the owner can read these.</span>}
           </div>
-          {LABELS.map(([k, label, rows]) => (
+          {LABELS.filter(([k]) => !(rxOn && k === "medicines" && !notes.medicines.trim())).map(([k, label, rows]) => (
             <label key={k} className="grid gap-1 sm:grid-cols-[150px_1fr] sm:gap-3">
               <span className="pt-2 text-sm font-semibold text-body">{label}</span>
               <textarea readOnly={ro} rows={rows} className="field" value={notes[k]} onChange={(e) => set(k, e.target.value)} />
@@ -119,6 +124,11 @@ export default function VisitClient(p: {
             )}
           </div>
         </section>
+        {rxOn && p.rx && (
+          <RxPanel ro={ro} lines={rx} onChange={(l) => { dirty.current = true; setRx(l); }} advice={notes.advice} onAdvice={(a) => set("advice", a)}
+            alerts={p.rx.alerts} templates={p.rx.templates} medicines={p.rx.medicines} doctor={p.rx.doctor} defaultName={p.rx.defaultName}
+            printHref={p.rx.printHref} whatsappHref={p.rx.whatsappHref} />
+        )}
       </div>
 
       <section className="card flex w-full flex-col gap-3 border-2 border-navy p-5 lg:w-[400px] lg:shrink-0">

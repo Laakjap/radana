@@ -1,5 +1,6 @@
 // Privacy and Terms pages: draft label, facts kept in step with
 // docs/PRIVACY-NOTICE-POINTS.md, and links from every place a patient or clinic sees.
+import { setFeature } from "@/lib/features";
 import { describe, it, expect } from "vitest";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -38,10 +39,16 @@ describe("Privacy and Terms pages", () => {
     ]) expect(h, fact).toContain(fact);
   });
 
-  it("radana.in's footer links to both pages", () => {
-    const h = html(createElement(Home));
+  it("radana.in's footer links to both pages, with either homepage version", async () => {
+    const h = html(await Home());
     expect(h).toContain('href="/privacy"');
     expect(h).toContain('href="/terms"');
+    expect(h).toContain("Every enquiry answered");
+    await setFeature("home_v5", false);
+    const old = html(await Home());
+    expect(old).toContain("Run your whole dental clinic on");
+    expect(old).toContain('href="/privacy"');
+    await setFeature("home_v5", true);
   });
 
   it("every clinic site template links to both pages, and the consent tick links to the privacy notice", () => {

@@ -7,6 +7,7 @@ import { requireOps } from "@/lib/auth/ops";
 import { setFlash } from "@/lib/auth/flash";
 import * as admin from "@/lib/admin";
 import * as billing from "@/lib/ops/billing";
+import { setFeature } from "@/lib/features";
 import type { BookingStatus, CarePlan, Plan } from "@/lib/types";
 
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -150,3 +151,11 @@ export const recordSubscriptionPayment = async (f: FormData) =>
 export const grantFreeMonths = async (f: FormData) => billingRun(f, (t) => billing.grantFreeMonths(t, s(f, "months"), s(f, "reason")));
 export const saveBillingTerms = async (f: FormData) =>
   billingRun(f, (t) => billing.setBillingTerms(t, { priceInr: s(f, "price"), setupFeePaid: on(f, "setupFeePaid"), note: s(f, "note"), paidUntil: s(f, "paidUntil") }));
+
+// ---- Feature switches ----
+export async function toggleFeature(f: FormData) {
+  await requireOps();
+  await setFeature(s(f, "key"), s(f, "on") === "1");
+  revalidatePath("/", "layout");
+  redirect("/ops/settings?x=1#features");
+}

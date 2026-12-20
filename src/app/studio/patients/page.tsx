@@ -1,6 +1,7 @@
 import { clinicAbilityPage } from "@/lib/clinic/page";
 import { searchPatients, ageOf, genderShort } from "@/lib/clinic/patients";
 import Shell from "@/components/clinic/Shell";
+import { featureOn } from "@/lib/features";
 import PatientForm from "@/components/clinic/PatientForm";
 import StudioMessage from "@/components/studio/Message";
 
@@ -12,12 +13,16 @@ export default async function Patients({ searchParams }: { searchParams: { q?: s
   if (!ctx) return <StudioMessage title="Not available">{error}</StudioMessage>;
   const q = (searchParams.q ?? "").slice(0, 60);
   const list = await searchPatients(ctx, q);
+  const canImport = ctx.membership.role === "owner" && (await featureOn("patient_import"));
   return (
     <Shell ctx={ctx} active="patients" canSwitch={canSwitch}>
       <div className="flex flex-col gap-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="font-serif text-3xl">Patients</h1>
-          <a className="btn-primary" href="/studio/patients?add=1">+ Add patient</a>
+          <div className="flex flex-wrap gap-2">
+            {canImport && <a className="btn-ghost" href="/studio/patients/import">Import from Excel</a>}
+            <a className="btn-primary" href="/studio/patients?add=1">+ Add patient</a>
+          </div>
         </div>
         {searchParams.add && <section className="card max-w-xl p-5"><h2 className="mb-3 text-lg font-semibold">New patient</h2><PatientForm /></section>}
         <form className="flex max-w-xl gap-2" action="/studio/patients">

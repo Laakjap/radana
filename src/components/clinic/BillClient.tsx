@@ -87,7 +87,7 @@ export function NewBill({ patient, visitId, prices, initial, canEditPrices = fal
   );
 }
 
-export function TakePayment({ id, duePaise, phone, isOwner, canCancel }: { id: string; duePaise: number; phone: string; isOwner: boolean; canCancel: boolean }) {
+export function TakePayment({ id, duePaise, phone, isOwner, canCancel, printOn = false }: { id: string; duePaise: number; phone: string; isOwner: boolean; canCancel: boolean; printOn?: boolean }) {
   const router = useRouter();
   const [amount, setAmount] = useState(duePaise ? String(duePaise / 100) : "");
   const [method, setMethod] = useState("upi");
@@ -135,6 +135,7 @@ export function TakePayment({ id, duePaise, phone, isOwner, canCancel }: { id: s
         <p className="text-sm text-body">{phone ? "Opens WhatsApp with the receipt link and the next visit, ready to send from the clinic's number." : "This patient has no mobile number. Copy the link to share it."}</p>
         <div className="flex flex-wrap gap-2">
           <button className="btn-primary" disabled={busy} onClick={receipt}>{phone ? "Send receipt on WhatsApp" : "Get receipt link"}</button>
+          {printOn && <a className="btn-ghost" href={`/studio/bill/${id}/print`} target="_blank" rel="noopener">Print bill</a>}
           {link && <a className="btn-ghost" href={link.url} target="_blank" rel="noopener">Open receipt</a>}
           {link && <button className="btn-ghost" onClick={() => navigator.clipboard?.writeText(link.url)}>Copy link</button>}
         </div>

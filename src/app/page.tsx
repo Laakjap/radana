@@ -5,6 +5,10 @@ import DemoTour from "@/components/marketing/DemoTour";
 import ToothChat from "@/components/marketing/ToothChat";
 import ProductShot from "@/components/marketing/ProductShot";
 import { Logo } from "@/components/marketing/Brand";
+import { featureOn } from "@/lib/features";
+
+// Re-read the homepage switch every 5 minutes; Ops toggles also refresh it at once.
+export const revalidate = 300;
 
 // Homepage v3 (14 Dec 2026): leads with the clinic system, not the website. Prices come from src/lib/plans.ts.
 // Every claim here must be true today; anything not built yet says "Coming soon".
@@ -74,8 +78,18 @@ function Soon() {
   return <span className="ml-1.5 whitespace-nowrap rounded-full bg-gold-tint px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-gold-text">Coming soon</span>;
 }
 
-export default function Home() {
+// Homepage v5 (switch "home_v5" in Ops → Settings): sells the outcome, not the modules.
+// Every claim is true today; automatic WhatsApp and recalls stay "Coming soon".
+const STEPS: [string, string, string, boolean][] = [
+  ["1", "Enquiry comes in", "Website booking, the \u201cAsk us\u201d chat, a walk-in or a phone call. All land on one reception desk.", false],
+  ["2", "Booked on a chair", "Reception books in seconds and sends the WhatsApp confirmation in one tap.", false],
+  ["3", "Treated and billed", "Doctor notes and prescription, then the bill and a WhatsApp receipt.", false],
+  ["4", "Brought back", "The doctor sets the next visit, so reception knows who to book. Automatic recalls are next.", true],
+];
+
+export default async function Home() {
   const demo = demoHref();
+  const v5 = await featureOn("home_v5");
   return (
     <main className="bg-clinic text-ink">
       {/* Header */}
@@ -98,11 +112,23 @@ export default function Home() {
       <div className="relative overflow-hidden bg-[#0B2049] bg-[radial-gradient(ellipse_at_78%_40%,rgba(31,95,204,0.55),transparent_55%),radial-gradient(ellipse_at_10%_100%,rgba(18,194,176,0.22),transparent_50%)]">
       <section className="mx-auto grid max-w-[1240px] items-center gap-12 px-6 pb-24 pt-16 sm:px-8 lg:grid-cols-[1fr_1.1fr]">
         <div className="flex min-w-0 flex-col gap-6">
-          <span className="self-start rounded-full border border-teal-light/40 bg-teal-light/10 px-3.5 py-1.5 text-[13px] font-semibold text-teal-light">Dental clinic software, made in India</span>
-          <h1 className="font-serif text-[44px] leading-[1.04] text-white sm:text-[64px]">Run your whole dental clinic on <span className="bg-gradient-to-r from-teal-light to-[#7DB2FF] bg-clip-text text-transparent">one system.</span></h1>
-          <p className="max-w-[540px] text-lg leading-relaxed text-[#C5D3E6]">
-            Your website and bookings, a chair calendar for reception, visit notes for doctors, and bills and dues for the owner. One login each, one price per clinic.
-          </p>
+          {v5 ? (
+            <>
+              <span className="self-start rounded-full border border-teal-light/40 bg-teal-light/10 px-3.5 py-1.5 text-[13px] font-semibold text-teal-light">For dental clinics with 1–5 chairs</span>
+              <h1 className="font-serif text-[44px] leading-[1.04] text-white sm:text-[60px]">Every enquiry answered, booked and <span className="bg-gradient-to-r from-teal-light to-[#7DB2FF] bg-clip-text text-transparent">followed up.</span></h1>
+              <p className="max-w-[540px] text-lg leading-relaxed text-[#C5D3E6]">
+                Your clinic website, front desk, doctor notes and bills in one place, so no patient slips through between the phone, WhatsApp and the appointment book.
+              </p>
+            </>
+          ) : (
+            <>
+              <span className="self-start rounded-full border border-teal-light/40 bg-teal-light/10 px-3.5 py-1.5 text-[13px] font-semibold text-teal-light">Dental clinic software, made in India</span>
+              <h1 className="font-serif text-[44px] leading-[1.04] text-white sm:text-[64px]">Run your whole dental clinic on <span className="bg-gradient-to-r from-teal-light to-[#7DB2FF] bg-clip-text text-transparent">one system.</span></h1>
+              <p className="max-w-[540px] text-lg leading-relaxed text-[#C5D3E6]">
+                Your website and bookings, a chair calendar for reception, visit notes for doctors, and bills and dues for the owner. One login each, one price per clinic.
+              </p>
+            </>
+          )}
           <div className="flex flex-wrap gap-3">
             <a href={demo} className="rounded-full bg-white px-6 py-4 font-semibold text-ink no-underline hover:bg-navy-tint">Book a 15-minute demo</a>
             <Link href="/demo" className="rounded-full border border-white/40 px-6 py-4 font-semibold text-white no-underline hover:border-white">Try the live demo →</Link>
@@ -121,6 +147,24 @@ export default function Home() {
           {["Solo dentists", "2 to 5 chair clinics", "New clinics", "Implant and specialty centres"].map((x) => <span key={x}>{x}</span>)}
         </div>
       </section>
+
+      {v5 && (
+        <section id="how" className="mx-auto flex max-w-[1240px] flex-col gap-8 px-6 pt-24 sm:px-8">
+          <div className="flex max-w-[760px] flex-col gap-3">
+            <Eyebrow>How it works</Eyebrow>
+            <h2 className="font-serif text-4xl leading-tight sm:text-[46px]">How a patient moves through Radana.</h2>
+          </div>
+          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {STEPS.map(([n, t, d, soon]) => (
+              <li key={n} className="flex flex-col gap-2 rounded-2xl border border-line bg-white p-6">
+                <span className={`font-bold ${soon ? "text-teal" : "text-navy"}`}>{n}</span>
+                <strong className="text-lg text-ink">{t}</strong>
+                <span className="text-[15px] leading-relaxed text-body">{d}{soon && <Soon />}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
 
       {/* Four jobs */}
       <section id="product" className="mx-auto flex max-w-[1240px] scroll-mt-20 flex-col gap-10 px-6 py-24 sm:px-8">

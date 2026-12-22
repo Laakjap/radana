@@ -9,7 +9,7 @@ export interface Heard {
   name: string; problem: string; problemSaid: string;
   date: string; time: string; part: "" | "morning" | "afternoon" | "evening" | "any";
   answer: "" | "yes" | "no";
-  asksMedical: boolean; offTopic: boolean;
+  asksMedical: boolean; offTopic: boolean; urgent: boolean;
 }
 const model = anthropicModel("ANTHROPIC_MODEL", "claude-haiku-5-5", "Dantya isn't switched on yet: the AI key is missing.");
 const weekday = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("en-IN", { weekday: "long", timeZone: "UTC" });
@@ -22,7 +22,7 @@ function system(now: Date) {
 Now in India: ${istParts(now.toISOString()).time}. Days: ${days}.
 
 Reply with one JSON object only:
-{"name":"","problem":"","problem_said":"","date":"","time":"","part":"","answer":"","asks_medical":false,"off_topic":false}
+{"name":"","problem":"","problem_said":"","date":"","time":"","part":"","answer":"","asks_medical":false,"off_topic":false,"urgent":false}
 
 - name: the patient's name if said now, in English letters. Not a doctor's name.
 - problem: the dental problem or treatment wanted, in the caller's own terms, in English, at most 6 words. Never a diagnosis or cause they didn't say.
@@ -32,6 +32,7 @@ Reply with one JSON object only:
 - part: morning, afternoon or evening if they said only that; "any" if any time or the earliest will do.
 - answer: "yes" or "no" if they answered the receptionist's question that way.
 - asks_medical: true if they ask what is wrong, what medicine to take or how to treat it.
+- urgent: true if they have, now: swelling of the face, jaw, gums or neck; bleeding that is heavy or won't stop; trouble breathing or swallowing; an injury to the face, jaw or teeth; or high fever with tooth pain. Ordinary tooth pain is not urgent.
 - off_topic: true if it has nothing to do with booking a visit.
 - Leave anything not said now empty. Don't copy it from what is already known.`;
 }
@@ -52,6 +53,6 @@ export async function understand(text: string, ctx: { asked: string; draft: Draf
     date: DATE_RE.test(s(j.date, 10)) ? s(j.date, 10) : "", time: TIME_RE.test(s(j.time, 5)) ? s(j.time, 5) : "",
     part: oneOf(j.part, ["", "morning", "afternoon", "evening", "any"] as const),
     answer: oneOf(j.answer, ["", "yes", "no"] as const),
-    asksMedical: j.asks_medical === true, offTopic: j.off_topic === true,
+    asksMedical: j.asks_medical === true, offTopic: j.off_topic === true, urgent: j.urgent === true,
   };
 }

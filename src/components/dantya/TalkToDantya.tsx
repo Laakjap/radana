@@ -61,7 +61,7 @@ export default function TalkToDantya() {
     if (t.step === "booked") setMode("waiting"); else listen(t);
   }
 
-  const booked = turn?.step === "booked";
+  const booked = turn?.step === "booked", urgent = turn?.step === "urgent";
   const d = turn?.details;
   const rows: [string, string | undefined][] = [["Name", d?.name], ["Phone", d?.phone], ["Problem", d?.problem], ["Time", d?.when]];
   const hint = mode === "listening" ? "Listening. Go ahead" : mode === "speaking" ? "Speaking. Tap to interrupt" : mode === "thinking" ? "One moment…" : booked ? "" : canListen ? "Tap to talk" : "Type your reply below";
@@ -108,7 +108,8 @@ export default function TalkToDantya() {
         <div className="card flex flex-col gap-1 p-5 text-sm">
           <h2 className="font-serif text-xl">Your booking</h2>
           <dl>{rows.map(([k, v]) => <div key={k} className="flex justify-between gap-4 border-t border-line-soft py-2.5"><dt className="text-muted">{k}</dt><dd className={`text-right ${v ? "font-semibold" : "text-muted"}`}>{v || "–"}</dd></div>)}</dl>
-          <p className={`mt-1 rounded-xl p-3 font-semibold ${booked ? "bg-teal-tint text-teal-deep" : "bg-paper-soft text-body"}`}>{booked ? "Booked" : "Not booked until you say yes"}</p>
+          <p className={`mt-1 rounded-xl p-3 font-semibold ${booked ? "bg-teal-tint text-teal-deep" : urgent ? "bg-danger-tint text-danger-text" : "bg-paper-soft text-body"}`}>{booked ? "Booked" : urgent ? "Urgent. Reception has been alerted" : "Not booked until you say yes"}</p>
+          {urgent && <a className="btn-primary mt-2 no-underline" href="/demo/enter?role=reception">See it at reception</a>}
           {booked && <a className="btn-primary mt-2 no-underline" href={`/demo/enter?role=reception&date=${turn.bookedDate}`}>See it at reception</a>}
           {turn && <button className="btn-ghost mt-2" onClick={() => send("", null)}>Start again</button>}
         </div>

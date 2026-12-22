@@ -32,6 +32,10 @@ const en = {
   booked: (name: string, day: string, time: string) => `Done, ${name}. You're booked for ${day}, at ${time}. See you then.`,
   medical: "I can't advise on that or on medicine. The dentist will check it at your visit.",
   offTopic: "I can only help with booking a visit.",
+  urgent: "This sounds urgent, so I won't book a normal visit. Please call the clinic now. If breathing is hard or bleeding is heavy, call 108. I have alerted reception.",
+  urgentName: "What is your name?",
+  urgentPhone: "What is your mobile number, so they can call you back?",
+  urgentDone: "Thank you, reception has your details. Please don't wait for them. Call the clinic now, or 108 if it is severe.",
   again: "Sorry, I didn't catch that.",
 };
 export type Lines = typeof en;

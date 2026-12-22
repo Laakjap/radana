@@ -20,10 +20,11 @@ import { DAYS_AHEAD, LANGS, TURNS_PER_DAY, TURNS_PER_VISITOR, BOOKINGS_PER_VISIT
 import { LINES } from "./lines";
 import { takePhone } from "./phone-words";
 import { understand, type Heard } from "./understand";
+import { emergencyIn, flagUrgent } from "./urgent";
 
 export interface Draft { name: string; phone: string; problem: string; problemSaid: string; date: string; time: string }
-type Step = "collect" | "confirm" | "booked";
-interface State { id: string; iat: number; step: Step; draft: Draft; offered: { date: string; time: string }[]; asked: string }
+type Step = "collect" | "confirm" | "booked" | "urgent";
+interface State { id: string; iat: number; step: Step; draft: Draft; offered: { date: string; time: string }[]; asked: string; sign?: string }
 export interface Turn {
   say: string; step: Step; state: string;
   /** For the "Your booking" card. */
@@ -100,14 +101,19 @@ export async function takeTurn(input: { state?: unknown; text?: unknown; lang?: 
 
   const ctx = await demoDesk(now);
   const d = st.draft;
+  // Before anything else, and without waiting for the AI: reception must know even if the AI is down.
+  const sign = st.step === "urgent" ? "" : emergencyIn(said);
+  if (sign) return urgent(ctx, st, sign, takePhone(said).phone, lang, now);
   if (st.step === "confirm" && isClearYes(said)) return finish(ctx, st, lang, ip, now);
 
   const { text, phone, partial } = takePhone(said);
+  if (st.step === "urgent" && phone) return urgent(ctx, st, st.sign!, phone, lang, now);
   const h = await understand(text, { asked: st.asked, draft: d, offered: st.offered.map((o) => `${o.date} ${o.time}`) }, now);
 
   // Take in what was said. Anything new cancels an earlier "shall I book it?".
   if (h.name) d.name = h.name;
   if (phone) d.phone = phone;
+  if (st.step === "urgent" || h.urgent) return urgent(ctx, st, st.sign || h.problem || "Urgent problem", phone, lang, now);
   if (h.problem) { d.problem = h.problem; d.problemSaid = h.problemSaid; }
   if (h.answer === "yes" && st.offered.length === 1 && !h.date && !h.time && !h.part) Object.assign(h, st.offered[0]);
   const changed = !!(h.name || phone || h.problem || h.date || h.time || h.part);
@@ -125,6 +131,19 @@ export async function takeTurn(input: { state?: unknown; text?: unknown; lang?: 
   const heardNothing = !changed && !partial && !lead.length && !h.answer;
   if (heardNothing) lead.push(L.again);
   return pack(st, [...lead, await nextLine(ctx, st, partial, lang, now)].filter(Boolean).join(" "), lang, now);
+}
+
+/** An emergency: alert reception, send the caller to a phone, and book nothing. */
+async function urgent(ctx: ClinicContext, st: State, sign: string, phone: string | null, lang: Lang, now: Date): Promise<Turn> {
+  const L = LINES[lang], d = st.draft, first = st.step !== "urgent";
+  if (phone) d.phone = phone;
+  d.date = d.time = "";
+  st.offered = [];
+  st.step = "urgent";
+  st.sign = sign;
+  await flagUrgent(ctx.tenant.id, { id: st.id, sign, name: d.name, phoneEnds: d.phone.slice(-4) }, ACTOR, now);
+  const next = !d.phone ? L.urgentPhone : !d.name ? L.urgentName : first ? "" : L.urgentDone;
+  return pack(st, [first && L.urgent, next].filter(Boolean).join(" "), lang, now);
 }
 
 /** Works out the time asked for. Sets it only when it is really free; otherwise offers free ones. */

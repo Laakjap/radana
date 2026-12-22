@@ -9,6 +9,7 @@ import { setAgentModel } from "@/lib/ai/agent";
 import { setFeature } from "@/lib/features";
 import { startTalk, takeTurn, isClearYes, type Turn } from "@/lib/dantya/turn";
 import { takePhone } from "@/lib/dantya/phone-words";
+import { emergencyIn, openUrgent, closeUrgent } from "@/lib/dantya/urgent";
 
 freshStore();
 afterEach(() => setAgentModel(null));
@@ -147,5 +148,43 @@ describe("AI receptionist", () => {
     expect(takePhone("+91 98450-12345").phone).toBe("+919845012345");
     expect(takePhone("98450 123")).toMatchObject({ phone: null, partial: true });
     expect(takePhone("one tooth hurts, tomorrow at 4:30")).toMatchObject({ phone: null, partial: false, text: "one tooth hurts, tomorrow at 4:30" });
+  });
+});
+
+describe("AI receptionist emergencies", () => {
+  it("alerts reception at once, books nothing, and works even when the AI is down", async () => {
+    setAgentModel(async () => { throw new Error("AI down"); });
+    const t = await talk(["my face is swollen since morning"]);
+    expect(t.step).toBe("urgent");
+    expect(t.say).toContain("108");
+    const { ctx } = await calendar();
+    expect(await openUrgent(ctx, NOW)).toMatchObject([{ sign: "Swelling", name: "", phoneEnds: "" }]);
+    // Name and number are added to the same alert.
+    script(FORM);
+    let u = await takeTurn({ state: t.state, text: "90000 05678", lang: "en" }, "1.1.1.1", NOW);
+    u = await takeTurn({ state: u.state, text: "Riya", lang: "en" }, "1.1.1.1", NOW);
+    expect(u.say).toContain("reception has your details");
+    // A yes or a time afterwards still books nothing.
+    u = await takeTurn({ state: u.state, text: "yes", lang: "en" }, "1.1.1.1", NOW);
+    u = await takeTurn({ state: u.state, text: "tomorrow at 4:30", lang: "en" }, "1.1.1.1", NOW);
+    expect(u.step).toBe("urgent");
+    expect((await calendar()).appts).toHaveLength(0);
+    const list = await openUrgent(ctx, NOW);
+    expect(list).toMatchObject([{ name: "Riya Sample", phoneEnds: "5678" }]);
+    await closeUrgent(ctx, list[0].id, NOW);
+    expect(await openUrgent(ctx, NOW)).toHaveLength(0);
+  });
+
+  it("catches an emergency in the middle of confirming, and one only the AI spots", async () => {
+    script({ ...FORM, "jaw feels huge": { urgent: true, problem: "jaw looks huge" } });
+    const t = await talk(UP_TO_CONFIRM);
+    expect((await takeTurn({ state: t.state, text: "yes but it is bleeding a lot", lang: "en" }, "1.1.1.1", NOW)).step).toBe("urgent");
+    expect((await talk(["my jaw feels huge"])).step).toBe("urgent");
+    expect((await calendar()).appts).toHaveLength(0);
+  });
+
+  it("knows the signs, and leaves ordinary problems alone", () => {
+    for (const s of ["I can't breathe properly", "it's hard to swallow", "the bleeding won't stop", "there is a lot of blood", "swelling on my cheek", "my son fell down and broke a tooth", "I had an accident", "high fever and tooth pain"]) expect(emergencyIn(s), s).not.toBe("");
+    for (const s of ["tooth pain", "gums bleed when I brush", "there is no swelling", "I want a cleaning", "I don't have any swelling", "a cap fell"]) expect(emergencyIn(s), s).toBe("");
   });
 });

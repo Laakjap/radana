@@ -43,7 +43,16 @@ export const spacedPhone = (p: string) => p.replace(/^\+91(\d{5})(\d{5})$/, "$1 
 // Booking needs one of these, short and with nothing else in it.
 const YES = /^(?:(?:yes|yeah|yep|yup|ya|sure|ok|okay|correct|right|confirm|confirmed|absolutely|perfect|please|do|book|it|that|is|that's|thats|go|ahead|fine|good|all|thank|thanks|you)\b[\s,.!']*)+$/i;
 const YES_CORE = /\b(yes|yeah|yep|yup|ya|sure|ok|okay|correct|confirm|confirmed|absolutely|perfect|go ahead|book it|do it)\b/i;
-export const isClearYes = (t: string) => { const s = t.trim(); return YES.test(s) && YES_CORE.test(s); };
+// The same in Hindi, in either script. "नहीं", a time or any other word means it isn't a plain yes.
+const set = (w: string) => new Set(w.normalize("NFC").split(" "));
+const HAAN = set("हाँ हां हा जी बिल्कुल बिलकुल ठीक है सही कर दीजिए दीजिये दो दें करें करो बुक कीजिए कीजिये धन्यवाद शुक्रिया ओके यस प्लीज प्लीज़ कृपया haan han ha ji bilkul theek thik hai sahi kar do dijiye karo karen book please ok yes shukriya");
+const HAAN_CORE = set("हाँ हां हा बिल्कुल बिलकुल ठीक सही ओके यस haan han bilkul theek thik sahi ok yes बुक");
+export const isClearYes = (t: string) => {
+  const s = t.trim();
+  if (YES.test(s) && YES_CORE.test(s)) return true;
+  const w = s.normalize("NFC").toLowerCase().split(/[\s,.!।]+/).filter(Boolean);
+  return w.length > 0 && w.every((x) => HAAN.has(x)) && w.some((x) => HAAN_CORE.has(x));
+};
 
 async function slotsOn(ctx: ClinicContext, date: string, now: Date) {
   return (await freeSlots(ctx, date, { minutes: VISIT_MINUTES, sessions: sessionsOn(date), now })).free;
@@ -93,7 +102,7 @@ export async function takeTurn(input: { state?: unknown; text?: unknown; lang?: 
   if (!(await featureOn("dantya_demo"))) throw new HttpError(404, "Not found.");
   const st = readPayload<State>(PURPOSE, String(input.state ?? ""));
   if (now.getTime() - st.iat > TTL_MS) throw new HttpError(410, "This conversation has timed out. Please start again.");
-  const said = String(input.text ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 400);
+  const said = String(input.text ?? "").replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim().slice(0, 400).normalize("NFC");
   if (!said) throw new HttpError(422, "I didn't hear anything. Please try again.");
   await limits(ip, now);
   const lang = langOf(input.lang), L = LINES[lang];

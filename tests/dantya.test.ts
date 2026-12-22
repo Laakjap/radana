@@ -188,3 +188,24 @@ describe("AI receptionist emergencies", () => {
     for (const s of ["tooth pain", "gums bleed when I brush", "there is no swelling", "I want a cleaning", "I don't have any swelling", "a cap fell"]) expect(emergencyIn(s), s).toBe("");
   });
 });
+
+describe("AI receptionist in Hindi", () => {
+  it("books a visit in Hindi, with the reason in English for reception", async () => {
+    script({ "रिया": { name: "Riya Sample" }, "दर्द": { problem: "tooth pain", problem_said: "दाँत में दर्द" }, "कल": { date: WED, time: "16:30" } });
+    let t = await startTalk("hi", "1.1.1.1", NOW);
+    expect(t.say).toContain("एआई");
+    for (const text of ["मेरा नाम रिया है", "नौ शून्य शून्य शून्य शून्य शून्य एक दो तीन चार", "दाँत में दर्द है", "कल साढ़े चार बजे"]) t = await takeTurn({ state: t.state, text, lang: "hi" }, "1.1.1.1", NOW);
+    for (const x of ["Riya Sample", "90000 01234", "दाँत में दर्द", "कल, बुधवार, 23 दिसंबर", "शाम 4:30 बजे"]) expect(t.say).toContain(x);
+    t = await takeTurn({ state: t.state, text: "हाँ, बुक कर दीजिए", lang: "hi" }, "1.1.1.1", NOW);
+    expect(t.step).toBe("booked");
+    expect((await calendar()).appts).toMatchObject([{ time: "16:30", reason: "tooth pain · phone ends 1234", source: "ai_call" }]);
+  });
+  it("knows a Hindi yes, a Hindi number and a Hindi emergency", () => {
+    for (const y of ["हाँ", "जी हां", "ठीक है", "हाँ जी, कर दीजिए", "haan kar do"]) expect(isClearYes(y), y).toBe(true);
+    for (const n of ["नहीं", "हाँ लेकिन पाँच बजे", "ठीक नहीं है", "मत करो", "जी"]) expect(isClearYes(n), n).toBe(false);
+    expect(takePhone("मेरा नंबर ९८४५० १२३४५ है").phone).toBe("+919845012345");
+    expect(takePhone("nau aath char paanch shunya ek do teen char paanch").phone).toBe("+919845012345");
+    for (const s of ["चेहरे पर सूजन है", "खून बंद नहीं हो रहा", "साँस लेने में दिक्कत है", "मुँह पर चोट लगी है", "सूजन नहीं जा रही", "chehre par soojan hai", "तेज़ बुखार है"]) expect(emergencyIn(s), s).not.toBe("");
+    for (const s of ["दाँत में दर्द है", "सूजन नहीं है", "सफ़ाई करवानी है", "ब्रश करने पर थोड़ा खून आता है"]) expect(emergencyIn(s), s).toBe("");
+  });
+});

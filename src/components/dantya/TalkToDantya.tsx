@@ -2,11 +2,13 @@
 // The "Talk to Dantya" demo: tap once, then talk. Dantya speaks, listens, and the card fills in.
 import { useEffect, useRef, useState } from "react";
 import { call } from "@/components/clinic/api";
-import { DANTYA, type Lang } from "@/lib/dantya/config";
+import { DANTYA, LANGS, type Lang } from "@/lib/dantya/config";
 import type { Turn } from "@/lib/dantya/turn";
 import { voice, type VoiceError } from "@/lib/voice";
 
-const VOICE_LANG: Record<Lang, string> = { en: "en-IN" };
+const VOICE_LANG: Record<Lang, string> = { en: "en-IN", hi: "hi-IN" };
+const LABEL: Record<Lang, string> = { en: "English", hi: "हिन्दी" };
+const TRY: Record<Lang, string> = { en: "I have tooth pain. Can I come tomorrow evening?", hi: "मेरे दाँत में दर्द है। क्या मैं कल शाम आ सकती हूँ?" };
 type Mode = "idle" | "thinking" | "speaking" | "listening" | "waiting";
 const ERR: Record<VoiceError, string> = {
   blocked: "The browser didn't allow the microphone. Allow it in the address bar, then tap the mic. You can also type.",
@@ -16,7 +18,7 @@ const ERR: Record<VoiceError, string> = {
 };
 
 export default function TalkToDantya() {
-  const [lang] = useState<Lang>("en");
+  const [lang, setLang] = useState<Lang>("en");
   const [mode, setMode] = useState<Mode>("idle");
   const [log, setLog] = useState<{ who: "d" | "you"; text: string }[]>([]);
   const [turn, setTurn] = useState<Turn | null>(null);
@@ -33,32 +35,32 @@ export default function TalkToDantya() {
 
   function quiet() { run.current++; stopListening.current?.(); stopListening.current = null; voice.stopSpeaking(); setPartial(""); return run.current; }
 
-  function listen(t: Turn) {
+  function listen(t: Turn, l: Lang = lang) {
     const me = quiet();
     if (!voice.canListen()) return setMode("waiting");
     setErr(""); setMode("listening");
-    stopListening.current = voice.listen(VOICE_LANG[lang], {
+    stopListening.current = voice.listen(VOICE_LANG[l], {
       onPartial: (x) => me === run.current && setPartial(x),
-      onFinal: (x) => { if (me === run.current) void send(x, t); },
+      onFinal: (x) => { if (me === run.current) void send(x, t, l); },
       onError: (e) => { if (me === run.current) { setPartial(""); setErr(ERR[e]); setMode("waiting"); } },
     });
   }
 
-  async function send(text: string, from: Turn | null) {
+  async function send(text: string, from: Turn | null, l: Lang = lang) {
     const me = quiet();
     setErr(""); setMode("thinking");
-    if (from) setLog((l) => [...l, { who: "you", text }]);
+    if (from) setLog((x) => [...x, { who: "you", text }]);
     else { setLog([]); setTurn(null); }
-    const r = await call("/api/demo/dantya", "POST", from ? { state: from.state, text, lang } : { lang });
+    const r = await call("/api/demo/dantya", "POST", from ? { state: from.state, text, lang: l } : { lang: l });
     if (me !== run.current) return;
     if (!r.ok) { setErr(r.error); setMode(from ? "waiting" : "idle"); return; }
     const t = r.data as unknown as Turn;
     setTurn(t);
-    setLog((l) => [...l, { who: "d", text: t.say }]);
+    setLog((x) => [...x, { who: "d", text: t.say }]);
     setMode("speaking");
-    await voice.speak(t.say, VOICE_LANG[lang]);
+    await voice.speak(t.say, VOICE_LANG[l]);
     if (me !== run.current) return;
-    if (t.step === "booked") setMode("waiting"); else listen(t);
+    if (t.step === "booked") setMode("waiting"); else listen(t, l);
   }
 
   const booked = turn?.step === "booked", urgent = turn?.step === "urgent";
@@ -68,16 +70,21 @@ export default function TalkToDantya() {
 
   return (
     <section className="mx-auto flex max-w-[1000px] flex-col gap-5 px-5 py-8 sm:px-6">
-      <div>
-        <h1 className="font-serif text-3xl sm:text-4xl">Talk to {DANTYA.name}</h1>
-        <p className="text-body">AI receptionist · {DANTYA.clinic} (demo clinic)</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-serif text-3xl sm:text-4xl">Talk to {DANTYA.name}</h1>
+          <p className="text-body">AI receptionist · {DANTYA.clinic} (demo clinic)</p>
+        </div>
+        <div className="flex gap-2" role="group" aria-label="Language">
+          {LANGS.map((l) => <button key={l} lang={l} aria-pressed={l === lang} className={l === lang ? "btn-primary" : "btn-ghost"} onClick={() => { if (l === lang) return; setLang(l); if (turn || mode === "thinking") void send("", null, l); }}>{LABEL[l]}</button>)}
+        </div>
       </div>
       <p className="rounded-xl bg-gold-tint p-3 text-sm text-gold-text"><strong>This demo is shared.</strong> Use a made-up name and number, and no real health details. Your browser turns your speech into text; Chrome uses Google for this. Radana doesn&apos;t record audio.</p>
 
       <div className="grid items-start gap-5 md:grid-cols-[1.6fr_1fr]">
         <div className="card flex flex-col gap-4 p-5">
           <div className="flex max-h-[46vh] min-h-[220px] flex-col gap-2.5 overflow-y-auto text-[15px]" role="log" aria-label="Conversation" tabIndex={0}>
-            {!log.length && <p className="m-auto max-w-[300px] text-center text-muted">Try: &ldquo;I have tooth pain. Can I come tomorrow evening?&rdquo;</p>}
+            {!log.length && <p className="m-auto max-w-[300px] text-center text-muted">Try: <span lang={lang}>&ldquo;{TRY[lang]}&rdquo;</span></p>}
             {log.map((m, i) => (
               <p key={i} className={`max-w-[88%] rounded-2xl px-3.5 py-2.5 ${m.who === "d" ? "self-start bg-paper text-ink" : "self-end bg-navy text-white"}`}><span className="sr-only">{m.who === "d" ? `${DANTYA.name}: ` : "You: "}</span>{m.text}</p>
             ))}

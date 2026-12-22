@@ -1,9 +1,9 @@
 // The AI receptionist's name and settings, in one place so the name is easy to change.
 import type { Sessions } from "../clinic/slots";
 
-export const DANTYA = { name: "Dantya", clinic: "Smile Care" };
-export type Lang = "en";
-export const LANGS: Lang[] = ["en"];
+export const DANTYA = { name: "Dantya", clinic: "Smile Care", hindi: { name: "दंत्या", clinic: "स्माइल केयर" } };
+export type Lang = "en" | "hi";
+export const LANGS: Lang[] = ["en", "hi"];
 
 // The demo clinic's hours. Real clinics store hours as free text today, so this stays demo-only.
 export const VISIT_MINUTES = 30;

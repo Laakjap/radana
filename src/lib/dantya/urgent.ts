@@ -13,6 +13,16 @@ const SIGNS: [string, RegExp][] = [
   ["Injury", /\b(accident|injur\w*|knocked out|fell (?:down|off)|fallen (?:down|off)|hit (?:my|his|her|the) (?:face|jaw|mouth|teeth|tooth)|broken jaw|jaw (?:is )?broken|unconscious|fainted)\b/i],
   ["High fever", /\bhigh fever\b/i],
 ];
+// Hindi, in either script. (\b doesn't work next to Hindi letters, so these have none.)
+const SIGNS_HI: [string, RegExp][] = ([
+  ["Trouble breathing or swallowing", "(सांस|साँस|saans|sans ).{0,20}(नहीं|नही|तकलीफ|दिक्कत|मुश्किल|परेशानी|फूल|nahi|taklee?f|dikkat|mushkil|pareshani)|(निगल|nigal).{0,15}(नहीं|नही|दिक्कत|मुश्किल|तकलीफ|nahi|dikkat|mushkil)|दम घुट|dum ghut"],
+  ["Bleeding", "(खून|ख़ून|ब्लीडिंग|khoon|khun|bleeding).{0,25}(बंद नह|रुक नह|नहीं रुक|नही रुक|बहुत|ज़्यादा|ज्यादा|लगातार|band nah|ruk nah|nahin? ruk|bahut|zyada|jyada|lagatar)|(बहुत|ज़्यादा|ज्यादा|लगातार|bahut|zyada|jyada|lagatar) (सारा )?(खून|ख़ून|ब्लीडिंग|khoon|khun|bleeding)"],
+  ["Swelling", "सूज|सुजन|soojan|sujan|suj ga|sooj ga"],
+  ["Injury", "चोट|एक्सीडेंट|ऐक्सिडेंट|दुर्घटना|बेहोश|जबड़ा.{0,10}टूट|(सीढ़|बाइक|साइकिल).{0,20}गिर|chot lag|behosh|jabda.{0,10}toot"],
+  ["High fever", "(तेज़|तेज|बहुत) बुखार|tez bukh?ar"],
+] as [string, string][]).map(([l, r]) => [l, new RegExp(r.normalize("NFC"), "i")]);
+// "सूजन नहीं है" is a no; "सूजन नहीं जा रही" (won't go down) is not.
+const NEGATED_HI = /^\S*\s+(नहीं|नही|nahin?)(\s+(है|हैं|हुई|लगी|hai|hain|hui|lagi))?\s*($|[,.।]|और|लेकिन|बस|aur|lekin|bas)/i;
 const NEGATED = /\b(no|not|without|isn'?t|don'?t have|doesn'?t have|never|any)\s+(?:\w+\s){0,2}$/i;
 
 /** What kind of emergency the words describe, or "". Prefers a false alarm to a miss. */
@@ -20,6 +30,11 @@ export function emergencyIn(text: string): string {
   for (const [label, re] of SIGNS) {
     const m = re.exec(text);
     if (m && !NEGATED.test(text.slice(0, m.index))) return label;
+  }
+  const hi = text.normalize("NFC");
+  for (const [label, re] of SIGNS_HI) {
+    const m = re.exec(hi);
+    if (m && !NEGATED_HI.test(hi.slice(m.index + m[0].length))) return label;
   }
   return "";
 }

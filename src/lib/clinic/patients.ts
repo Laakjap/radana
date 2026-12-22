@@ -2,7 +2,7 @@
 import { store } from "../store";
 import { HttpError } from "../auth/errors";
 import { normalizePhone } from "../phone";
-import { audit, loginActor } from "../tenants";
+import { audit, loginActor, type Actor } from "../tenants";
 import type { ClinicContext } from "../auth/clinic-scope";
 import { requireAbility } from "./access";
 import type { Gender, Patient, AppointmentSource } from "./types";
@@ -30,11 +30,11 @@ export function patientFields(input: PatientInput, now = new Date()) {
   return { name, phone: phone as string, gender, birthYear, medicalAlerts: clean(input.medicalAlerts, 500) };
 }
 
-export async function createPatient(ctx: ClinicContext, input: PatientInput, source: AppointmentSource = "desk") {
+export async function createPatient(ctx: ClinicContext, input: PatientInput, source: AppointmentSource = "desk", actor: Actor = loginActor(ctx.login)) {
   requireAbility(ctx, "patients");
   const f = patientFields(input);
   const p = await store.clinic.addPatient({ tenantId: ctx.tenant.id, ...f, source });
-  await audit(ctx.tenant.id, loginActor(ctx.login), `Added patient ${p.code}`);
+  await audit(ctx.tenant.id, actor, `Added patient ${p.code}`);
   return p;
 }
 

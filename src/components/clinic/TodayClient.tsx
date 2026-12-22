@@ -18,6 +18,7 @@ export type Handoff = {
   patient: { id: string; code: string; name: string; phone: string } | null;
 };
 export type Req = { id: string; name: string; phone: string; need: string; when: string; source: string; at: string };
+export type Urgent = { id: string; at: string; sign: string; name: string; phoneEnds: string };
 type Chair = { id: string; name: string };
 type Doctor = { loginId: string; name: string };
 
@@ -38,7 +39,7 @@ const wa = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`;
 
 export default function TodayClient(p: {
   date: string; today: string; label: string; prev: string; next: string;
-  chairs: Chair[]; doctors: Doctor[]; appts: Appt[]; requests: Req[]; handoffs: Handoff[];
+  chairs: Chair[]; doctors: Doctor[]; appts: Appt[]; requests: Req[]; handoffs: Handoff[]; urgent: Urgent[]; refreshSeconds: number;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState<Appt | null>(null);
@@ -46,7 +47,7 @@ export default function TodayClient(p: {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => { const t = setInterval(() => router.refresh(), 60_000); return () => clearInterval(t); }, [router]);
+  useEffect(() => { const t = setInterval(() => router.refresh(), p.refreshSeconds * 1000); return () => clearInterval(t); }, [router, p.refreshSeconds]);
   useEffect(() => { if (open) setOpen(p.appts.find((a) => a.id === open.id) ?? null); }, [p.appts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const cols = useMemo(() => {
@@ -87,6 +88,17 @@ export default function TodayClient(p: {
           <button className="btn-primary" onClick={() => setBooking({})}>+ Book</button>
         </div>
       </div>
+      {p.urgent.length > 0 && (
+        <section role="alert" className="flex flex-col gap-2 rounded-2xl border-2 border-danger bg-danger-tint p-4 text-danger-text">
+          <h2 className="text-base font-bold">Urgent: AI receptionist call</h2>
+          {p.urgent.map((u) => (
+            <div key={u.id} className="flex flex-wrap items-center justify-between gap-3 border-t border-danger/30 pt-2 text-sm">
+              <span><strong>{u.sign}</strong> · {u.name || "No name yet"} · {u.phoneEnds ? `phone ends ${u.phoneEnds}` : "no number yet"} · {u.at}</span>
+              <button className="btn-danger px-3 py-2" disabled={busy} onClick={() => act(`/api/studio/clinic/urgent/${u.id}`, "POST", {})}>Dealt with</button>
+            </div>
+          ))}
+        </section>
+      )}
       {err && <p role="alert" className="rounded-xl bg-danger-tint p-3 text-sm text-danger-text">{err}</p>}
       {!p.chairs.length && <p className="rounded-xl bg-gold-tint p-3 text-sm text-gold-text">No chairs set up yet. The owner adds them in Team and settings; until then appointments show in one column.</p>}
 
@@ -110,7 +122,7 @@ export default function TodayClient(p: {
                 <button key={a.id} onClick={() => setOpen(a)} className={`z-10 my-0.5 flex flex-col overflow-hidden rounded-lg px-2 py-1 text-left ${s.cls}`} style={{ gridColumn: ci + 2, gridRow: `${r0 + 2} / span ${span}` }}>
                   <span className="truncate text-[13px] font-semibold text-ink">{a.patient?.name ?? "Patient"}</span>
                   <span className="truncate text-[11px]">{clock(a.time)} · {a.reason || "Visit"}{a.doctorLoginId ? ` · ${doctorName(a.doctorLoginId)}` : ""}</span>
-                  <span className="text-[10px] font-bold uppercase tracking-wide">{s.label}{a.patient?.medicalAlerts ? " · alert" : ""}</span>
+                  <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide">{s.label}{a.patient?.medicalAlerts ? " · alert" : ""}{a.source === "ai_call" && <span className="truncate rounded bg-teal-deep px-1.5 normal-case tracking-normal text-white">AI receptionist</span>}</span>
                 </button>
               );
             })}
@@ -222,6 +234,7 @@ function ApptPanel({ a, chairs, doctors, busy, err, onClose, act }: { a: Appt; c
           <span>{chairs.find((c) => c.id === a.chairId)?.name ?? "No chair"}</span>
           {a.doctorLoginId && <span>{doctors.find((d) => d.loginId === a.doctorLoginId)?.name}</span>}
           <span className={`pill ${STATUS[a.status].cls}`}>{STATUS[a.status].label}</span>
+          {a.source === "ai_call" && <span className="pill bg-teal-deep text-white">AI receptionist</span>}
         </div>
         {a.reason && <p>{a.reason}</p>}
         {a.patient?.medicalAlerts && <p className="rounded-xl bg-danger-tint p-3 text-danger-text"><strong>Medical alert:</strong> {a.patient.medicalAlerts}</p>}

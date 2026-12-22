@@ -18,6 +18,7 @@ import { book, setStatus, reschedule, acceptRequest, closeRequest, dayView, open
 import { moneyDay } from "./billing";
 import { ownerSummary } from "./owner";
 import { treatingDoctors } from "./staff";
+import { freeSlots } from "./slots";
 import { istDate, istParts } from "./time";
 import { anthropicModel, modelOr, runAgent, toMessages, toolFail, signPayload, readPayload, ToolError, type ToolDef, type Proposal } from "../ai/agent";
 import type { AppointmentStatus, Patient } from "./types";
@@ -98,9 +99,6 @@ const WRITE: ToolDef[] = [
 ];
 const WRITE_NAMES = WRITE.map((t) => t.name);
 
-const DAY_START = 9 * 60, DAY_END = 21 * 60;
-const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
-const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const BLOCKING: AppointmentStatus[] = ["booked", "checked_in", "in_chair"];
 
 async function resolveRefs(ctx: ClinicContext, i: Record<string, unknown>) {
@@ -136,20 +134,10 @@ async function readTool(ctx: ClinicContext, name: string, i: Record<string, unkn
       return { date: d.date, appointments: d.appointments.map((a) => ({ id: a.id, time: a.time, minutes: a.minutes, chair: chair(a.chairId), doctor: doc(a.doctorLoginId), patient: a.patient?.code ?? null, status: STATUS_LABEL[a.status], reason: a.reason, source: a.source })) };
     }
     case "free_slots": {
-      const d = await dayView(ctx, i.date, now);
-      const len = Math.min(Math.max(Number(i.minutes) || 30, 10), 240);
+      const minutes = Math.min(Math.max(Number(i.minutes) || 30, 10), 240);
       const { doctorLoginId } = await resolveRefs(ctx, { doctor: i.doctor });
-      const busy = d.appointments.filter((a) => BLOCKING.includes(a.status)).map((a) => ({ s: toMin(a.time), e: toMin(a.time) + a.minutes, chair: a.chairId, doc: a.doctorLoginId }));
-      const nowMin = d.date === istDate(now) ? toMin(istParts(now.toISOString()).time) : 0;
-      const free: { time: string; chairs: string[] }[] = [];
-      for (let m = DAY_START; m + len <= DAY_END && free.length < 16; m += 15) {
-        if (m < nowMin) continue;
-        const clash = (b: { s: number; e: number }) => b.s < m + len && m < b.e;
-        if (doctorLoginId && busy.some((b) => b.doc === doctorLoginId && clash(b))) continue;
-        const chairs = d.chairs.filter((c) => !busy.some((b) => b.chair === c.id && clash(b))).map((c) => c.name);
-        if (chairs.length) free.push({ time: hhmm(m), chairs });
-      }
-      return { date: d.date, minutes: len, free };
+      const r = await freeSlots(ctx, i.date, { minutes, doctorLoginId, now });
+      return { ...r, free: r.free.map((f) => ({ time: f.time, chairs: f.chairs.map((c) => c.name) })) };
     }
     case "website_requests": {
       const list = await openRequests(ctx);

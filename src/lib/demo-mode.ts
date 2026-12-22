@@ -119,3 +119,14 @@ export async function ensureDemo(now = new Date()) {
   await store.setState(DEMO_STATE_KEY, s);
   return { tenant: t, logins };
 }
+
+/** The demo clinic's reception desk, for the AI receptionist demo. Never returns a real clinic. */
+export async function demoDesk(now = new Date()): Promise<ClinicContext> {
+  const s = await store.getState<DemoState>(DEMO_STATE_KEY);
+  if (s?.seededDay === istParts(now.toISOString()).date) {
+    const [tenant, login] = await Promise.all([store.getTenant(s.tenantId), store.getLogin(s.logins.reception)]);
+    if (tenant && login) return ctxFor(tenant, login);
+  }
+  const d = await ensureDemo(now);
+  return ctxFor(d.tenant, d.logins.reception);
+}

@@ -11,6 +11,7 @@ export const FEATURES = {
   patient_import: { label: "Patient import (CSV / Excel)", off: "The Import button is hidden for clinics.", default: true },
   print_bill: { label: "Printable bill", off: "The Print button on bills is hidden.", default: true },
   funnel: { label: "Enquiry funnel for owners", off: "The Enquiries screen is hidden from owners.", default: true },
+  dantya_demo: { label: "Talk to Dantya (AI receptionist demo)", off: "The demo page and its link are hidden. Bookings it made stay on the demo calendar.", default: true },
 } as const;
 export type FeatureKey = keyof typeof FEATURES;
 export const FEATURES_KEY = "features";

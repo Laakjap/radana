@@ -186,4 +186,4 @@ export async function closeRequest(ctx: ClinicContext, bookingId: string) {
   await audit(ctx.tenant.id, loginActor(ctx.login), "Closed a booking request");
 }
 
-export const requestSourceLabel = (b: Pick<BookingRequest, "source">) => (b.source === "dantya" ? "AI call" : b.source === "desk" ? "Desk" : "Website");
+export const requestSourceLabel = (b: Pick<BookingRequest, "source">) => (b.source === "dantya" ? "AI receptionist" : b.source === "desk" ? "Desk" : "Website");

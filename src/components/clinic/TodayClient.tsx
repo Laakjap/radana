@@ -110,7 +110,7 @@ export default function TodayClient(p: {
                 <button key={a.id} onClick={() => setOpen(a)} className={`z-10 my-0.5 flex flex-col overflow-hidden rounded-lg px-2 py-1 text-left ${s.cls}`} style={{ gridColumn: ci + 2, gridRow: `${r0 + 2} / span ${span}` }}>
                   <span className="truncate text-[13px] font-semibold text-ink">{a.patient?.name ?? "Patient"}</span>
                   <span className="truncate text-[11px]">{clock(a.time)} · {a.reason || "Visit"}{a.doctorLoginId ? ` · ${doctorName(a.doctorLoginId)}` : ""}</span>
-                  <span className="text-[10px] font-bold uppercase tracking-wide">{s.label}{a.patient?.medicalAlerts ? " · alert" : ""}</span>
+                  <span className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wide">{s.label}{a.patient?.medicalAlerts ? " · alert" : ""}{a.source === "ai_call" && <span className="truncate rounded bg-teal-deep px-1.5 normal-case tracking-normal text-white">AI receptionist</span>}</span>
                 </button>
               );
             })}
@@ -222,6 +222,7 @@ function ApptPanel({ a, chairs, doctors, busy, err, onClose, act }: { a: Appt; c
           <span>{chairs.find((c) => c.id === a.chairId)?.name ?? "No chair"}</span>
           {a.doctorLoginId && <span>{doctors.find((d) => d.loginId === a.doctorLoginId)?.name}</span>}
           <span className={`pill ${STATUS[a.status].cls}`}>{STATUS[a.status].label}</span>
+          {a.source === "ai_call" && <span className="pill bg-teal-deep text-white">AI receptionist</span>}
         </div>
         {a.reason && <p>{a.reason}</p>}
         {a.patient?.medicalAlerts && <p className="rounded-xl bg-danger-tint p-3 text-danger-text"><strong>Medical alert:</strong> {a.patient.medicalAlerts}</p>}

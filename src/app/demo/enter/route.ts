@@ -3,6 +3,7 @@ import { store } from "@/lib/store";
 import { visitorHash } from "@/lib/auth/crypto";
 import { STUDIO_COOKIE, STUDIO_TTL_S, sealStudio, cookieOptions } from "@/lib/auth/session";
 import { ensureDemo, DEMO_ROLES, DEMO_ENTERS_PER_HOUR, type DemoRole } from "@/lib/demo-mode";
+import { DATE_RE } from "@/lib/clinic/time";
 
 export const maxDuration = 30;
 const HOME: Record<DemoRole, string> = { owner: "/studio/owner", reception: "/studio/today", doctor: "/studio/doctor" };
@@ -19,7 +20,9 @@ export async function GET(req: Request) {
   }
   const { tenant, logins } = await ensureDemo();
   const login = logins[role];
-  const res = NextResponse.redirect(new URL(HOME[role], url));
+  // ?date= opens reception on that day, so a booking just made with Dantya is on screen.
+  const date = url.searchParams.get("date") ?? "";
+  const res = NextResponse.redirect(new URL(role === "reception" && DATE_RE.test(date) ? `${HOME[role]}?date=${date}` : HOME[role], url));
   res.cookies.set(STUDIO_COOKIE, await sealStudio({ loginId: login.id, sv: login.sessionVersion, tenantId: tenant.id, iat: Date.now() }), cookieOptions(Math.min(4 * 60 * 60, STUDIO_TTL_S)));
   return res;
 }

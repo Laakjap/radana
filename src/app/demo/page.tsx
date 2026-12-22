@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/marketing/Brand";
+import { DANTYA } from "@/lib/dantya/config";
+import { featureOn } from "@/lib/features";
 
 export const metadata = { title: "Try Radana: the demo clinic" };
 
@@ -11,7 +13,10 @@ const ROLES = [
 
 const JOURNEY = ["Patient books", "Reception puts them on a chair", "Doctor sees and signs", "Reception bills", "Owner sees it"];
 
-export default function DemoPage({ searchParams }: { searchParams: { busy?: string } }) {
+export const dynamic = "force-dynamic";
+
+export default async function DemoPage({ searchParams }: { searchParams: { busy?: string } }) {
+  const dantya = await featureOn("dantya_demo");
   return (
     <main className="min-h-screen bg-paper">
       <header className="border-b border-line-soft bg-white">
@@ -36,6 +41,12 @@ export default function DemoPage({ searchParams }: { searchParams: { busy?: stri
             </div>
           ))}
         </div>
+        {dantya && (
+          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-line bg-white p-6">
+            <div><h2 className="font-serif text-2xl">Talk to {DANTYA.name}</h2><p className="text-[15px] text-body">Our AI receptionist. Book a visit by voice, then see it on reception&apos;s calendar.</p></div>
+            <a href="/demo/dantya" className="btn-primary py-3 text-base no-underline">Start talking</a>
+          </div>
+        )}
         <p className="text-sm text-muted">Sample data only. Anything you change here is shared with other people trying the demo, and today’s calendar is refreshed every day.</p>
       </section>
     </main>

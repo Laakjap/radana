@@ -2,7 +2,7 @@
 // no-shows, rescheduling, and turning website / AI-call requests into appointments.
 import { store } from "../store";
 import { HttpError } from "../auth/errors";
-import { audit, loginActor } from "../tenants";
+import { audit, loginActor, type Actor } from "../tenants";
 import type { ClinicContext } from "../auth/clinic-scope";
 import type { BookingRequest } from "../types";
 import { can, requireAbility, requireTool } from "./access";
@@ -72,15 +72,15 @@ async function ownAppointment(ctx: ClinicContext, id: string) {
 }
 
 /** Books an existing patient, or a new one from `patient`. */
-export async function book(ctx: ClinicContext, input: SlotInput & { patientId?: unknown; patient?: PatientInput; source?: AppointmentSource; bookingRequestId?: string | null }) {
+export async function book(ctx: ClinicContext, input: SlotInput & { patientId?: unknown; patient?: PatientInput; source?: AppointmentSource; bookingRequestId?: string | null; actor?: Actor }) {
   requireAbility(ctx, "desk");
   const s = await slot(ctx, input);
   const source = input.source ?? "desk";
-  const patient = input.patientId ? await ownPatient(ctx, String(input.patientId)) : await createPatient(ctx, input.patient ?? {}, source);
+  const patient = input.patientId ? await ownPatient(ctx, String(input.patientId)) : await createPatient(ctx, input.patient ?? {}, source, input.actor);
   const a = await store.clinic.addAppointment({
     tenantId: ctx.tenant.id, patientId: patient.id, ...s, status: "booked", source, bookingRequestId: input.bookingRequestId ?? null, checkedInAt: null,
   });
-  await audit(ctx.tenant.id, loginActor(ctx.login), `Booked ${patient.code} for ${istParts(a.start).date} ${istParts(a.start).time}`);
+  await audit(ctx.tenant.id, input.actor ?? loginActor(ctx.login), `Booked ${patient.code} for ${istParts(a.start).date} ${istParts(a.start).time}`);
   return a;
 }
 

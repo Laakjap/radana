@@ -13,10 +13,10 @@ export const revalidate = 300;
 // Homepage v3 (14 Dec 2026): leads with the clinic system, not the website. Prices come from src/lib/plans.ts.
 // Every claim here must be true today; anything not built yet says "Coming soon".
 
-/** "Book a demo" opens WhatsApp when NEXT_PUBLIC_DEMO_WHATSAPP (digits, with country code) is set, else email. */
+/** "Book a demo" opens WhatsApp when NEXT_PUBLIC_DEMO_WHATSAPP (digits, with country code) is set, else our own form (an email link does nothing on computers without a mail app). */
 function demoHref() {
   const n = (process.env.NEXT_PUBLIC_DEMO_WHATSAPP || "").replace(/\D/g, "");
-  return n ? `https://wa.me/${n}?text=${encodeURIComponent("Hi Radana, I'd like a 15-minute demo for my clinic.")}` : "mailto:hello@radana.in?subject=Radana%20demo";
+  return n ? `https://wa.me/${n}?text=${encodeURIComponent("Hi Radana, I'd like a 15-minute demo for my clinic.")}` : "/book-demo";
 }
 
 const JOBS = [

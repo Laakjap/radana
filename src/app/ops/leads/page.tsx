@@ -5,14 +5,14 @@ import LeadDone from "./LeadDone";
 
 export const dynamic = "force-dynamic";
 
-// Clinics that left a number in the radana.in chat.
+// Clinics that asked for a call (website chat) or a demo (radana.in/book-demo).
 export default async function Leads() {
   await requireOps();
   const leads = await listLeads();
   return (
     <OpsShell active="/ops/leads">
       <div className="flex flex-col gap-5">
-        <h1 className="font-serif text-3xl">Leads from the chat</h1>
+        <h1 className="font-serif text-3xl">Leads from radana.in</h1>
         <div className="card overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
             <thead><tr className="border-b border-line-soft text-left text-xs font-bold text-muted"><th className="p-4">WHEN</th><th className="p-4">CLINIC</th><th className="p-4">MOBILE</th><th className="p-4">NOTE</th><th className="p-4"></th></tr></thead>

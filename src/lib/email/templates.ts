@@ -24,8 +24,8 @@ export const TEMPLATES: Record<string, T> = {
   },
   ops_lead: {
     keys: ["clinic"],
-    subject: (d) => `New lead from the radana.in chat: ${d.clinic}`,
-    text: (d) => `${d.clinic} left a number in the radana.in chat. See Ops → Leads to call them.`,
+    subject: (d) => `New lead from radana.in: ${d.clinic}`,
+    text: (d) => `${d.clinic} asked for a call or a demo on radana.in. See Ops → Leads to call them.`,
   },
   ops_onboarding_submitted: {
     keys: ["clinic"],

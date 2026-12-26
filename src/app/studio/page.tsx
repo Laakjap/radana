@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { MiniHeader } from "@/components/marketing/Brand";
 import { STUDIO_COOKIE, openStudio } from "@/lib/auth/session";
+import { isDemoTenant } from "@/lib/demo-guard";
 import SignIn from "./SignIn";
 
 export const dynamic = "force-dynamic";
@@ -9,7 +10,9 @@ export const metadata = { robots: { index: false, follow: false }, title: "Radan
 
 export default async function StudioHome() {
   const s = await openStudio(cookies().get(STUDIO_COOKIE)?.value);
-  if (s) redirect(s.tenantId ? "/studio/home" : "/studio/choose");
+  // Someone who tried the demo and then taps Sign in wants their own clinic, not the demo again.
+  const inDemo = !!s?.tenantId && (await isDemoTenant(s.tenantId));
+  if (s && !inDemo) redirect(s.tenantId ? "/studio/home" : "/studio/choose");
   return (
     <main className="min-h-screen bg-paper">
       <MiniHeader />

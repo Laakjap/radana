@@ -63,7 +63,7 @@ export default async function CommandCentre() {
           <Tile label="Collected" value={inr(x.collectedThisMonthInr)} sub={`this month · ${inr(x.collected30dInr)} in 30 days`} href="/ops/billing" />
           <Tile label="Overdue" value={inr(x.overdueInr)} sub="per month, unpaid" href="/ops/billing" />
           <Tile label="Websites live" value={String(x.clinics.live)} sub={`${x.clinics.inReview} in review · ${x.clinics.onboarding} onboarding`} href="/ops/websites" />
-          <Tile label="Leads to call" value={String(x.leadsOpen)} sub="from the radana.in chat" href="/ops/leads" />
+          <Tile label="Leads to call" value={String(x.leadsOpen)} sub="from the chat and demo form" href="/ops/leads" />
         </div>
 
         <div className="grid gap-6 lg:grid-cols-[1.1fr_1fr]">

@@ -71,7 +71,7 @@ export default async function Shell({ ctx, active, canSwitch, guide, children }:
               {([["owner", "Owner"], ["reception", "Reception"], ["doctor", "Doctor"]] as const).filter(([k]) => k !== r).map(([k, l]) => (
                 <a key={k} href={`/demo/enter?role=${k}`} className="rounded-full bg-ink-soft px-3 py-1 font-semibold text-paper no-underline hover:bg-navy">{l}</a>
               ))}
-              <a href="/demo" className="text-mist underline">Exit demo</a>
+              <a href="/demo/exit" className="text-mist underline">Exit demo</a>
             </span>
           </div>
         )}
